@@ -18,7 +18,16 @@ translation, it has pure discrete spectrum, the pulled-back characters are eigen
 span a dense subspace.  Nothing here depends on the alphabet size or on the degree of the
 relation.  A row's conjugacy is an *input*; where it comes from (the integer-base construction,
 or the degree-one cut-and-project construction from an accepted neighbor certificate) is a
-separate matter, and no conjugacy is assumed for a row that does not have one. -/
+separate matter, and no conjugacy is assumed for a row that does not have one.
+
+**Scope of the target group.**  `PhaseSpace p` is the full companion solenoid, i.e. the dual of the
+whole `ℤ[β,1/β]`-module `M∞`.  The model space of the tiling (`PT p`, the real stable part and the
+*β-primary* local quotients `Prim_p = ℚ_p^n / unitPart`) is only the quotient of this solenoid by the
+unit-part factors, so its characters are the sub-module of those that annihilate the unit parts.
+For unit rows and for rows whose unit parts vanish at every prime (all integer-base rows) the two
+groups coincide and this interface is exactly right; for a non-unit row with a nonzero unit part the
+correct target is the quotient `(PT p × ℝ) / g(Q)`, and the target field of this structure has to
+be generalized to that group before a conjugacy can exist for such a row. -/
 namespace Implementation.Substitutions.ParryCoordinates
 open Foundations Foundations.Substitutions Foundations.Spectral
 open Foundations.Substitutions.Geometry MeasureTheory
