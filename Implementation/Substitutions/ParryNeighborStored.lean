@@ -15,39 +15,60 @@ open Foundations.Substitutions.Geometry.UnimodularSpecialization.MinervinoThuswa
 def storedArtifactFor (rel : List ℤ) : Option NeighborArtifact :=
   (storedNeighborTokens.find? (·.1 == rel)).bind (NeighborArtifact.ofTokens ·.2)
 
-/-- Stored witness first (re-checked), then the search. -/
-def neighborCandidateCached (p : ParrySourceParam) (graphFuel driftSteps : ℕ := 4000) :
-    Option (NeighborData p) :=
-  match (storedArtifactFor p.rel).bind (·.decode p) with
-  | some D => if neighborCheck p D then some D else neighborCandidateFast p graphFuel driftSteps
-  | none => neighborCandidateFast p graphFuel driftSteps
+/-- The search, run only when needed; its result is accepted only if it passes `neighborCheck`. -/
+def searchedAccepted (p : ParrySourceParam) (graphFuel driftSteps : ℕ := 4000) :
+    Option (NeighborData p × Bool) :=
+  match neighborCandidateFast p graphFuel driftSteps with
+  | some D => if neighborCheck p D = true then some (D, false) else none
+  | none => none
 
-/-- The accepted data, if any: a candidate that passes `neighborCheck`. -/
+/-- The accepted data, with whether a stored witness supplied it.  `neighborCheck` runs once per
+candidate: the stored witness first, then (if it is absent or fails) the interpreted search. -/
+def neighborAcceptedWith (p : ParrySourceParam) : Option (NeighborData p × Bool) :=
+  match (storedArtifactFor p.rel).bind (·.decode p) with
+  | some D => if neighborCheck p D = true then some (D, true) else searchedAccepted p
+  | none => searchedAccepted p
+
+theorem searchedAccepted_check (p : ParrySourceParam) (D : NeighborData p) (b : Bool)
+    (h : searchedAccepted p = some (D, b)) : neighborCheck p D = true := by
+  unfold searchedAccepted at h
+  split at h
+  · rename_i E hE
+    split at h
+    · rename_i hck
+      cases h
+      exact hck
+    · simp at h
+  · simp at h
+
+theorem neighborAcceptedWith_check (p : ParrySourceParam) (D : NeighborData p) (b : Bool)
+    (h : neighborAcceptedWith p = some (D, b)) : neighborCheck p D = true := by
+  unfold neighborAcceptedWith at h
+  split at h
+  · split at h
+    · rename_i hck
+      cases h
+      exact hck
+    · exact searchedAccepted_check p D b h
+  · exact searchedAccepted_check p D b h
+
 def neighborAccepted (p : ParrySourceParam) : Option (NeighborData p) :=
-  (neighborCandidateCached p).filter (neighborCheck p)
+  (neighborAcceptedWith p).map (·.1)
 
 theorem neighborAccepted_multiplicity_one (p : ParrySourceParam) (D : NeighborData p)
     (h : neighborAccepted p = some D) : pmult p = 1 := by
-  have hc : neighborCheck p D = true := by
-    unfold neighborAccepted at h
-    cases hD : neighborCandidateCached p with
-    | none => simp [hD] at h
-    | some D' =>
-      simp only [hD, Option.filter] at h
-      split at h
-      · rename_i hck
-        cases h
-        exact hck
-      · simp at h
-  exact pmult_eq_one_of_neighborCheck p D hc
+  unfold neighborAccepted at h
+  cases hw : neighborAcceptedWith p with
+  | none => simp [hw] at h
+  | some r =>
+    obtain ⟨E, b⟩ := r
+    exact pmult_eq_one_of_neighborCheck p E (neighborAcceptedWith_check p E b hw)
 
 def storedMultiplicityLine (p : ParrySourceParam) : String :=
-  match neighborAccepted p with
-  | some D =>
+  match neighborAcceptedWith p with
+  | some (D, fromStore) =>
     "    multiplicity-one: ACCEPTED (neighborCheck" ++
-      (match (storedArtifactFor p.rel).bind (·.decode p) with
-        | some S => if neighborCheck p S then "; stored witness re-checked" else "; search"
-        | none => "; search") ++
+      (if fromStore then "; stored witness re-checked" else "; search") ++
       "; vertices=" ++ reprStr D.Z.length ++
       "); certificate=pmult_eq_one_of_neighborCheck, exact count 1 off frontiers, no Property (F)"
   | none => "    multiplicity-one: inconclusive (no accepted neighbor certificate within the search bounds)"
