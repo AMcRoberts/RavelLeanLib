@@ -1,0 +1,15 @@
+name = "RavelLeanLib"
+version = "0.1.0"
+defaultTargets = ["RavelLeanLib"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "RavelLeanLib"
+globs = ["Foundations.+", "Implementation.+"]
