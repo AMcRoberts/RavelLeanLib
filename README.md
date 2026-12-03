@@ -53,11 +53,15 @@ builds and checks these in the same way (file list: `scripts/pisot_followup_clos
 * `Foundations.Substitutions.Model.PisotMassGap.pisot_gap`, for at least two letters: unmatched overlaps
   exist; the least eigenvalue of the native overlap Hamiltonian is positive; unmatched overlaps grow strictly
   slower than the tiling; and the native mass gap is positive exactly when the native velocity is not zero.
+* `Foundations.Substitutions.Model.NativeMass.irreduciblePisot_massGap`: the native velocity is not zero, so
+  the native mass gap is positive, for every irreducible Pisot substitution on at least two letters.
+  `velocity_zero_iff` says that the velocity vanishes exactly when every edge between unmatched overlaps keeps
+  the offset, and `OffsetMotion.not_still` that some edge changes it.
 * `Foundations.Substitutions.Model.PisotAbsorption`: the other native forms, such as invertibility of `1 - P`
   and escape of all surviving mass.
 
 These are gaps of a finite matrix. They are neither a lower bound for the frequencies of the tiling flow nor
-a Yang–Mills mass gap. Whether the native velocity is always nonzero is not proved.
+a Yang–Mills mass gap.
 
 The other modules in `Dynamics` and `Model` are earlier work of the same programme. They build, but the
 theorems above do not use them.

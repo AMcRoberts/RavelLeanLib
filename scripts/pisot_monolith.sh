@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     --kernel) kernel=$2; shift 2 ;;
     --update) update=1; shift ;;
     --followup)
-      targets=(Foundations.Substitutions.Dynamics.ConjectureEquivalents Foundations.Substitutions.Model.PisotAbsorption)
+      targets=(Foundations.Substitutions.Dynamics.ConjectureEquivalents Foundations.Substitutions.Model.PisotAbsorption Foundations.Substitutions.Model.NativeMass)
       audit="PisotFollowupAudit.lean"
       recorded="$here/pisot_followup_closure.txt"
       name=pisot-followup

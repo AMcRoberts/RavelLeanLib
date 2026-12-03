@@ -212,3 +212,5 @@ Foundations.Substitutions.Model.SourcePacket
 Foundations.Substitutions.Model.TwistedEscape
 Foundations.Substitutions.Model.TwistedClosedClass
 Foundations.Substitutions.Model.PisotAbsorption
+Foundations.Substitutions.Model.OffsetMotion
+Foundations.Substitutions.Model.NativeMass

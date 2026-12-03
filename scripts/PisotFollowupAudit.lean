@@ -25,3 +25,8 @@ example : NeverHalts ↔ PisotConjectureTrap := ConjectureEquivalents.neverHalts
 #print axioms Foundations.Substitutions.Model.PisotAbsorption.packet_consequences
 #print axioms Foundations.Substitutions.Model.PisotAbsorption.no_twisted_fixed
 #print axioms Foundations.Substitutions.Model.PisotAbsorption.source_budget
+#print axioms Foundations.Substitutions.Model.OffsetMotion.not_still
+#print axioms Foundations.Substitutions.Model.NativeMass.velocity_zero_iff
+#print axioms Foundations.Substitutions.Model.NativeMass.velocity_ne_zero
+#print axioms Foundations.Substitutions.Model.NativeMass.massGap_pos
+#print axioms Foundations.Substitutions.Model.NativeMass.irreduciblePisot_massGap
