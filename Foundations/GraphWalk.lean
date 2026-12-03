@@ -9,6 +9,21 @@ This file deliberately uses a bare directed relation rather than `GIFS`.
 namespace Foundations
 namespace GraphIFS
 
+/-- Adjacent vertices of a finite list follow the directed edge relation. -/
+def AdjacentChain {α : Type*} (r : α → α → Prop) : List α → Prop
+  | [] => True
+  | [_] => True
+  | a :: b :: t => r a b ∧ AdjacentChain r (b :: t)
+
+@[simp] theorem adjacentChain_nil {α : Type*} (r : α → α → Prop) :
+    AdjacentChain r [] := trivial
+
+@[simp] theorem adjacentChain_singleton {α : Type*} (r : α → α → Prop) (a : α) :
+    AdjacentChain r [a] := trivial
+
+theorem adjacentChain_cons {α : Type*} {r : α → α → Prop} {a b : α} {t : List α} :
+    AdjacentChain r (a :: b :: t) ↔ r a b ∧ AdjacentChain r (b :: t) := Iff.rfl
+
 variable {V : Type*}
 
 /-- An infinite directed walk starting at a specified vertex. -/
@@ -36,15 +51,15 @@ dependency for the later development.
 -/
 theorem exists_infWalk_of_infinite_reach (step : V → V → Prop)
     [Fintype V] [DecidableEq V] [DecidableRel step] (v : V)
-    (hreach : {w : List V | w ≠ [] ∧ w.head? = some v ∧ w.Chain' step}.Infinite) :
+    (hreach : {w : List V | w ≠ [] ∧ w.head? = some v ∧ AdjacentChain step w}.Infinite) :
     Nonempty (InfWalk step v) := by
   let Good : V → Prop := fun x =>
-    {w : List V | w ≠ [] ∧ w.head? = some x ∧ w.Chain' step}.Infinite
+    {w : List V | w ≠ [] ∧ w.head? = some x ∧ AdjacentChain step w}.Infinite
   have extend : ∀ x, Good x → ∃ y, step x y ∧ Good y := by
     intro x hx
     obtain ⟨l, hl⟩ := hx.nonempty
     letI : Inhabited V := ⟨l.head hl.1⟩
-    let W : Set (List V) := {w | w ≠ [] ∧ w.head? = some x ∧ w.Chain' step}
+    let W : Set (List V) := {w | w ≠ [] ∧ w.head? = some x ∧ AdjacentChain step w}
     let A : Set (List V) := W \ {[x]}
     have hA : A.Infinite := (show W.Infinite from hx).diff (Set.finite_singleton _)
     letI : Infinite A := Set.infinite_coe_iff.mpr hA
@@ -71,8 +86,8 @@ theorem exists_infWalk_of_infinite_reach (step : V → V → Prop)
       simpa [f, ht, ht', List.headI] using hw.symm
     subst z
     have hxy : step x y := by
-      simpa [f, List.headI] using (List.chain_cons.mp hwW.2.2).1
-    have htail : {q : List V | q ≠ [] ∧ q.head? = some y ∧ q.Chain' step}.Infinite := by
+      simpa [f, List.headI] using (adjacentChain_cons.mp hwW.2.2).1
+    have htail : {q : List V | q ≠ [] ∧ q.head? = some y ∧ AdjacentChain step q}.Infinite := by
       let g : (f ⁻¹' ({y} : Set V)) → List V := fun q => q.1.1.tail
       apply Set.infinite_of_injective_forall_mem (f := g)
       · intro a b hab
@@ -113,10 +128,10 @@ theorem exists_infWalk_of_infinite_reach (step : V → V → Prop)
         have hyhead : q.1.1.tail.head? = some y := by
           rw [htail_eq, hu]
           simp
-        have hychain : (q.1.1.tail).Chain' step := by
-          have hqchain' : (x :: y :: u).Chain' step := by simpa [hqt, hu] using hqchain
+        have hychain : AdjacentChain step q.1.1.tail := by
+          have hqchain' : AdjacentChain step (x :: y :: u) := by simpa [hqt, hu] using hqchain
           rw [htail_eq, hu]
-          exact (List.chain_cons.mp hqchain').2
+          exact (adjacentChain_cons.mp hqchain').2
         exact ⟨hqtail, hyhead, hychain⟩
     exact ⟨y, hxy, htail⟩
   let T := {x : V // Good x}

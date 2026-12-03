@@ -209,7 +209,7 @@ theorem StrongCoincidenceWitnessData.zero_displacement
 /-! ### Displayed bad-prime factor data and one-shot Dedekind witnesses
 
 The rational primes dividing the constant term are only candidates.  The
-representation space of a non-unit Pisot substitution uses the finite primes
+representation space of a non-unit dominant-contracting substitution uses the finite primes
 `𝔭 | (α)`, not an undifferentiated `p`-adic factor.  Accordingly the executable
 layer records the mod-`p` factor profile separately from the proof that
 `ℤ[α]` is `p`-maximal.  The latter is certified by a displayed instance of
@@ -340,7 +340,7 @@ structure DisplayedRepresentationFactor {n : ℕ} {σ : Substitution (Fin n)}
 
 /-! ### The simplest non-unimodular example
 
-The project research corpus records the simplest non-unit Pisot substitution
+The project research corpus records the simplest non-unit dominant-contracting substitution
 `0 ↦ 001, 1 ↦ 00` (characteristic polynomial `x² - 2x - 2`).  Coincidence is
 proved structurally later from the common initial letter; no serialized
 pair-witness object is part of the mathematical interface. -/

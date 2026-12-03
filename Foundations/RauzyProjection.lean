@@ -4,11 +4,11 @@ import Mathlib
 # `Foundations.RauzyProjection`
 
 Paper-free linear-algebra core behind the central tile / Rauzy fractal of a
-Pisot substitution: a **contracting splitting** of a real normed space `V` for
+dominant-contracting substitution: a **contracting splitting** of a real normed space `V` for
 an endomorphism `M`.
 
 `V = Hc ⊕ Hes` with both summands `M`-invariant, `M` a strict contraction on
-`Hc` (this is the Pisot condition on the incidence matrix), and `π : V → V` the
+`Hc` (this is the dominant-contracting condition on the incidence matrix), and `π : V → V` the
 linear projection onto `Hc` along `Hes`.  We prove the commutation law
 `π ∘ M = M ∘ π` (Siegel–Thuswaldner (2.3)), the geometric decay of `Mⁿ` on
 `Hc`, and that the closure of a bounded `π`-image is compact — the mechanism by

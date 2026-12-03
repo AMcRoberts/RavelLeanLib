@@ -27,18 +27,17 @@ theorem finite_intVec_of_norm_le {ι : Type*} [Fintype ι] (R : ℝ) :
   simp only [Set.mem_setOf_eq] at hv
   simp only [Set.mem_pi, Set.mem_univ, true_implies, Set.mem_Icc]
   intro a
-  constructor <;>
-  · have hcoord : |(v a : ℝ)| ≤ R := by
-      refine le_trans ?_ hv
-      have := norm_le_pi_norm (fun a => (v a : ℝ) : ι → ℝ) a
-      simpa [Real.norm_eq_abs] using this
-    have hRle : R ≤ (N : ℝ) := by
-      rw [hN]; exact_mod_cast Nat.le_ceil R
-    have hcast : |(v a : ℝ)| ≤ (N : ℝ) := le_trans hcoord hRle
-    rw [← Int.cast_abs] at hcast
-    have hz : |v a| ≤ N := by exact_mod_cast hcast
-    rcases abs_le.1 hz with ⟨h1, h2⟩
-    omega
+  have hcoord : |(v a : ℝ)| ≤ R := by
+    refine le_trans ?_ hv
+    have h := norm_le_pi_norm (fun a => (v a : ℝ) : ι → ℝ) a
+    simpa [Real.norm_eq_abs] using h
+  have hRle : R ≤ (N : ℝ) := by
+    rw [hN]
+    exact_mod_cast Nat.le_ceil R
+  have hcast : |(v a : ℝ)| ≤ (N : ℝ) := le_trans hcoord hRle
+  rw [← Int.cast_abs] at hcast
+  have hz : |v a| ≤ N := by exact_mod_cast hcast
+  exact abs_le.mp hz
 
 /-- If `f : (ι → ℤ) → V` is `fun v => L (fun a => (v a : ℝ))` for a real-linear
 `L` that is antilipschitz (bounded below), then the `f`-preimage of a bounded

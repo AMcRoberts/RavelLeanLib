@@ -1,7 +1,6 @@
 import Mathlib
 import Foundations.WordSubstitution
 import Foundations.WordCombinatorics
-import Foundations.Substitutions.Dynamics.BargeKwapiszCore
 import Foundations.Substitutions.Dynamics.FiniteStrand
 import Foundations.Substitutions.Dynamics.FiniteEdgeCoincidence
 import Foundations.Substitutions.Dynamics.CoincidenceWitness
@@ -17,7 +16,6 @@ import Foundations.RauzySubstitutionCombinatorics
 open Foundations
 open Foundations.WordSubstitution
 open Foundations.Substitutions.Dynamics
-open Foundations.Substitutions.Dynamics.BargeKwapiszCore
 open Foundations.FiniteAdelicCarrier.Executable
 open scoped BigOperators Matrix
 

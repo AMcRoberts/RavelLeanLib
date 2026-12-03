@@ -2,8 +2,6 @@ import Mathlib
 import Foundations.WordSubstitution
 import Foundations.Substitutions.Dynamics
 import Foundations.RauzyProjection
-import Foundations.RauzyCentralTile
-import Foundations.RauzyCentralTileWalk
 
 /-! # Substitution combinatorics for the Siegel development (parted out of
 `Sources/SiegelRauzyFractals.lean`; faithful transcription of Siegel–
@@ -14,7 +12,6 @@ namespace RauzySubstitutionCombinatorics
 
 open Filter Topology Function
 open scoped BigOperators Matrix
-open Foundations.GraphIFS Foundations.RauzyCentralTile
 
 def strongCoincidence {A : Type*} [DecidableEq A]
     (σ : Foundations.WordSubstitution.Substitution A) : Prop :=

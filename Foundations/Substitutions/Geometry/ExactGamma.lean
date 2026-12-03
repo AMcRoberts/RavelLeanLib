@@ -5,6 +5,7 @@ import Foundations.Substitutions.Dynamics.ExactQCarrier
 import Foundations.Substitutions.Dynamics.RecurrenceLattice
 import Foundations.FiniteAdelicCarrier.ExecutableCompletionTowers
 import Foundations.FiniteAdelicCarrier.ReturnCarrier
+import Foundations.FiniteAdelicCarrier.ExactCoordinateRowLookup
 import Foundations.FiniteDescent
 import Foundations.RauzySubstitutionCombinatorics
 open Foundations
@@ -318,7 +319,7 @@ theorem sigma_letters_omega_dual_sum
 
 /-- **The greedy digit always exists.** For any list of positive reals and
 any `z` in `[0, l.sum)`, some position's partial-sum window contains `z`.
-Pure combinatorics -- no Pisot property, no per-instance search: this holds
+Pure combinatorics -- no dominant-contracting property, no per-instance search: this holds
 for *any* list of positive reals, hence for *any* `σ b` (`omega_dual` is
 always positive). -/
 theorem exists_partition_index :
@@ -347,7 +348,7 @@ Given `x` in the box for `b`, the greedy digit `j` (found by
 `exists_partition_index`) produces `y := β·x − digit(b,j)` landing exactly
 in the box for `(σ b)[j]`. This is the converse of `box_splitting`, and
 together they give the two-way correctness of the contracting Dumont-Thomas
-map: if the Pisot data is genuine (a real `PerronData` with a positive
+map: if the dominant-contracting data is genuine (a real `PerronData` with a positive
 `omega_dual`), this can never fail to find a child, for any `b`. -/
 theorem exists_child_of_box
     {B : Type*} [Fintype B] [DecidableEq B]
@@ -1392,10 +1393,9 @@ structure FiniteSaturationGammaTable
 
 namespace FiniteSaturationGammaTable
 
-/-- A table row chosen for a `Γ` state.  This choice is theorem-facing only;
-concrete code is expected to supply `cover_gamma` from its serialized finite
-rows. -/
-noncomputable def representative
+/-- The first serialized row matching both the exact coordinates and label.
+The coverage proof justifies totality; the returned row is selected by code. -/
+def representative
     {B Phase Contact : Type*}
     [Fintype B] [DecidableEq B] [DecidableEq Phase] [DecidableEq Contact]
     {R : ExactPowerBasisRing}
@@ -1412,7 +1412,7 @@ noncomputable def representative
     (q : QCoordinateState R.rank × B)
     (hq : q ∈ exactGammaStates R σ AT weight PF E) :
     ExactReturnCarrierState Phase Contact R :=
-  Classical.choose (T.cover_gamma q hq)
+  coordinateRow I.label C.states q (T.cover_gamma q hq)
 
 theorem representative_mem
     {B Phase Contact : Type*}
@@ -1431,7 +1431,7 @@ theorem representative_mem
     (q : QCoordinateState R.rank × B)
     (hq : q ∈ exactGammaStates R σ AT weight PF E) :
     T.representative q hq ∈ C.states :=
-  (Classical.choose_spec (T.cover_gamma q hq)).1
+  (coordinateRow_correct I.label C.states q (T.cover_gamma q hq)).1
 
 theorem representative_eq
     {B Phase Contact : Type*}
@@ -1451,7 +1451,7 @@ theorem representative_eq
     (hq : q ∈ exactGammaStates R σ AT weight PF E) :
     q = ((T.representative q hq).qDefect,
       I.label (T.representative q hq)) :=
-  (Classical.choose_spec (T.cover_gamma q hq)).2
+  (coordinateRow_correct I.label C.states q (T.cover_gamma q hq)).2
 
 open scoped Classical in
 /-- Extend the finite row rank to the ambient pair type.  Outside `Γ` its value

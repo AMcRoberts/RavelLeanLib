@@ -313,7 +313,7 @@ theorem finite_offspring_of_closed_list
 /-! §19: strong-coincidence witnesses.
 
 The coincidence notions and prefix--suffix geometry here follow the Arnoux--Ito,
-Canterini--Siegel, and Barge--Kwapisz treatments of Pisot substitutions.  Where the
+Canterini--Siegel, and Barge--Kwapisz treatments of dominant-contracting substitutions.  Where the
 first-entry organization below follows Nakaishi's Proposition 4 argument, that dependence
 is mathematical attribution rather than a new coincidence principle.  The formalization
 makes the witness data proof-relevant so that later executable searches can return the
@@ -2797,7 +2797,7 @@ noncomputable def naturalExtensionInflationFlowSystem
   inflate_flow := forward_scaledAct S hlambda
 
 /-- Homoclinic returns on the non-unimodular inverse-limit target therefore
-inflate by the same Pisot factor, with no unimodularity assumption. -/
+inflate by the same dominant-contracting factor, with no unimodularity assumption. -/
 theorem homoclinicReturn_inflate_on_naturalExtension
     {X : Type*} (S : InflationFlowSystem X)
     [PseudoMetricSpace (NaturalExtension S.inflate)]

@@ -12,7 +12,7 @@ variable {A : Type*} [Fintype A] [DecidableEq A]
 
 namespace BalancedEnumeration
 
-/-- One step of the balanced-pair algorithm used in the Pisot-substitution literature:
+/-- One step of the balanced-pair algorithm used in the dominant-contracting-substitution literature:
 substitute both words and split the resulting pair at the earliest balanced cuts.  In the
 present proof chain this is the finite offspring operation used in the Barge--Kwapisz
 balanced-pair argument. -/

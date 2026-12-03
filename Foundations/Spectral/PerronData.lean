@@ -1,11 +1,10 @@
 import Mathlib
 import Foundations.WordSubstitution
-import Foundations.Pisot
 import Foundations.RauzySubstitutionCombinatorics
 
 namespace Foundations.Spectral
 
-open Foundations.Pisot Foundations.WordSubstitution
+open Foundations.WordSubstitution
 open Foundations.RauzySubstitutionCombinatorics (strongCoincidence)
 
 variable {A : Type*} [Fintype A] [DecidableEq A]

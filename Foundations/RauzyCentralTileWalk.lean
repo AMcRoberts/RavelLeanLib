@@ -165,7 +165,7 @@ theorem prefixSuffixSeries_converges
     exact (T.split.norm_iterate_le hm n).trans
       (mul_le_mul_of_nonneg_left hd (pow_nonneg T.split.c_nonneg n))
   have hgeom : Summable (fun n : ℕ => T.split.c ^ n * B) := by
-    exact (summable_geometric_of_norm_lt_one (K := ℝ)
+    exact (summable_geometric_of_norm_lt_one (K := ℝ) (x := T.split.c)
       (by simpa [Real.norm_eq_abs, abs_of_nonneg T.split.c_nonneg] using T.split.c_lt_one)).mul_right B
   have hs : Summable w.term := hgeom.of_norm_bounded hterm
   rw [hx]

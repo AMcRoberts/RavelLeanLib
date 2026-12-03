@@ -243,4 +243,76 @@ theorem modulus_mul_le_one (μ : Measure T) [μ.IsAddHaarMeasure] (φ : T ≃+ T
 
 end modulusBound
 
+section exactModulus
+
+variable {T Q : Type*} [NormedAddCommGroup T] [ProperSpace T] [MeasurableSpace T] [BorelSpace T]
+  [AddCommGroup Q] [Countable Q]
+
+/-- The inverse scaling law is derived from the forward law, including sets
+of infinite measure. No inverse-modulus fact is supplied separately. -/
+theorem haar_modulus_inverse (μ : Measure T) (φ : T ≃+ T)
+    (hφ : Continuous φ) (c : ℝ≥0) (hc0 : c ≠ 0)
+    (hc : ∀ E : Set T, MeasurableSet E → μ (φ '' E) = (c : ℝ≥0∞) * μ E)
+    (E : Set T) (hE : MeasurableSet E) :
+    μ (φ.symm '' E) = ((c⁻¹ : ℝ≥0) : ℝ≥0∞) * μ E := by
+  have hm : MeasurableSet (φ.symm '' E) := by
+    have he : φ.symm '' E = φ ⁻¹' E := by
+      ext x
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        simpa using hy
+      · intro hx
+        exact ⟨φ x, hx, φ.symm_apply_apply x⟩
+    rw [he]
+    exact hφ.measurable hE
+  have hi := hc (φ.symm '' E) hm
+  have he : φ '' (φ.symm '' E) = E := by
+    ext x
+    constructor
+    · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+      simpa using hy
+    · intro hx
+      exact ⟨φ.symm x, ⟨x, hx, rfl⟩, φ.apply_symm_apply x⟩
+  rw [he] at hi
+  have hce : (c : ℝ≥0∞) ≠ 0 := by exact_mod_cast hc0
+  calc
+    μ (φ.symm '' E) = (c : ℝ≥0∞)⁻¹ * μ E := by
+      rw [hi, ENNReal.inv_mul_cancel_left hce ENNReal.coe_ne_top]
+    _ = _ := by rw [ENNReal.coe_inv hc0]
+
+/-- Exact Haar balance for a discrete cocompact return carrier. Applying the
+packing bound to BOTH directions forces equality. This uses no coincidence
+or covering-multiplicity-one assumption, and treats every internal factor
+uniformly. -/
+theorem modulus_mul_eq_one (μ : Measure T) [μ.IsAddHaarMeasure] (φ : T ≃+ T)
+    (hφ : Continuous φ) (hφ' : Continuous φ.symm) (c : ℝ≥0) (hc0 : c ≠ 0)
+    (hc : ∀ E : Set T, MeasurableSet E → μ (φ '' E) = (c : ℝ≥0∞) * μ E)
+    (lam : ℝ) (hlam : 0 < lam) (g : Q →+ T × ℝ) (A : Q ≃+ Q)
+    (hA : ∀ q, g (A q) = (φ (g q).1, lam * (g q).2))
+    (C : Set (T × ℝ)) (hCc : IsCompact C)
+    (hC : ∀ y : T × ℝ, ∃ q, y - g q ∈ C) {r : ℝ} (hr : 0 < r)
+    (hD0 : ∀ q : Q, q ≠ 0 → ∀ x ∈ Metric.ball (0 : T) r ×ˢ Set.Ioo (-r) r,
+      x + g q ∉ Metric.ball (0 : T) r ×ˢ Set.Ioo (-r) r) :
+    (c : ℝ) * lam = 1 := by
+  have forward := modulus_mul_le_one μ φ hφ hφ' c hc lam hlam g A hA C hCc hC hr hD0
+  have hAi (q : Q) : g (A.symm q) = (φ.symm (g q).1, lam⁻¹ * (g q).2) := by
+    have he := hA (A.symm q)
+    rw [A.apply_symm_apply] at he
+    apply Prod.ext
+    · have hf := congrArg Prod.fst he
+      change (g q).1 = φ (g (A.symm q)).1 at hf
+      rw [hf, φ.symm_apply_apply]
+    · have hs := congrArg Prod.snd he
+      change (g q).2 = lam * (g (A.symm q)).2 at hs
+      rw [hs, ← mul_assoc, inv_mul_cancel₀ hlam.ne', one_mul]
+  have backward := modulus_mul_le_one μ φ.symm hφ' hφ c⁻¹
+    (haar_modulus_inverse μ φ hφ c hc0 hc) lam⁻¹ (inv_pos.mpr hlam)
+    g A.symm hAi C hCc hC hr hD0
+  have hcp : 0 < (c : ℝ) := by exact_mod_cast (pos_iff_ne_zero.mpr hc0)
+  have hinv : ((c : ℝ) * lam)⁻¹ ≤ 1 := by
+    simpa only [NNReal.coe_inv, mul_inv_rev, mul_comm] using backward
+  exact le_antisymm forward ((inv_le_one₀ (mul_pos hcp hlam)).mp hinv)
+
+end exactModulus
+
 end Foundations.Substitutions.Geometry

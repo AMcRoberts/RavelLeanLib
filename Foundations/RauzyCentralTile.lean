@@ -187,7 +187,7 @@ theorem CentralTileSetup.embed_mulVec_incidence
   ring
 
 /-- Deliverable 4 — Siegel–Thuswaldner §2.2.3: the projected broken line stays
-bounded (Pisot ⇒ the discrete line stays at bounded distance of the expanding
+bounded (dominant-contracting ⇒ the discrete line stays at bounded distance of the expanding
 direction).  The greedy `DesubStep` recursion self-bounds: the block-collapse
 case forces the projected prefix into the fixed set of a strict contraction
 (hence norm `0`), and the descent case yields `‖·‖ ≤ B/(1-c)` by strong
@@ -674,7 +674,6 @@ def CentralTileSetup.dualIterate
     (X : Set (↥T.split.Hc × A)) (m : ℕ) : Set (↥T.split.Hc × A) :=
   (T.dualSubstitution)^[m] X
 
-
 -- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 structure SiegelSubstitutionData (A : Type*) [Fintype A] [DecidableEq A] where
@@ -685,23 +684,7 @@ structure SiegelSubstitutionData (A : Type*) [Fintype A] [DecidableEq A] where
     atTop atTop
   incidence : Matrix A A ℕ
 
-structure SiegelPisotSubstitution (A : Type*) [Fintype A] [DecidableEq A]
-    extends SiegelSubstitutionData A where
-  primitive : Matrix.IsPrimitive (incidence.map (fun n => (n : ℝ)))
-  dominantEigenvalue : ℝ
-  dominant_gt_one : 1 < dominantEigenvalue
-  dominant_is_eigenvalue :
-    ∃ v : A → ℝ, v ≠ 0 ∧
-      (incidence.map (fun n => (n : ℝ))) *ᵥ v = dominantEigenvalue • v
-  conjugates : Set ℂ
-  conjugates_contract : ∀ γ ∈ conjugates, ‖γ‖ < 1
-  algebraicNorm : ℚ
-  unit : algebraicNorm = 1 ∨ algebraicNorm = -1
-  irreducible : (minpoly ℚ dominantEigenvalue).natDegree = Fintype.card A
-
--- `isPisotNumber`, `isUnitPisotNumber`, `isUnitPisotSubstitution`,
 -- `isIrreducibleSubstitution` are shared vocabulary, defined in
--- `Foundations.Pisot` and opened at the top of this file.
 
 def siegelDiscreteLine {A : Type*} [DecidableEq A]
     (u : ℕ → A) (k : ℕ) : A → ℤ :=
@@ -790,16 +773,6 @@ def measureDisjoint {E : Type*} [MeasurableSpace E]
 def centralTileGIFSClosureProperty {A E : Type*}
     (T : Set E) (subtiles : A → Set E) : Prop :=
   T = ⋃ a, subtiles a
-
-structure CentralTileTheoremBlock (A E : Type*) [Fintype A] [DecidableEq A]
-    [TopologicalSpace E] where
-  data : SiegelPisotSubstitution A
-  tile : Set E
-  subtile : A → Set E
-  compact : IsCompact tile
-  compact_subtile : ∀ a, IsCompact (subtile a)
-  closure_interior : ∀ a, IsClosed (subtile a)
-  prefix_suffix_equation : ∀ a, subtile a ⊆ tile
 
 end RauzyCentralTile
 end Foundations

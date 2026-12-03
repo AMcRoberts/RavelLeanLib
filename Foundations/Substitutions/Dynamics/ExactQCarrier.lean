@@ -123,12 +123,36 @@ def MTZeroLeftExtendablePath
         PrefixSuffixPathValid σ (head ++ path) ∧
         PrefixSuffixPathEndsAt b (head ++ path)
 
+/-- Every finite prefix address has nonnegative letter coordinates.
+This is inherited from word counts and the nonnegative incidence action. -/
+theorem pathLatticeAddress_nonnegative (σ : Substitution B) :
+    ∀ path : List (PrefixSuffixStep B), ∀ letter, 0 ≤ pathLatticeAddress σ path letter
+  | [], letter => by simp [pathLatticeAddress]
+  | edge :: tail, letter => by
+    rw [pathLatticeAddress_cons]
+    change 0 ≤ edge.digit letter + ((incidenceMatrixInt σ).mulVec (pathLatticeAddress σ tail)) letter
+    apply add_nonneg
+    · unfold PrefixSuffixStep.digit wordVector
+      positivity
+    · change 0 ≤ ∑ other, (incidenceMatrixInt σ) letter other * pathLatticeAddress σ tail other
+      apply Finset.sum_nonneg
+      intro other _
+      apply mul_nonneg
+      · change 0 ≤ (((σ other).count letter : ℕ) : ℤ)
+        exact Int.natCast_nonneg _
+      · exact pathLatticeAddress_nonnegative σ tail other
+
 /-- Exact Dumont--Thomas `Q(b)` in the constructor's authoritative strand
 lattice.  The representation does not depend on a chosen Archimedean or
 finite-place realization. -/
 def exactQ (σ : Substitution B) (b : B) : Set (StrandLattice B) :=
   {x | ∃ path : List (PrefixSuffixStep B),
       MTZeroLeftExtendablePath σ b path ∧ x = mtPathLatticeAddress σ path}
+
+theorem exactQ_nonnegative (σ : Substitution B) (letter : B) {address : StrandLattice B}
+    (legal : address ∈ exactQ σ letter) : ∀ coordinate, 0 ≤ address coordinate := by
+  obtain ⟨path, _, rfl⟩ := legal
+  exact pathLatticeAddress_nonnegative σ path.reverse
 
 /-- Labelled exact carrier consumed by Condition (F). -/
 def exactQStates (σ : Substitution B) : Set (StrandLattice B × B) :=

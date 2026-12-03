@@ -137,15 +137,15 @@ theorem nondisc : ∀ ε : ℝ, 0 < ε → ∃ x : T, x ≠ 0 ∧ ‖x‖ < ε :
       have := hA_iter k (f k)
       rw [hfA k] at this
       have hpos : 0 < S.lam ^ k := pow_pos (by linarith [S.lam_gt]) k
-      field_simp
-      linarith
+      apply (eq_div_iff hpos.ne').mpr
+      simpa only [mul_comm] using this.symm
     have hmem : ∀ k, f k ∈ {q : Q | ‖S.γ q‖ ≤ S.v qs ∧ |S.v q| ≤ S.v qs} := by
       intro k
       refine ⟨by rw [hall (f k)]; simpa using hqs.le, ?_⟩
       have hpos : 0 < S.lam ^ k := pow_pos (by linarith [S.lam_gt]) k
       rw [hfv k, abs_of_pos (by positivity), div_le_iff₀ hpos]
       have : 1 ≤ S.lam ^ k := one_le_pow₀ (by linarith [S.lam_gt])
-      nlinarith
+      exact le_mul_of_one_le_right hqs.le this
     have hinj : Function.Injective f := by
       intro k l hkl
       have h1 := hfv k
@@ -156,7 +156,7 @@ theorem nondisc : ∀ ε : ℝ, 0 < ε → ∃ x : T, x ≠ 0 ∧ ‖x‖ < ε :
       have hl : 0 < S.lam ^ l := pow_pos (by linarith [S.lam_gt]) l
       have h4 : S.lam ^ k = S.lam ^ l := by
         rw [div_eq_div_iff hk.ne' hl.ne'] at h3
-        nlinarith [hqs]
+        exact (mul_left_cancel₀ hqs.ne' h3).symm
       exact (pow_right_injective₀ (by linarith [S.lam_gt]) (by linarith [S.lam_gt]) h4)
     exact (Set.infinite_range_of_injective hinj) (hfin.subset (by
       rintro _ ⟨k, rfl⟩; exact hmem k))
@@ -320,8 +320,11 @@ theorem measure_branch (μ : Measure T) [μ.IsAddHaarMeasure] (κ : ℝ≥0)
 branches of the same tile have overlap with empty interior.  Proof: subadditivity of Haar
 measure along the tile equation, summed against the Perron weights, together with the packing
 bound `κ λ ≤ 1`, forces equality, hence null overlap. -/
-theorem branch_interior_inter_empty (e e' : E) (hne : e ≠ e') (hl : S.letter e = S.letter e') :
-    interior (S.branch e ∩ S.branch e') = ∅ := by
+theorem exists_haar_branch_null :
+    ∃ (μ : Measure T) (_ : μ.IsAddHaarMeasure) (κ : ℝ≥0), κ ≠ 0 ∧
+      (∀ A' : Set T, MeasurableSet A' → μ (S.Φ '' A') = (κ : ℝ≥0∞) * μ A') ∧
+      (κ : ℝ) * S.lam ≤ 1 ∧
+      ∀ e e' : E, e ≠ e' → S.letter e = S.letter e' → μ (S.branch e ∩ S.branch e') = 0 := by
   classical
   obtain ⟨μ, hμ, κ, hκ0, hκ, hκlam⟩ := S.exists_haar_data
   haveI := S.nhdsNe_neBot
@@ -394,7 +397,8 @@ theorem branch_interior_inter_empty (e e' : E) (hne : e ≠ e') (hl : S.letter e
     rw [this]
     have hS0 : 0 ≤ ∑ c, S.w c * t c :=
       Finset.sum_nonneg fun c _ => mul_nonneg (S.w_pos c).le (ht0 c)
-    nlinarith
+    exact sub_nonpos.mpr (by
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right hκlam hS0)
   have hR_zero : ∀ b, R b = 0 := by
     have hnn : ∀ b ∈ (Finset.univ : Finset B), 0 ≤ S.w b * R b := fun b _ =>
       mul_nonneg (S.w_pos b).le (hR0 b)
@@ -425,12 +429,18 @@ theorem branch_interior_inter_empty (e e' : E) (hne : e ≠ e') (hl : S.letter e
     calc μ (S.tile b) ≤ μ ({z0} ∪ ⋃ e ∈ In b, S.branch e) := measure_mono hz0
       _ ≤ μ {z0} + μ (⋃ e ∈ In b, S.branch e) := measure_union_le _ _
       _ = μ (⋃ e ∈ In b, S.branch e) := by rw [measure_singleton, zero_add]
-  have hnull := pairwise_null_of_union_eq_sum μ (In (S.letter e)) S.branch hmeasBr hfinBr
+  refine ⟨μ, hμ, κ, hκ0, hκ, hκlam, fun e e' hne hl => ?_⟩
+  exact pairwise_null_of_union_eq_sum μ (In (S.letter e)) S.branch hmeasBr hfinBr
     (hunion (S.letter e)) e (by simp [hIn]) e' (by simp [hIn, hl]) hne
+
+theorem branch_interior_inter_empty (e e' : E) (hne : e ≠ e') (hl : S.letter e = S.letter e') :
+    interior (S.branch e ∩ S.branch e') = ∅ := by
+  classical
+  obtain ⟨μ, hμ, κ, hκ0, hκ, hκlam, hn⟩ := S.exists_haar_branch_null
   by_contra hne'
   have hopen : IsOpen (interior (S.branch e ∩ S.branch e')) := isOpen_interior
   have hpos := hopen.measure_pos μ (Set.nonempty_iff_ne_empty.2 hne')
-  exact hpos.ne' (measure_mono_null interior_subset hnull)
+  exact hpos.ne' (measure_mono_null interior_subset (hn e e' hne hl))
 
 end measureSide
 

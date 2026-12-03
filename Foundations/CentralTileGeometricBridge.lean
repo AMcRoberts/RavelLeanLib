@@ -13,7 +13,7 @@ import Foundations.FiniteDescent
 # Central-tile geometric bridge layer
 
 This file isolates substitution-independent lemmas used in the geometric theory of
-Pisot substitutions.  Following Barge--Kwapisz, it treats the lattice automorphism,
+dominant-contracting substitutions.  Following Barge--Kwapisz, it treats the lattice automorphism,
 real-flow, homoclinic-return, return-module duality, commuting stable/unstable actions,
 and finite descending arguments that underlie the passage from substitution strands to
 a geometric factor.  The central-tile background is the Rauzy/Arnoux--Ito geometric
