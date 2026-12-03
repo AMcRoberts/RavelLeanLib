@@ -1,3 +1,4 @@
+import Foundations.Pisot
 import Mathlib
 import Foundations.WordSubstitution
 import Foundations.Substitutions.Dynamics

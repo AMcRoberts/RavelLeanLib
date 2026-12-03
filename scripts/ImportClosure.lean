@@ -1,8 +1,8 @@
 import Lean
 
-/-! Transitive import closure of one project module, read from Lean import headers.
+/-! Transitive import closure of project modules, read from Lean import headers.
 
-Usage: `lean --run ImportClosure.lean <source root> <root module>`
+Usage: `lean --run ImportClosure.lean <source root> <root module>...`
 
 Standard output lists one line per project module in the closure, dependencies first.
 Ties are broken by module name, so the order depends only on the sources. Imports that
@@ -32,13 +32,14 @@ partial def visit (root : FilePath) (stack : List Name) (m : Name) : StateT Stat
   modify fun s => { s with done := s.done.insert m, order := s.order.push m }
 
 def main (args : List String) : IO UInt32 := do
-  let [root, target] := args | do
-    IO.eprintln "usage: ImportClosure <source root> <root module>"
+  let root :: targets@(_ :: _) := args | do
+    IO.eprintln "usage: ImportClosure <source root> <root module>..."
     return 2
-  let ((), s) ← (visit root [] target.toName).run {}
-  unless s.done.contains target.toName do
-    IO.eprintln s!"no source for {target}"
-    return 1
+  let ((), s) ← (targets.forM fun t => visit root [] t.toName).run {}
+  for t in targets do
+    unless s.done.contains t.toName do
+      IO.eprintln s!"no source for {t}"
+      return 1
   for m in s.order do IO.println m.toString
   for m in (s.external.toArray.map toString).qsort (· < ·) do IO.eprintln s!"external {m}"
   return 0

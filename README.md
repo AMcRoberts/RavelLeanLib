@@ -40,3 +40,24 @@ private names mean what they mean in the repository.
 
 `scripts/test_pisot_monolith.sh` checks, without building, that an unused module is ignored, that a new
 import or a missing module is noticed, and that the order does not vary.
+
+### Follow-up theorems
+
+    scripts/pisot_monolith.sh --followup
+
+builds and checks these in the same way (file list: `scripts/pisot_followup_closure.txt`).
+
+* `PisotSpec.LinearCarrier.linearCarrierPrinciple`: the Linear Carrier Principle, for every incidence matrix.
+  It gives some nonzero integer vector of length zero. It says nothing about the holonomy of a given trap.
+* `PisotSpec.ConjectureEquivalents`: statements equivalent to the conjecture, and their proofs.
+* `Foundations.Substitutions.Model.PisotMassGap.pisot_gap`, for at least two letters: unmatched overlaps
+  exist; the least eigenvalue of the native overlap Hamiltonian is positive; unmatched overlaps grow strictly
+  slower than the tiling; and the native mass gap is positive exactly when the native velocity is not zero.
+* `Foundations.Substitutions.Model.PisotAbsorption`: the other native forms, such as invertibility of `1 - P`
+  and escape of all surviving mass.
+
+These are gaps of a finite matrix. They are neither a lower bound for the frequencies of the tiling flow nor
+a Yang–Mills mass gap. Whether the native velocity is always nonzero is not proved.
+
+The other modules in `Dynamics` and `Model` are earlier work of the same programme. They build, but the
+theorems above do not use them.
