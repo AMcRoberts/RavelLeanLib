@@ -14,7 +14,10 @@ def main : IO Unit := do
   let out ← IO.getStdout
   out.putStrLn s!"/- RavelLeanLib Pisot proof monolith\nSource revision: {revision.trimAscii}\nToolchain: {toolchain.trimAscii}\nMathlib is pinned by lake-manifest.json at the source revision.\nSee UNLICENSE and BIBLIOGRAPHY.md in the repository.\n-/"
   out.putStrLn "import Mathlib\n\nset_option autoImplicit false"
-  let mut done : Std.HashSet String := {}
+  -- In a single environment the newer `Foundations` word operations would shadow
+  -- names opened from `Foundations.WordSubstitution`. Emit the older clients first.
+  let mut phases : Std.HashMap String Nat := {}
+  let mut chunks : Array (Array String) := #[#[], #[], #[]]
   for (name, index) in modules.zipIdx do
     let path := String.intercalate "/" (name.splitOn ".") ++ ".lean"
     let source ← IO.FS.readFile path
@@ -25,20 +28,27 @@ def main : IO Unit := do
       | throw <| IO.userError s!"cannot flatten the module header in {path}"
     if moduleTk?.isSome || preludeTk?.isSome then
       throw <| IO.userError s!"expected an ordinary Mathlib module in {path}"
+    let mut phase := if name == "Foundations.WordSubstitution.FiniteSubstitution" then 2
+      else if name == "Foundations.Dynamics.RecurrenceWordArithmetic" then 1 else 0
     for dep in Elab.headerToImports header do
       let dependency := dep.module.toString
-      unless done.contains dependency || #["Init", "Lean", "Std", "Mathlib"].contains dep.module.getRoot.toString do
+      if let some earlier := phases[dependency]? then
+        phase := max phase earlier
+      else unless #["Init", "Lean", "Std", "Mathlib"].contains dep.module.getRoot.toString do
         throw <| IO.userError s!"unlisted or out-of-order dependency {dependency} in {path}"
     let scope := s!"RavelModule{index + 1}"
-    out.putStrLn s!"\n/- Source: {name} -/\nsection {scope}"
+    let mut body := s!"\n/- Source: {name} -/\nsection {scope}\n"
     let mut start : String.Pos.Raw := 0
     for entry in imports do
       let some pos := entry.raw.getPos? | throw <| IO.userError s!"missing import offset in {path}"
       let some stop := entry.raw.getTailPos? | throw <| IO.userError s!"missing import end in {path}"
-      out.putStr (start.extract source pos)
+      body := body ++ start.extract source pos
       start := stop
-    out.putStr (start.extract source source.rawEndPos)
-    out.putStrLn s!"\nend {scope}"
-    done := done.insert name
+    body := body ++ start.extract source source.rawEndPos ++ s!"\nend {scope}\n"
+    chunks := chunks.modify phase (·.push body)
+    phases := phases.insert name phase
+  for group in chunks do
+    for body in group do
+      out.putStr body
   out.putStrLn "\n#print axioms PisotSpec.main_theorem"
   out.putStrLn "#print axioms PisotSpec.Resolution.irreduciblePisot_tiling_spectrum"
