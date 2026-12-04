@@ -89,7 +89,7 @@ variable {n : ℕ} (σ : Subst n)
 /-- Under natural lengths, the image of `b` has total length `β ℓ_b`. -/
 theorem img_length {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec β ℓ) (b : Fin n) :
     ((σ.img b).map ℓ).sum = β * ℓ b := by
-  rw [← sum_count_mul, mul_comm, hℓ.2 b]
+  rw [← PisotSpec.sum_count_mul, mul_comm, hℓ.2 b]
   simp [mat]
 
 /-- Length of an overlap. -/
@@ -127,9 +127,9 @@ theorem sum_olen_childAt {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec �
       (σ.olen_childAt β ℓ o j k hj (Finset.mem_range.1 hk)).trans (ovl_comm _ _ _ _)]
     rw [ovl_telescope (fun k => β * o.2.2 + pos ℓ (σ.img o.2.1) k)
       (fun k => by simpa using pos_le_succ ℓ hℓ0 (σ.img o.2.1) k), ovl_comm]
-    simp only [pos_zero, add_zero, pos_length, σ.img_length hℓ]
+    simp only [PisotSpec.pos_zero, add_zero, PisotSpec.pos_length, σ.img_length hℓ]
   rw [Finset.sum_congr rfl inner, ovl_telescope (fun j => pos ℓ (σ.img o.1) j) (pos_le_succ ℓ hℓ0 _)]
-  rw [pos_zero, pos_length, σ.img_length hℓ, olen]
+  rw [PisotSpec.pos_zero, PisotSpec.pos_length, σ.img_length hℓ, olen]
   rw [← ovl_scale _ _ _ _ hβ]
   congr 1 <;> ring
 

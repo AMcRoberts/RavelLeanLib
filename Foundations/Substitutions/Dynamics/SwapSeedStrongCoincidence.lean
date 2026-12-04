@@ -20,7 +20,7 @@ open Foundations Foundations.WordSubstitution Foundations.Substitutions.Dynamics
 variable {A : Type*} [Fintype A] [DecidableEq A]
 
 theorem iterate_balanced (σ : Substitution A) {u v : List A} (h : ParikhEquivalent u v) :
-    ∀ k, ParikhEquivalent ((substituteWord σ)^[k] u) ((substituteWord σ)^[k] v) := by
+    ∀ k, ParikhEquivalent ((WordSubstitution.substituteWord σ)^[k] u) ((WordSubstitution.substituteWord σ)^[k] v) := by
   intro k
   induction k with
   | zero => simpa using h
@@ -30,7 +30,7 @@ theorem iterate_balanced (σ : Substitution A) {u v : List A} (h : ParikhEquival
 
 /-- Components of the `k`-th iterate of an irreducible balanced pair are offspring of the pair. -/
 theorem descend_of_irreducible (σ : Substitution A) (u v : List A) (hirr : reducePair u v = [(u, v)]) :
-    ∀ k, ∀ c ∈ reducePair ((substituteWord σ)^[k] u) ((substituteWord σ)^[k] v),
+    ∀ k, ∀ c ∈ reducePair ((WordSubstitution.substituteWord σ)^[k] u) ((WordSubstitution.substituteWord σ)^[k] v),
       Relation.ReflTransGen (BalancedChild σ) (u, v) c := by
   have hbal0 : ParikhEquivalent u v :=
     reducePair_mem_parikhEquivalent u v (u, v) (by rw [hirr]; simp)
@@ -48,31 +48,31 @@ theorem descend_of_irreducible (σ : Substitution A) (u v : List A) (hirr : redu
     intro c hc
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at hc
     obtain ⟨h1, h2, h3⟩ := reducePair_spec _ _ (hit k)
-    have himg := reducePair_image (substituteWord σ) (fun x y => substituteWord_append σ x y)
-      (substituteWord_nil σ) (fun x y h => h.substituteWord σ) (reducePair ((substituteWord σ)^[k] u) ((substituteWord σ)^[k] v)) h3
+    have himg := reducePair_image (WordSubstitution.substituteWord σ) (fun x y => WordSubstitution.substituteWord_append σ x y)
+      (WordSubstitution.substituteWord_nil σ) (fun x y h => h.substituteWord σ) (reducePair ((WordSubstitution.substituteWord σ)^[k] u) ((WordSubstitution.substituteWord σ)^[k] v)) h3
     rw [h1, h2] at himg
     rw [himg] at hc
     obtain ⟨c0, hc0, hc'⟩ := List.mem_flatMap.1 hc
     exact (ih c0 hc0).tail hc'
 
 theorem swap_irreducible {a b : A} (hab : a ≠ b) : reducePair [a, b] [b, a] = [([a, b], [b, a])] := by
-  have h1 : ¬ (parikh [a] = parikh [b]) := by
+  have h1 : ¬ (WordSubstitution.parikh [a] = WordSubstitution.parikh [b]) := by
     intro h
     have := congrFun h a
-    simp [parikh, hab.symm] at this
-  have h2 : parikh [a, b] = parikh [b, a] := by
+    simp [WordSubstitution.parikh, hab.symm] at this
+  have h2 : WordSubstitution.parikh [a, b] = WordSubstitution.parikh [b, a] := by
     funext x
     exact ((List.Perm.swap a b []).count_eq x).symm
   simp [reducePair, reducePair.go, h1, h2]
 
 theorem iterate_append (σ : Substitution A) (k : ℕ) :
-    ∀ x y : List A, (substituteWord σ)^[k] (x ++ y) = (substituteWord σ)^[k] x ++ (substituteWord σ)^[k] y := by
+    ∀ x y : List A, (WordSubstitution.substituteWord σ)^[k] (x ++ y) = (WordSubstitution.substituteWord σ)^[k] x ++ (WordSubstitution.substituteWord σ)^[k] y := by
   induction k with
   | zero => intro x y; simp
   | succ k ih =>
     intro x y
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply,
-      substituteWord_append, ih]
+      WordSubstitution.substituteWord_append, ih]
 
 theorem coin_mem (x y X Y : List A) (i : A) (hb : ParikhEquivalent x y) :
     ([i], [i]) ∈ reducePair (x ++ i :: X) (y ++ i :: Y) := by
@@ -82,28 +82,28 @@ theorem coin_mem (x y X Y : List A) (i : A) (hb : ParikhEquivalent x y) :
 /-- **A coinciding letter pair makes its swap seed reach a coincidence.** -/
 theorem swap_reaches_of_letters_coincide (σ : Substitution A) {a b : A} (hab : a ≠ b)
     (h : ∃ k i p₁ p₂ s₁ s₂,
-      substituteIterate σ k a = p₁ ++ [i] ++ s₁ ∧ substituteIterate σ k b = p₂ ++ [i] ++ s₂ ∧
-      (parikh p₁ = parikh p₂ ∨ parikh s₁ = parikh s₂)) :
+      WordSubstitution.substituteIterate σ k a = p₁ ++ [i] ++ s₁ ∧ WordSubstitution.substituteIterate σ k b = p₂ ++ [i] ++ s₂ ∧
+      (WordSubstitution.parikh p₁ = WordSubstitution.parikh p₂ ∨ WordSubstitution.parikh s₁ = WordSubstitution.parikh s₂)) :
     ReachesCoincidence σ ([a, b], [b, a]) := by
   obtain ⟨k, i, p₁, p₂, s₁, s₂, h1, h2, hp⟩ := h
   rw [substituteIterate_eq_iterate] at h1 h2
-  have hA : (substituteWord σ)^[k] [a] = p₁ ++ [i] ++ s₁ := h1
-  have hB : (substituteWord σ)^[k] [b] = p₂ ++ [i] ++ s₂ := h2
-  have hU : (substituteWord σ)^[k] [a, b] = (p₁ ++ [i] ++ s₁) ++ (p₂ ++ [i] ++ s₂) := by
+  have hA : (WordSubstitution.substituteWord σ)^[k] [a] = p₁ ++ [i] ++ s₁ := h1
+  have hB : (WordSubstitution.substituteWord σ)^[k] [b] = p₂ ++ [i] ++ s₂ := h2
+  have hU : (WordSubstitution.substituteWord σ)^[k] [a, b] = (p₁ ++ [i] ++ s₁) ++ (p₂ ++ [i] ++ s₂) := by
     rw [show [a, b] = [a] ++ [b] from rfl, iterate_append, hA, hB]
-  have hV : (substituteWord σ)^[k] [b, a] = (p₂ ++ [i] ++ s₂) ++ (p₁ ++ [i] ++ s₁) := by
+  have hV : (WordSubstitution.substituteWord σ)^[k] [b, a] = (p₂ ++ [i] ++ s₂) ++ (p₁ ++ [i] ++ s₁) := by
     rw [show [b, a] = [b] ++ [a] from rfl, iterate_append, hA, hB]
-  have hmem : ([i], [i]) ∈ reducePair ((substituteWord σ)^[k] [a, b]) ((substituteWord σ)^[k] [b, a]) := by
+  have hmem : ([i], [i]) ∈ reducePair ((WordSubstitution.substituteWord σ)^[k] [a, b]) ((WordSubstitution.substituteWord σ)^[k] [b, a]) := by
     rcases hp with hp | hp
-    · have e1 : (substituteWord σ)^[k] [a, b] = p₁ ++ i :: (s₁ ++ (p₂ ++ [i] ++ s₂)) := by
+    · have e1 : (WordSubstitution.substituteWord σ)^[k] [a, b] = p₁ ++ i :: (s₁ ++ (p₂ ++ [i] ++ s₂)) := by
         rw [hU]; simp
-      have e2 : (substituteWord σ)^[k] [b, a] = p₂ ++ i :: (s₂ ++ (p₁ ++ [i] ++ s₁)) := by
+      have e2 : (WordSubstitution.substituteWord σ)^[k] [b, a] = p₂ ++ i :: (s₂ ++ (p₁ ++ [i] ++ s₁)) := by
         rw [hV]; simp
       rw [e1, e2]
       exact coin_mem _ _ _ _ _ hp
-    · have e1 : (substituteWord σ)^[k] [a, b] = ((p₁ ++ [i] ++ s₁) ++ p₂) ++ ([i] ++ s₂) := by
+    · have e1 : (WordSubstitution.substituteWord σ)^[k] [a, b] = ((p₁ ++ [i] ++ s₁) ++ p₂) ++ ([i] ++ s₂) := by
         rw [hU]; simp
-      have e2 : (substituteWord σ)^[k] [b, a] = ((p₂ ++ [i] ++ s₂) ++ p₁) ++ ([i] ++ s₁) := by
+      have e2 : (WordSubstitution.substituteWord σ)^[k] [b, a] = ((p₂ ++ [i] ++ s₂) ++ p₁) ++ ([i] ++ s₁) := by
         rw [hV]; simp
       have h0 : ParikhEquivalent [a, b] [b, a] := by
         funext x
@@ -114,7 +114,7 @@ theorem swap_reaches_of_letters_coincide (σ : Substitution A) {a b : A} (hab : 
         funext x
         have h3 := congrFun hbal x
         have h4 := congrFun hp x
-        simp only [parikh_append] at h3 h4 ⊢
+        simp only [WordSubstitution.parikh_append] at h3 h4 ⊢
         omega
       rw [e1, e2]
       exact coin_mem _ _ _ _ _ hx

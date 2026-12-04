@@ -363,7 +363,7 @@ private theorem overlapPullback_valid {β : ℝ} (hβ : 0 < β)
   have lo (w : List (Fin n)) (i : ℕ) : 0 ≤ pos ℓ w i := by
     simpa only [pos_zero] using mono w (Nat.zero_le i)
   have hi (a : Fin n) (i : ℕ) (h : i ≤ (σ.img a).length) : pos ℓ (σ.img a) i ≤ β * ℓ a := by
-    simpa only [pos_length, σ.img_length hℓ] using mono (σ.img a) h
+    simpa only [PisotSpec.pos_length, σ.img_length hℓ] using mono (σ.img a) h
   have h₁' : β * 0 < β * σ.overlapPullback β ℓ (o, j, k) x := by
     simpa only [mul_zero] using (lo _ j).trans_lt h₁
   have h₂' := h₂.trans_le (hi _ _ (Nat.succ_le_of_lt hj))

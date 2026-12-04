@@ -64,11 +64,11 @@ theorem Mv_nsmul (σ : Substitution A) (n : ℕ) (E : A → ℤ) : Mv σ (n • 
   simp [Mv, Finset.mul_sum, mul_left_comm]
 
 /-- The letter counts of the image of a word are the incidence matrix applied to its letter counts. -/
-theorem pv_subst (σ : Substitution A) (w : List A) : pv (substituteWord σ w) = Mv σ (pv w) := by
+theorem pv_subst (σ : Substitution A) (w : List A) : pv (WordSubstitution.substituteWord σ w) = Mv σ (pv w) := by
   induction w with
-  | nil => simp [substituteWord, Mv_zero]
+  | nil => simp [WordSubstitution.substituteWord, Mv_zero]
   | cons a w ih =>
-    have : substituteWord σ (a :: w) = σ a ++ substituteWord σ w := by simp [substituteWord]
+    have : WordSubstitution.substituteWord σ (a :: w) = σ a ++ WordSubstitution.substituteWord σ w := by simp [WordSubstitution.substituteWord]
     rw [this, pv_append, ih, pv_cons, Mv_add, Mv_single]
 
 /-! ### real weights -/
@@ -116,11 +116,11 @@ structure Weight (σ : Substitution A) where
   hθ : ∀ c, wt Λ (σ c) = θ * Λ c
 
 theorem wt_subst {σ : Substitution A} (W : Weight σ) (w : List A) :
-    wt W.Λ (substituteWord σ w) = W.θ * wt W.Λ w := by
+    wt W.Λ (WordSubstitution.substituteWord σ w) = W.θ * wt W.Λ w := by
   induction w with
-  | nil => simp [substituteWord, wt]
+  | nil => simp [WordSubstitution.substituteWord, wt]
   | cons a w ih =>
-    have : substituteWord σ (a :: w) = σ a ++ substituteWord σ w := by simp [substituteWord]
+    have : WordSubstitution.substituteWord σ (a :: w) = σ a ++ WordSubstitution.substituteWord σ w := by simp [WordSubstitution.substituteWord]
     rw [this, wt_append, ih, W.hθ]
     simp [wt, mul_add]
 
@@ -149,28 +149,28 @@ theorem lamE_Mv {σ : Substitution A} (W : Weight σ) (E : A → ℤ) :
 /-! ### a position of the image lies in the image of one letter -/
 
 theorem subst_take (σ : Substitution A) :
-    ∀ (u : List A) (k : ℕ) (hk : k < (substituteWord σ u).length),
+    ∀ (u : List A) (k : ℕ) (hk : k < (WordSubstitution.substituteWord σ u).length),
       ∃ (i s : ℕ) (hi : i < u.length) (hs : s < (σ (u[i]'hi)).length),
-        (substituteWord σ u).take k = substituteWord σ (u.take i) ++ (σ (u[i]'hi)).take s ∧
-        (substituteWord σ u)[k]'hk = (σ (u[i]'hi))[s]'hs := by
+        (WordSubstitution.substituteWord σ u).take k = WordSubstitution.substituteWord σ (u.take i) ++ (σ (u[i]'hi)).take s ∧
+        (WordSubstitution.substituteWord σ u)[k]'hk = (σ (u[i]'hi))[s]'hs := by
   intro u
   induction u with
-  | nil => intro k hk; simp [substituteWord] at hk
+  | nil => intro k hk; simp [WordSubstitution.substituteWord] at hk
   | cons a u ih =>
     intro k hk
-    have hsub : substituteWord σ (a :: u) = σ a ++ substituteWord σ u := by simp [substituteWord]
+    have hsub : WordSubstitution.substituteWord σ (a :: u) = σ a ++ WordSubstitution.substituteWord σ u := by simp [WordSubstitution.substituteWord]
     by_cases hka : k < (σ a).length
     · refine ⟨0, k, by simp, by simpa using hka, ?_, ?_⟩
-      · rw [hsub, List.take_append_of_le_length hka.le]; simp [substituteWord]
+      · rw [hsub, List.take_append_of_le_length hka.le]; simp [WordSubstitution.substituteWord]
       · simp only [hsub, List.getElem_append_left hka]
         simp
     · push_neg at hka
-      have hk' : k - (σ a).length < (substituteWord σ u).length := by
+      have hk' : k - (σ a).length < (WordSubstitution.substituteWord σ u).length := by
         rw [hsub, List.length_append] at hk; omega
       obtain ⟨i, s, hi, hs, h1, h2⟩ := ih (k - (σ a).length) hk'
       refine ⟨i + 1, s, by simpa using hi, by simpa using hs, ?_, ?_⟩
       · rw [hsub, List.take_append, List.take_of_length_le hka, h1]
-        simp [substituteWord, List.take_succ_cons]
+        simp [WordSubstitution.substituteWord, List.take_succ_cons]
       · have hk2 : (σ a).length ≤ k := hka
         simp only [hsub]
         rw [List.getElem_append_right hk2]
@@ -210,7 +210,7 @@ def liftE (σ : Substitution A) (E : A → ℤ) (a b : A) (s t : ℕ) : A → �
 
 /-- **The lift.**  Every contact of `(σ u, σ v)` is the lift of a contact of `(u, v)`. -/
 theorem contact_subst {σ : Substitution A} (W : Weight σ) {u v : List A} {κ' : Vtx A}
-    (h : Contact W.Λ (substituteWord σ u) (substituteWord σ v) κ') :
+    (h : Contact W.Λ (WordSubstitution.substituteWord σ u) (WordSubstitution.substituteWord σ v) κ') :
     ∃ κ : Vtx A, Contact W.Λ u v κ ∧
       ∃ (s t : ℕ) (hs : s < (σ κ.2.1).length) (ht : t < (σ κ.2.2).length),
         κ' = (liftE σ κ.1 κ.2.1 κ.2.2 s t, (σ κ.2.1)[s]'hs, (σ κ.2.2)[t]'ht) := by
@@ -219,7 +219,7 @@ theorem contact_subst {σ : Substitution A} (W : Weight σ) {u v : List A} {κ' 
   obtain ⟨j, t, hj, ht, h1', h2'⟩ := subst_take σ v k' hk'
   set a := u[i]'hi with ha
   set b := v[j]'hj with hb
-  have hE : diffE (substituteWord σ u) (substituteWord σ v) k k' =
+  have hE : diffE (WordSubstitution.substituteWord σ u) (WordSubstitution.substituteWord σ v) k k' =
       liftE σ (diffE u v i j) a b s t := by
     unfold diffE liftE
     rw [h1, h1', pv_append, pv_append, pv_subst, pv_subst, Mv_sub]
@@ -269,7 +269,7 @@ theorem pe_append {a b c d : List A} (h1 : ParikhEquivalent a c) (h2 : ParikhEqu
   funext x
   have e1 := congrFun h1 x
   have e2 := congrFun h2 x
-  simp only [parikh_append] at *
+  simp only [WordSubstitution.parikh_append] at *
   omega
 
 theorem pe_flatten (L : List (List A × List A)) (h : ∀ p ∈ L, ParikhEquivalent p.1 p.2) :
@@ -283,7 +283,7 @@ theorem pe_flatten (L : List (List A × List A)) (h : ∀ p ∈ L, ParikhEquival
 theorem pv_eq_of_pe {x y : List A} (h : ParikhEquivalent x y) : pv x = pv y := by
   funext a
   have := congrFun h a
-  simpa [pv, parikh] using this
+  simpa [pv, WordSubstitution.parikh] using this
 
 theorem mem_reducePair_decomp {U V : List A} (hb : ParikhEquivalent U V) {c : List A × List A}
     (hc : c ∈ reducePair U V) :
@@ -361,7 +361,7 @@ theorem contact_obstruction {σ : Substitution A} (W : Weight σ) (S : Set (Vtx 
       obtain ⟨hb, hS⟩ := ih
       refine ⟨reducePair_mem_parikhEquivalent _ _ c hstep, ?_⟩
       intro κ hκ
-      have hbalsub : ParikhEquivalent (substituteWord σ b.1) (substituteWord σ b.2) :=
+      have hbalsub : ParikhEquivalent (WordSubstitution.substituteWord σ b.1) (WordSubstitution.substituteWord σ b.2) :=
         hb.substituteWord σ
       have h1 := contact_component hbalsub hstep hκ
       obtain ⟨κ0, hκ0, s, t, hs, ht, heq⟩ := contact_subst W h1

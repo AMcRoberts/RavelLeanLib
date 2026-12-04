@@ -19,20 +19,20 @@ variable {A : Type*} [Fintype A] [DecidableEq A]
 /-- The converse position decomposition: a position inside the image of letter `i` of `u` is a position of the image. -/
 theorem subst_take_conv (σ : Substitution A) (u : List A) (i s : ℕ) (hi : i < u.length)
     (hs : s < (σ (u[i]'hi)).length) :
-    ∃ (k : ℕ) (hk : k < (substituteWord σ u).length),
-      (substituteWord σ u).take k = substituteWord σ (u.take i) ++ (σ (u[i]'hi)).take s ∧
-      (substituteWord σ u)[k]'hk = (σ (u[i]'hi))[s]'hs := by
-  set P := substituteWord σ (u.take i) with hP
-  set R := substituteWord σ (u.drop (i + 1)) with hR
+    ∃ (k : ℕ) (hk : k < (WordSubstitution.substituteWord σ u).length),
+      (WordSubstitution.substituteWord σ u).take k = WordSubstitution.substituteWord σ (u.take i) ++ (σ (u[i]'hi)).take s ∧
+      (WordSubstitution.substituteWord σ u)[k]'hk = (σ (u[i]'hi))[s]'hs := by
+  set P := WordSubstitution.substituteWord σ (u.take i) with hP
+  set R := WordSubstitution.substituteWord σ (u.drop (i + 1)) with hR
   have hu : u = u.take i ++ u[i]'hi :: u.drop (i + 1) := by
     conv_lhs => rw [← List.take_append_drop i u, List.drop_eq_getElem_cons hi]
-  have hsub : substituteWord σ u = P ++ σ (u[i]'hi) ++ R := by
-    calc substituteWord σ u = substituteWord σ (u.take i ++ u[i]'hi :: u.drop (i + 1)) :=
-          congrArg (substituteWord σ) hu
+  have hsub : WordSubstitution.substituteWord σ u = P ++ σ (u[i]'hi) ++ R := by
+    calc WordSubstitution.substituteWord σ u = WordSubstitution.substituteWord σ (u.take i ++ u[i]'hi :: u.drop (i + 1)) :=
+          congrArg (WordSubstitution.substituteWord σ) hu
       _ = P ++ σ (u[i]'hi) ++ R := by
-          rw [substituteWord_append]
-          simp only [substituteWord, List.flatMap_cons, hP, hR, List.append_assoc]
-  have hlen : P.length + s < (substituteWord σ u).length := by
+          rw [WordSubstitution.substituteWord_append]
+          simp only [WordSubstitution.substituteWord, List.flatMap_cons, hP, hR, List.append_assoc]
+  have hlen : P.length + s < (WordSubstitution.substituteWord σ u).length := by
     rw [hsub]; simp; omega
   refine ⟨P.length + s, hlen, ?_, ?_⟩
   · rw [hsub]
@@ -48,7 +48,7 @@ theorem subst_take_conv (σ : Substitution A) (u : List A) (i s : ℕ) (hi : i <
 theorem contact_subst_conv {σ : Substitution A} (W : Weight σ) {u v : List A} {κ : Vtx A}
     (h : Contact W.Λ u v κ) (s t : ℕ) (hs : s < (σ κ.2.1).length) (ht : t < (σ κ.2.2).length)
     (hov : ov W.Λ (liftE σ κ.1 κ.2.1 κ.2.2 s t, (σ κ.2.1)[s]'hs, (σ κ.2.2)[t]'ht)) :
-    Contact W.Λ (substituteWord σ u) (substituteWord σ v)
+    Contact W.Λ (WordSubstitution.substituteWord σ u) (WordSubstitution.substituteWord σ v)
       (liftE σ κ.1 κ.2.1 κ.2.2 s t, (σ κ.2.1)[s]'hs, (σ κ.2.2)[t]'ht) := by
   obtain ⟨i, j, hi, hj, hκ, _⟩ := h
   subst hκ
@@ -56,7 +56,7 @@ theorem contact_subst_conv {σ : Substitution A} (W : Weight σ) {u v : List A} 
   obtain ⟨k, hk, h1, h2⟩ := subst_take_conv σ u i s hi hs
   obtain ⟨k', hk', h1', h2'⟩ := subst_take_conv σ v j t hj ht
   refine ⟨k, k', hk, hk', ?_, hov⟩
-  have hE : diffE (substituteWord σ u) (substituteWord σ v) k k' =
+  have hE : diffE (WordSubstitution.substituteWord σ u) (WordSubstitution.substituteWord σ v) k k' =
       liftE σ (diffE u v i j) (u[i]'hi) (v[j]'hj) s t := by
     unfold diffE liftE
     rw [h1, h1', pv_append, pv_append, pv_subst, pv_subst, Mv_sub]
@@ -74,7 +74,7 @@ inductive CReach {σ : Substitution A} (W : Weight σ) (u v : List A) : Vtx A �
 /-- Every element of the lift-closure is a contact of the `k`-th iterate pair. -/
 theorem creach_contact {σ : Substitution A} (W : Weight σ) {u v : List A} {κ : Vtx A}
     (h : CReach W u v κ) :
-    ∃ k : ℕ, Contact W.Λ ((substituteWord σ)^[k] u) ((substituteWord σ)^[k] v) κ := by
+    ∃ k : ℕ, Contact W.Λ ((WordSubstitution.substituteWord σ)^[k] u) ((WordSubstitution.substituteWord σ)^[k] v) κ := by
   induction h with
   | seed hc => exact ⟨0, by simpa using hc⟩
   | step _ s t hs ht hov ih =>
@@ -96,7 +96,7 @@ theorem coin_of_contact {σ : Substitution A} (W : Weight σ) {U V : List A}
     funext x
     have := congrFun hd x
     simp only [diffE, pv, Pi.sub_apply, Pi.zero_apply] at this
-    simp only [parikh]
+    simp only [WordSubstitution.parikh]
     omega
   have hlen : (U.take i).length = (V.take j).length := by
     have : (U.take i).Perm (V.take j) := List.perm_iff_count.mpr (fun a => congrFun hpe a)
