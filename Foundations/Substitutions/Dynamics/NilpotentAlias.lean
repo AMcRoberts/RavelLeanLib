@@ -226,3 +226,5 @@ theorem lam_zero_imp_nilpotent (M : Matrix (Fin n) (Fin n) ℤ) {β : ℝ}
     exact this
   obtain ⟨a, -⟩ := Function.ne_iff.1 hu0
   exact (hpos a).ne' (hpos0 a)
+
+end PisotSpec

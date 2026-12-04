@@ -6,6 +6,8 @@ The Lean spectral theorem states the standard tiling-flow formulation of the con
 
 ## The proof monolith
 
+[Download `PisotMonolith.lean`](https://github.com/AMcRoberts/RavelLeanLib/releases/latest/download/PisotMonolith.lean) from GitHub Releases. It contains the project proof as one Lean file and imports only Mathlib. In a Lake workspace with Lean 4.33.0 and the pinned Mathlib, check it with `lake env lean -j 2 /path/to/PisotMonolith.lean`. The [single-file generator](scripts/PisotSingleFile.lean) rebuilds it from the recorded proof import closure.
+
 You’ll need Git, Bash, and Lean with Lake. With [Elan](https://github.com/leanprover/elan) installed, the `lean-toolchain` file selects Lean 4.33.0. The first build downloads the pinned Mathlib dependencies unless you supply an existing package cache. Run the [proof-only build](scripts/pisot_monolith.sh) from the repository root.
 
 ```bash
