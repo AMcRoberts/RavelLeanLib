@@ -35,7 +35,7 @@ example :
 
 ## What the proof does
 
-A realized overlap comes from two tile occurrences placed using a genuine same-letter return. A trap would be a finite collection of such overlaps whose substitution descendants all stay inside the collection and avoid coincidence.
+A realized overlap comes from two tile occurrences placed using a genuine same-letter return. A trap is a finite collection of overlaps that contains a realized seed, is closed under substitution descendants, and contains no coincidence.
 
 1. **Keep the real occurrences and their coordinates.** Integer prefix counts retain the return witness through inflation. The physical length and contracting conjugate coordinates bound the realized overlap population. [NativeWordRealization.lean](Foundations/Substitutions/Dynamics/NativeWordRealization.lean) · [OverlapCoincidence.lean](Foundations/Substitutions/Dynamics/OverlapCoincidence.lean)
 2. **Find long comparisons with matching endpoints.** In a maximal family of placed tiles that avoid labelled coincidence, only finitely many normalized configurations can occur. Repeated configurations give long signed tile chains with zero boundary. Maximality gives a matched descendant at bounded depth and hence geometric decay of the unmatched proportion in these comparisons. [ResetBranching.lean](Foundations/Substitutions/Dynamics/ResetBranching.lean) · [LongLoops.lean](Foundations/Substitutions/Dynamics/LongLoops.lean) · [UnmatchedDecay.lean](Foundations/Substitutions/Dynamics/UnmatchedDecay.lean)
@@ -47,7 +47,9 @@ The no-trap proof also gives the Linear Carrier Principle. For a nonsingular inc
 
 ## Foundations and verification
 
-The repository retains the foundations developed alongside the result, including exact field arithmetic and root isolation, finite-place and adelic coordinates, ordered prefix and return histories, interval overlap enumeration, and physical tiling realizations. It also contains the earlier Parry substitution and Rauzy tiling development with [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean). The [bibliography](BIBLIOGRAPHY.md) credits the earlier mathematical work.
+The repository retains the foundations developed alongside the result, including exact field arithmetic and root isolation, finite-place and adelic coordinates, ordered prefix and return histories, interval overlap enumeration, and physical tiling realizations. It also contains the earlier Parry substitution and Rauzy tiling development with [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean).
+
+The mathematical background includes Boris Solomyak on self-similar tiling dynamics, Shigeki Akiyama and Jeong-Yup Lee on overlap coincidence algorithms, Marcy Barge and Jarosław Kwapisz on unimodular Pisot substitution geometry, and Milton Minervino and Jörg M. Thuswaldner on nonunit Pisot geometry and its adelic representation. See the [bibliography](BIBLIOGRAPHY.md) for the papers.
 
 Useful build options
 
@@ -60,7 +62,7 @@ Run [the import-closure test](scripts/test_pisot_monolith.sh) to check that an u
 
 ## About the project
 
-I started this as a learning exercise in applied AI. I chose the Pisot substitution conjecture as a demanding test of whether I could use AI to get from an open mathematical problem to a result a proof assistant could check. The project also yielded a proof of the Linear Carrier Principle, a precise statement about when conserved information requires a linear carrier in algebraic substitution systems. This work depends on the mathematicians credited in the [bibliography](BIBLIOGRAPHY.md).
+I started this as a learning exercise in applied AI. I chose the Pisot substitution conjecture as a demanding test of whether I could use AI to get from an open mathematical problem to a result a proof assistant could check. The project also yielded a proof of the Linear Carrier Principle for realized overlap traps in algebraic substitution systems.
 
 I started in July and spent about $40 per month, mostly working with budget models. At the end I used Claude Opus 5.5 with Codex on Sol 6.2 supervising. I asked Codex to challenge Claude's claims and catch it when it changed the problem or dropped a line of attack prematurely. I often understood just enough to tell that an agent was starting to get distracted. If I did it again, I would put that layered supervision in place earlier and run more alternatives in parallel. I could not afford that approach this time.
 
