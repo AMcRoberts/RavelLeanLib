@@ -4,9 +4,11 @@
 
 ## The proof monolith
 
-From the repository root, run the [proof-only build](scripts/pisot_monolith.sh) with Lean 4.33.0 and the pinned Mathlib 4.33.0.
+You’ll need Git, Bash, and Lean with Lake. With [Elan](https://github.com/leanprover/elan) installed, the `lean-toolchain` file selects Lean 4.33.0. The first build downloads the pinned Mathlib dependencies unless you supply an existing package cache. Run the [proof-only build](scripts/pisot_monolith.sh) from the repository root.
 
 ```bash
+git clone https://github.com/AMcRoberts/RavelLeanLib.git
+cd RavelLeanLib
 scripts/pisot_monolith.sh
 ```
 
@@ -29,7 +31,7 @@ example :
 | Result | Lean source |
 | --- | --- |
 | The automaton decodes and checks finite certificates of realized noncoincident traps. The proof shows it rejects every input. | [PisotMachine.lean](Foundations/Substitutions/Dynamics/PisotMachine.lean) · [PisotComplete.lean](Foundations/Substitutions/Dynamics/PisotComplete.lean) |
-| The Linear Carrier Principle says that a realized trap in the Pisot setting requires a nonzero integer carrier in the kernel of the tile-length map. | [PisotCarrier.lean](Foundations/Substitutions/Dynamics/PisotCarrier.lean) · [LinearCarrier.lean](Foundations/Substitutions/Dynamics/LinearCarrier.lean) |
+| The Linear Carrier Principle says that conservation of information in a realized Pisot overlap trap requires a linear carrier. The theorem guarantees a nonzero integer vector in the kernel of the tile-length map. | [PisotCarrier.lean](Foundations/Substitutions/Dynamics/PisotCarrier.lean) · [LinearCarrier.lean](Foundations/Substitutions/Dynamics/LinearCarrier.lean) |
 | Nonhalting, the Linear Carrier Principle, and the Pisot conjecture in its realized-trap formulation are equivalent. | [ConjectureEquivalents.lean](Foundations/Substitutions/Dynamics/ConjectureEquivalents.lean) |
 | At the natural Perron lengths, the translation flow on the actual legal tiling space admits an invariant probability measure and has pure point spectrum for every such measure. | [PisotResolution.lean](Foundations/Substitutions/Dynamics/PisotResolution.lean) · [PisotSpectrum.lean](Foundations/Substitutions/SpectralBridge/PisotSpectrum.lean) |
 
@@ -45,9 +47,17 @@ A realized overlap comes from two tile occurrences placed using a genuine same-l
 
 The no-trap proof also gives the Linear Carrier Principle. For a nonsingular incidence matrix with Pisot characteristic polynomial the proof rules out the trap. For a singular incidence matrix a nonzero integer kernel vector has length zero by the left Perron eigenvector equation. This establishes existence of a carrier in the length kernel. In the reverse direction, irreducibility makes the length map injective on integer vectors, so the carrier required by the principle would contradict irreducibility.
 
-## Foundations and verification
+## Repository layout
 
-The repository retains the foundations developed alongside the result, including exact field arithmetic and root isolation, finite-place and adelic coordinates, ordered prefix and return histories, interval overlap enumeration, and physical tiling realizations. It also contains the earlier Parry substitution and Rauzy tiling development with [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean).
+| Path | What to look for |
+| --- | --- |
+| [Foundations/Substitutions/Dynamics/](Foundations/Substitutions/Dynamics) | Substitution words and ordered return histories, the exact overlap graph, the certificate automaton, and the argument ruling out traps. Start with `PisotTheorem.lean` and `PisotResolution.lean`. |
+| [Foundations/Substitutions/SpectralBridge/](Foundations/Substitutions/SpectralBridge) | The passage from patch coincidence to a translation-invariant probability measure and pure point spectrum of the physical tiling flow. |
+| [Foundations/](Foundations) | The underlying Lean library, including exact field arithmetic and root isolation, Perron data, finite-place and adelic coordinates, and Rauzy tiling geometry. |
+| [Implementation/Substitutions/](Implementation/Substitutions) | The earlier Parry substitution implementation, including [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean). |
+| [scripts/](scripts) | The proof-only build, recorded import closures, theorem and axiom audits, and the import-closure test. |
+
+## Verification and review
 
 The mathematical background includes Boris Solomyak on self-similar tiling dynamics, Shigeki Akiyama and Jeong-Yup Lee on overlap coincidence algorithms, Marcy Barge and Jarosław Kwapisz on unimodular Pisot substitution geometry, and Milton Minervino and Jörg M. Thuswaldner on nonunit Pisot geometry and its adelic representation. See the [bibliography](BIBLIOGRAPHY.md) for the papers.
 
@@ -59,6 +69,10 @@ Useful build options
 - `--followup` builds the additional checked results in [PisotFollowupAudit.lean](scripts/PisotFollowupAudit.lean).
 
 Run [the import-closure test](scripts/test_pisot_monolith.sh) to check that an unused file stays outside the monolith, new and missing imports are detected, and the order is reproducible.
+
+Independent mathematical review and build reports are welcome in [GitHub Issues](https://github.com/AMcRoberts/RavelLeanLib/issues). For a proof question, include the Lean declaration or file. For a build issue, include the commit, command, Lean version, and first relevant error.
+
+When citing the project, use *RavelLeanLib*, the commit you checked, and the relevant theorem name. The repository currently has no project-wide license file.
 
 ## About the project
 
