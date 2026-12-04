@@ -1,6 +1,8 @@
 # RavelLeanLib
 
-**A Lean 4 proof of the irreducible Pisot substitution conjecture for tiling flows, together with the Linear Carrier Principle and the nonhalting of the associated certificate automaton.** The proof covers every nonempty finite alphabet and both unit and nonunit irreducible Pisot substitutions.
+**A Lean 4 proof of the irreducible Pisot substitution conjecture.** At its natural Perron tile lengths, every irreducible Pisot substitution has pure discrete tiling spectrum. The theorem covers every nonempty finite alphabet and both unit and nonunit substitutions. The project also proves the Linear Carrier Principle and the nonhalting of the associated certificate automaton.
+
+The Lean spectral theorem states the standard tiling-flow formulation of the conjecture. In the irreducible Pisot setting, Clark and Sadun’s suspension theorem gives the equivalence with the symbolic-shift formulation. [Lean spectral theorem](Foundations/Substitutions/Dynamics/PisotResolution.lean#L161) · [*On the Pisot substitution conjecture*, §4](https://www.irif.fr/~berthe/Articles/AkiyamaBargeBertheLeeSiegel.pdf#page=20)
 
 ## The proof monolith
 
