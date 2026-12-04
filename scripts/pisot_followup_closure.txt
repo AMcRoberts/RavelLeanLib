@@ -192,6 +192,7 @@ Foundations.Substitutions.Dynamics.FiniteTrapCore
 Foundations.Substitutions.Dynamics.SourceChoiceCounting
 Foundations.Substitutions.Dynamics.SubstGuardedGraph
 Foundations.Substitutions.Dynamics.ConjectureEquivalents
+Foundations.Substitutions.Dynamics.PisotTheorem
 Foundations.Substitutions.Dynamics.SurvivalMass
 Foundations.Substitutions.Model.FiniteEscapeGap
 Foundations.Substitutions.Model.NeutralAlgebra

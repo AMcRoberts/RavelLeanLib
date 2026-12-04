@@ -1,8 +1,8 @@
-Foundations.Spectral.PFUniqueness
-Foundations.Spectral.PFExistence
 Foundations.Substitutions.Dynamics.PisotIrreducible
 Foundations.Substitutions.Dynamics.PisotTrapSpec
 Foundations.Substitutions.Dynamics.PisotCarrier
+Foundations.Spectral.PFUniqueness
+Foundations.Spectral.PFExistence
 Foundations.Substitutions.Dynamics.TrapCharge
 Foundations.Substitutions.Dynamics.PisotPrimitive
 Foundations.Substitutions.Dynamics.BoundaryConnectivity
@@ -184,3 +184,12 @@ Foundations.Substitutions.SpectralBridge.HullSpectrum
 Foundations.Substitutions.SpectralBridge.PisotMismatch
 Foundations.Substitutions.SpectralBridge.PisotSpectrum
 Foundations.Substitutions.Dynamics.PisotResolution
+Foundations.Substitutions.Dynamics.LinearCarrier
+Foundations.Substitutions.Dynamics.SeamCoincidence
+Foundations.Substitutions.Dynamics.SeamReduction
+Foundations.Substitutions.Dynamics.SeamReductionOwned
+Foundations.Substitutions.Dynamics.FiniteTrapCore
+Foundations.Substitutions.Dynamics.SourceChoiceCounting
+Foundations.Substitutions.Dynamics.SubstGuardedGraph
+Foundations.Substitutions.Dynamics.ConjectureEquivalents
+Foundations.Substitutions.Dynamics.PisotTheorem

@@ -1,67 +1,69 @@
 # RavelLeanLib
 
-Lean 4 formalization (Lean `v4.33.0`, Mathlib `v4.33.0`) of the Parry-substitution / Minervino–Thuswaldner
-tiling chain, and a proof of the Pisot substitution conjecture (see below).
-This repository contains the import closure of two worked-example entry points, and the import closure of
-that proof.  The worked examples are:
+**A Lean 4 proof of the irreducible Pisot substitution conjecture for tiling flows, together with the Linear Carrier Principle and the nonhalting of the associated certificate automaton.** The proof covers every nonempty finite alphabet and both unit and nonunit irreducible Pisot substitutions.
 
-* `Implementation/Substitutions/WorkedExamples.lean`
-* `Implementation/Substitutions/WorkedExamples_Cached.lean` (stored neighbor witnesses, always re-checked)
+## The proof monolith
 
-Build: `lake exe cache get && lake build`.
-Run an example file: `lake env lean Implementation/Substitutions/WorkedExamples_Cached.lean`.
+From the repository root, run the [proof-only build](scripts/pisot_monolith.sh) with Lean 4.33.0 and the pinned Mathlib 4.33.0.
 
-## The Pisot substitution conjecture
+```bash
+scripts/pisot_monolith.sh
+```
 
-`Foundations/Substitutions/Dynamics/PisotResolution.lean` holds three theorems about irreducible Pisot
-substitutions on any finite alphabet. The incidence determinant may be any nonzero integer, and there is
-no Parry or two-letter assumption.
+The script builds the exact transitive import closure of [PisotTheorem.lean](Foundations/Substitutions/Dynamics/PisotTheorem.lean) in a separate Lake package. The generated entry point is `.lake/pisot-monolith/bundle/PisotProof.lean`. The build checks the recorded import graph against the compiled modules, type-checks the public statements in [PisotAudit.lean](scripts/PisotAudit.lean), prints their axioms, and runs Lean's independent checker on the root module. The public theorems use `propext`, `Classical.choice`, and `Quot.sound`.
 
-* `PisotSpec.Resolution.pisot_conjecture`: no irreducible Pisot substitution has a real trap.
-* `PisotSpec.Resolution.neverHalts`: the search for a trap certificate never halts.
-* `PisotSpec.Resolution.irreduciblePisot_tiling_spectrum`: at the natural tile lengths the translation
-  flow on the tiling space has an invariant probability measure, and for every such measure the
-  eigenfunctions span a dense subspace of `L²`.
+The central theorem brings the statements and their equivalences together.
 
-These modules are separate from the worked examples. To build them and nothing else:
+```lean
+import PisotProof
 
-    scripts/pisot_monolith.sh
+open PisotSpec
 
-The script reads the import headers, starting at `PisotResolution`, and lists every project module it
-needs, dependencies first. It compares the list with `scripts/pisot_closure.txt`, copies those files into
-`.lake/pisot-monolith/bundle` (a Lake package of its own, with the same toolchain and Mathlib pins), builds
-it from scratch, and checks that exactly those modules were compiled. It then restates the three theorems
-in `scripts/PisotAudit.lean`, prints their axioms, and runs `leanchecker`. Files keep their own modules, so
-private names mean what they mean in the repository.
+example :
+    NeverHalts ∧ LinearCarrierPrinciple ∧ PisotConjectureTrap ∧
+      (NeverHalts ↔ LinearCarrierPrinciple) ∧
+      (LinearCarrierPrinciple ↔ PisotConjectureTrap) :=
+  main_theorem
+```
 
-* `--packages DIR` uses an existing cache of the pinned packages instead of `lake exe cache get`.
-* `--kernel all` runs `leanchecker` on every module of the list; the default checks the last module only.
-* `--no-build` stops after writing the bundle. `--update` rewrites the recorded list.
+| Result | Lean source |
+| --- | --- |
+| The automaton decodes and checks finite certificates of realized noncoincident traps. The proof shows it rejects every input. | [PisotMachine.lean](Foundations/Substitutions/Dynamics/PisotMachine.lean) · [PisotComplete.lean](Foundations/Substitutions/Dynamics/PisotComplete.lean) |
+| The Linear Carrier Principle says that a realized trap in the Pisot setting requires a nonzero integer carrier in the kernel of the tile-length map. | [PisotCarrier.lean](Foundations/Substitutions/Dynamics/PisotCarrier.lean) · [LinearCarrier.lean](Foundations/Substitutions/Dynamics/LinearCarrier.lean) |
+| Nonhalting, the Linear Carrier Principle, and the Pisot conjecture in its realized-trap formulation are equivalent. | [ConjectureEquivalents.lean](Foundations/Substitutions/Dynamics/ConjectureEquivalents.lean) |
+| At the natural Perron lengths, the translation flow on the actual legal tiling space admits an invariant probability measure and has pure point spectrum for every such measure. | [PisotResolution.lean](Foundations/Substitutions/Dynamics/PisotResolution.lean) · [PisotSpectrum.lean](Foundations/Substitutions/SpectralBridge/PisotSpectrum.lean) |
 
-`scripts/test_pisot_monolith.sh` checks, without building, that an unused module is ignored, that a new
-import or a missing module is noticed, and that the order does not vary.
+## What the proof does
 
-### Follow-up theorems
+A realized overlap comes from two tile occurrences placed using a genuine same-letter return. A trap would be a finite collection of such overlaps whose substitution descendants all stay inside the collection and avoid coincidence.
 
-    scripts/pisot_monolith.sh --followup
+1. **Keep the real occurrences and their coordinates.** Integer prefix counts retain the return witness through inflation. The physical length and contracting conjugate coordinates bound the realized overlap population. [NativeWordRealization.lean](Foundations/Substitutions/Dynamics/NativeWordRealization.lean) · [OverlapCoincidence.lean](Foundations/Substitutions/Dynamics/OverlapCoincidence.lean)
+2. **Find long comparisons with matching endpoints.** In a maximal family of placed tiles that avoid labelled coincidence, only finitely many normalized configurations can occur. Repeated configurations give long signed tile chains with zero boundary. Maximality gives a matched descendant at bounded depth and hence geometric decay of the unmatched proportion in these comparisons. [ResetBranching.lean](Foundations/Substitutions/Dynamics/ResetBranching.lean) · [LongLoops.lean](Foundations/Substitutions/Dynamics/LongLoops.lean) · [UnmatchedDecay.lean](Foundations/Substitutions/Dynamics/UnmatchedDecay.lean)
+3. **Use the moments of those chains.** Their signed-area calculation separates bounded endpoint terms from a term proportional to the length of the comparison. Irreducibility makes the repeated displacement cyclic under the incidence action. The resulting moment argument and saturation of the slow chains show that every closed chain has sub-Perron growth in coefficient norm. [RecurrentLoops.lean](Foundations/Substitutions/Dynamics/RecurrentLoops.lean) · [TileChains.lean](Foundations/Substitutions/Dynamics/TileChains.lean) · [SlowSpan.lean](Foundations/Substitutions/Dynamics/SlowSpan.lean) · [NoRealTrap.lean](Foundations/Substitutions/Dynamics/NoRealTrap.lean)
+4. **Apply the estimate to the original return.** The balanced words `Wy` and `yW`, built from the same source word and its return block, put the prescribed overlap in a closed chain. A trap would force unmatched coefficients of order `β^k` under inflation, contradicting the slow-chain estimate. [NoRealTrap.lean](Foundations/Substitutions/Dynamics/NoRealTrap.lean)
+5. **Get the spectral conclusion.** Finiteness of the exact overlap graph gives a uniform coincidence depth. Whole legal patches then have geometric decay of unmatched width under inflation. The physical tiling flow has enough almost-periodic local observables to obtain a dense span of translation eigenfunctions in `L²`. [LegalPatchCoincidence.lean](Foundations/Substitutions/Dynamics/LegalPatchCoincidence.lean) · [PisotMismatch.lean](Foundations/Substitutions/SpectralBridge/PisotMismatch.lean) · [CompactOrbits.lean](Foundations/Substitutions/SpectralBridge/CompactOrbits.lean)
 
-builds and checks these in the same way (file list: `scripts/pisot_followup_closure.txt`).
+The no-trap proof also gives the Linear Carrier Principle. For a nonsingular incidence matrix with Pisot characteristic polynomial the proof rules out the trap. For a singular incidence matrix a nonzero integer kernel vector has length zero by the left Perron eigenvector equation. This establishes existence of a carrier in the length kernel. In the reverse direction, irreducibility makes the length map injective on integer vectors, so the carrier required by the principle would contradict irreducibility.
 
-* `PisotSpec.LinearCarrier.linearCarrierPrinciple`: the Linear Carrier Principle, for every incidence matrix.
-  It gives some nonzero integer vector of length zero. It says nothing about the holonomy of a given trap.
-* `PisotSpec.ConjectureEquivalents`: statements equivalent to the conjecture, and their proofs.
-* `Foundations.Substitutions.Model.PisotMassGap.pisot_gap`, for at least two letters: unmatched overlaps
-  exist; the least eigenvalue of the native overlap Hamiltonian is positive; unmatched overlaps grow strictly
-  slower than the tiling; and the native mass gap is positive exactly when the native velocity is not zero.
-* `Foundations.Substitutions.Model.NativeMass.irreduciblePisot_massGap`: the native velocity is not zero, so
-  the native mass gap is positive, for every irreducible Pisot substitution on at least two letters.
-  `velocity_zero_iff` says that the velocity vanishes exactly when every edge between unmatched overlaps keeps
-  the offset, and `OffsetMotion.not_still` that some edge changes it.
-* `Foundations.Substitutions.Model.PisotAbsorption`: the other native forms, such as invertibility of `1 - P`
-  and escape of all surviving mass.
+## Foundations and verification
 
-These are gaps of a finite matrix. They are neither a lower bound for the frequencies of the tiling flow nor
-a Yang–Mills mass gap.
+The repository retains the foundations developed alongside the result, including exact field arithmetic and root isolation, finite-place and adelic coordinates, ordered prefix and return histories, interval overlap enumeration, and physical tiling realizations. It also contains the earlier Parry substitution and Rauzy tiling development with [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean). The [bibliography](BIBLIOGRAPHY.md) credits the earlier mathematical work.
 
-The other modules in `Dynamics` and `Model` are earlier work of the same programme. They build, but the
-theorems above do not use them.
+Useful build options
+
+- `--packages DIR` reuses an existing cache of the pinned dependencies.
+- `--kernel all` runs the independent checker on every project module in the selected import closure.
+- `--no-build` generates the exact source bundle and import list without compiling.
+- `--followup` builds the additional checked results in [PisotFollowupAudit.lean](scripts/PisotFollowupAudit.lean).
+
+Run [the import-closure test](scripts/test_pisot_monolith.sh) to check that an unused file stays outside the monolith, new and missing imports are detected, and the order is reproducible.
+
+## About the project
+
+I started this as a learning exercise in applied AI. I chose the Pisot substitution conjecture as a demanding test of whether I could use AI to get from an open mathematical problem to a result a proof assistant could check. The project also yielded a proof of the Linear Carrier Principle, a precise statement about when conserved information requires a linear carrier in algebraic substitution systems. This work depends on the mathematicians credited in the [bibliography](BIBLIOGRAPHY.md).
+
+I started in July and spent about $40 per month, mostly working with budget models. At the end I used Claude Opus 5.5 with Codex on Sol 6.2 supervising. I asked Codex to challenge Claude's claims and catch it when it changed the problem or dropped a line of attack prematurely. I often understood just enough to tell that an agent was starting to get distracted. If I did it again, I would put that layered supervision in place earlier and run more alternatives in parallel. I could not afford that approach this time.
+
+The development notes record abandoned approaches, mistakes, and some strained connections to other subjects. I tried many ideas before one worked. I do not understand the entire proof myself. The checked Lean source gives a reader a starting point to work through it, including with an AI assistant.
+
+For me, this is evidence of what I could accomplish with these tools and resources. With a modest budget it took months and a great deal of supervision. The result is a proof that others can inspect, build, and check independently.

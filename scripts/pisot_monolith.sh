@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build only the Pisot proof: the exact import closure of PisotResolution, as a
+# Build only the Pisot proof: the exact import closure of PisotTheorem, as a
 # separate Lake package that contains nothing else.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/.." && pwd)
-targets=(Foundations.Substitutions.Dynamics.PisotResolution)
+targets=(Foundations.Substitutions.Dynamics.PisotTheorem)
 audit="PisotAudit.lean"
 out=
 packages=
@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     --kernel) kernel=$2; shift 2 ;;
     --update) update=1; shift ;;
     --followup)
-      targets=(Foundations.Substitutions.Dynamics.ConjectureEquivalents Foundations.Substitutions.Model.PisotAbsorption Foundations.Substitutions.Model.NativeMass)
+      targets=(Foundations.Substitutions.Dynamics.PisotTheorem Foundations.Substitutions.Model.PisotAbsorption Foundations.Substitutions.Model.NativeMass)
       audit="PisotFollowupAudit.lean"
       recorded="$here/pisot_followup_closure.txt"
       name=pisot-followup

@@ -10,6 +10,7 @@ example : NeverHalts ↔ PisotConjectureTrap := ConjectureEquivalents.neverHalts
 
 #check @PisotMassGap.pisot_gap
 
+#print axioms PisotSpec.main_theorem
 #print axioms PisotSpec.LinearCarrier.linearCarrierPrinciple
 #print axioms PisotSpec.ConjectureEquivalents.linearCarrier_iff
 #print axioms PisotSpec.ConjectureEquivalents.neverHalts_iff
