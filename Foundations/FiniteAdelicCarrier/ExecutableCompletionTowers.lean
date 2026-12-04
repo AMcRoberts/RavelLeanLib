@@ -1027,8 +1027,7 @@ theorem mem_buildGraphDirectedRauzyRefinementAtDepth_localAffine
   exact mem_buildGraphDirectedRauzyRefinementAtDepth_valid
     rank T σ weight ladders depth root hq
 
-/-- View-level form of the preceding theorem.  This is the unbounded-depth
-replacement for the old 57-link smoke theorem. -/
+/-- View-level form of the preceding theorem at arbitrary depth. -/
 theorem mem_buildGraphDirectedRauzyRefinementAtDepth_localView
     (rank : ℕ) (T : AlphabetTable A) (σ : Substitution A)
     (weight : A → ZVector)
@@ -1527,10 +1526,8 @@ theorem exactPowerBasisPathCompatibility_of_weightTransport
       R T σ weight hweight)
 
 
-/-- Once the two quotient laws are supplied, the exact letterwise weight
-transport condition is sufficient for the complete constructor-facing runtime
-compatibility package.  Thus proving the HNF and beta-stability laws below will
-immediately discharge every arbitrary-depth theorem at the top of this file. -/
+/-- Exact letterwise weight transport and the two quotient laws together
+give the constructor-facing runtime compatibility package. -/
 theorem localAffineRuntimeCompatible_of_quotientLaws
     (rank : ℕ) (T : AlphabetTable A) (σ : Substitution A)
     (weight : A → ZVector) (Q : PrimeIdealAffineRuntime)
@@ -1650,13 +1647,8 @@ theorem localAffineRuntimeCompatible_of_validB
       Q.ring T σ weight hweight, ?_⟩
   exact Q.affineReductionCompatible_of_validB hvalid hcanonical
 
-/-! The hard seam has now been taken to its generic endpoint in this kitchen
-sink: triangular HNF reduction is a canonical quotient map, the displayed beta
-stability certificate extends from generators to the full lattice span, and
-therefore every valid finite-place runtime satisfies affine reduction
-compatibility.  The checker for the preceding development is expected to expose only Lean API /
-elaboration repairs if any remain in this repaired proof block; no mathematical
-instance enumeration is part of the dependency chain. -/
+/-! Canonical HNF reduction and stability of the lattice under multiplication
+by `β` give affine reduction compatibility for every valid finite-place runtime. -/
 
 
 namespace DisplayedPrimeIdealAffineCompletionTower
@@ -1866,9 +1858,7 @@ theorem DisplayedPrimeIdealAffineCompletionTower.model_validIndex
   simp only [Bool.and_eq_true] at h
   exact h.1
 
-/-- Every adjacent step of a completion tower satisfies the strengthened
-projective checker, including the rank coherence absent from the older base
-checker. -/
+/-- Every adjacent step satisfies the projective refinement check, including rank equality. -/
 theorem DisplayedPrimeIdealCompletionTower.step_projectiveValidB
     (T : DisplayedPrimeIdealCompletionTower) (n : ℕ) :
     (T.steps n).projectiveValidB = true := by
@@ -2126,7 +2116,7 @@ theorem buildFinitePrefix_localResidueVectors_eq_pathPrefixData
   exact (F.pathPrefixData_eq_authoritative
     hF AT σ weight hweight path N).symm
 
-/-- Full-validity specialization used by the eventual BK realization: the
+/-- Full-validity specialization for the adelic realization: the
 finite functional payload is an observation of a path in completion towers
 which are also certified as successive displayed prime powers. -/
 theorem buildFinitePrefix_localResidueVectors_eq_pathPrefixData_of_adelicValid
@@ -2156,13 +2146,8 @@ abbrev CompletedAdelicPoint
     (F : DisplayedFiniteAdelicCompletionFamily) :=
   (A → ℝ) × F.LocalPoint
 
-/-! The Q-native observation apparatus once here (`semanticExactPoint` and its
-finite-realization theorems) built semantic points from arbitrary
-infinite-history prefix--suffix streams.  For the non-unit
-Minervino--Thuswaldner construction that is not the correct primitive; it has
-been removed.  The active carrier is the exact `Q(b)` set developed under
-"Q-native completion semantics replaces infinite-history semantics" below,
-consumed through `mtQPoint`/`mtQSubtile`/`mtQAffinePoint`. -/
+/-! The exact `Q(b)` carrier supplies the adelic points and subtiles
+through `mtQPoint`, `mtQSubtile`, and `mtQAffinePoint`. -/
 
 
 end DisplayedFiniteAdelicCompletionFamily

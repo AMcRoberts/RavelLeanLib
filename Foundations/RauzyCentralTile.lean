@@ -8,18 +8,10 @@ import Foundations.GraphAddress
 /-!
 # Siegel central tiles as graph-directed IFS attractors
 
-Parted out of `Sources/SiegelRauzyFractals.lean` (Siegel–Thuswaldner, *Topological
-properties of Rauzy fractals*, Mém. SMF 118, ch. 2).  Faithful transcription of
-Siegel's own presentation — deliberately not routed through Queffélec,
-*Substitution Dynamical Systems – Spectral Analysis* (paywalled).
-
-`siegelPrefixVector`, `siegelCentralTile` / `siegelCentralSubtile`, the
-`CentralTileSetup` data with its projection / tile / subtile / `srs` /
-`dualSubstitution` / `dualIterate` accessors, compactness, the prefix–suffix
-edge set `EdgeInto`, the induced `Foundations.GraphIFS.GIFS` (`toGIFS`), and
-Theorem 2.6's GIFS equation (`theorem26_gifs_proof`) + attractor identity
-(`toGIFS_attractor_core`).  Theorem 2.6's regular-closedness `⊆`-direction is a
-auxiliary dependency and stays in `Sources/SiegelRauzyFractals.lean` for now.
+The central tile and its subtiles follow the construction in Siegel and
+Thuswaldner, *Topological properties of Rauzy fractals*. `toGIFS` forms the
+graph-directed system from the prefix–suffix edges. `theorem26_gifs_proof`
+proves the branch equation, and `toGIFS_attractor_core` identifies its attractor.
 -/
 
 namespace Foundations
@@ -674,7 +666,6 @@ def CentralTileSetup.dualIterate
     (X : Set (↥T.split.Hc × A)) (m : ℕ) : Set (↥T.split.Hc × A) :=
   (T.dualSubstitution)^[m] X
 
--- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 structure SiegelSubstitutionData (A : Type*) [Fintype A] [DecidableEq A] where
   substitution : Foundations.WordSubstitution.Substitution A

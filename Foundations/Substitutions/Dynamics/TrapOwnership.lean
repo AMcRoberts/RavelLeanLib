@@ -23,7 +23,7 @@ def Descends (β : ℝ) (ℓ : Fin n → ℝ) (o₀ o : Overlap n) : Prop :=
 def OwnedTrap (β : ℝ) (ℓ : Fin n → ℝ) (T : Finset (Overlap n)) : Prop :=
   ∃ o₀ ∈ T, σ.RealOverlap β ℓ o₀ ∧ ∀ o ∈ T, σ.Descends β ℓ o₀ o
 
-/-- **Trap relation lemma, owned form (proof obligation (O)).** Every owned, non-coincident,
+/-- **Owned trap relation.** Every owned, non-coincident,
 child-closed obstruction forces a nonzero integer relation among the lengths of the letters it uses. -/
 def TrapRelationOwned : Prop :=
   ∀ {β : ℝ} {ℓ : Fin n → ℝ}, IsPisotPoly σ.mat.charpoly β → σ.LengthVec β ℓ →

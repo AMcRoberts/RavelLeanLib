@@ -20,15 +20,12 @@ open Foundations.FiniteAdelicCarrier.Executable
 open scoped BigOperators Matrix Topology
 
 
-/-! ### Canonical Q-native MT product realization
+/-! ### Canonical Q-native adelic realization
 
-The abstract proper-realization theorem above is useful internally, but the
-construction-facing MT object must not be an arbitrary proper space.  Its
-ambient space is the product of the stable Archimedean factor and the selected
-non-Archimedean local-field factor, and both factors realize the same exact
-`Q(b)` strand state.  The structures below encode precisely those two pieces
-and derive the `ProperExactQAffineRealization`; the latter is no longer meant
-to be supplied independently by the final BK--MT certificate. -/
+The stable Archimedean factor and the selected non-Archimedean
+local-field factors realize the same exact `Q(b)` strand state. Their
+product yields a `ProperExactQAffineRealization`.
+-/
 
 namespace Foundations.Substitutions.Geometry
 

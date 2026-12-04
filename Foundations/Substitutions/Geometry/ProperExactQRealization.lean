@@ -46,12 +46,6 @@ structure ProperExactQAffineRealization
     (σ : Substitution B) (AT : AlphabetTable B)
     (X : Type*) [PseudoMetricSpace X] [T2Space X] [ProperSpace X] where
   exact : ExactQAffineRealization σ X
-  /- Overstrong: invertibility is unnecessary for the completed-subtile
-  equation. A continuous image of the compact subtile is compact and closed.
-  affineHomeomorph : PrefixSuffixStep B → X ≃ₜ X
-  affineHomeomorph_apply : ∀ e x,
-    affineHomeomorph e x = exact.affine e x
-  -/
   affine_continuous : ∀ e, Continuous (exact.affine e)
   qImage_bounded : ∀ b : B, Bornology.IsBounded (exact.qImage b)
 
@@ -80,34 +74,6 @@ theorem subtile_isClosed {σ : Substitution B} {AT : AlphabetTable B}
     IsClosed (R.subtile b) :=
   (R.subtile_isCompact b).isClosed
 
-/- Retired overstrong route: the branch equation below uses compactness and
-continuity via `image_closure_of_isCompact`, without an inverse map.
-
-/-- Homeomorphisms take closures to closures.  We prove the statement in the
-form needed by the MT branch equation, so branch closedness is no longer a
-separate hypothesis. -/
-theorem image_closure_eq_closure_image
-    (f : X ≃ₜ X) (S : Set X) :
-    f '' closure S = closure (f '' S) := by
-  apply Set.Subset.antisymm
-  · intro y hy
-    rcases hy with ⟨x, hx, rfl⟩
-    exact mem_closure_image f.continuous.continuousAt hx
-  · apply closure_minimal
-    · exact Set.image_mono subset_closure
-    · have hclosed : IsClosed (f.symm ⁻¹' closure S) :=
-        isClosed_closure.preimage f.symm.continuous
-      have himage : f '' closure S = f.symm ⁻¹' closure S := by
-        ext y
-        constructor
-        · rintro ⟨x, hx, rfl⟩
-          simpa using hx
-        · intro hy
-          refine ⟨f.symm y, ?_, ?_⟩
-          · simpa using hy
-          · simp
-      simpa [himage] using hclosed
--/
 
 /-- Every MT affine branch sends the completed source subtile to the closure of
 its exact branch image.  Both sides are Q-native; no infinite-history semantic
@@ -154,7 +120,7 @@ def completedBranchUnion
       simp [completedBranchUnion, ih, or_assoc]
 
 /-- A finite branch union is closed because every Q-native affine branch is a
-homeomorphic image of a compact subtile. -/
+continuous image of a compact subtile. -/
 theorem completedBranchUnion_isClosed
     {σ : Substitution B} {AT : AlphabetTable B}
     (R : ProperExactQAffineRealization σ AT X)

@@ -16,8 +16,6 @@ everywhere.
 This is a companion to `Foundations.Ergodic`: general ergodic-theory
 machinery, not specific to any one substitution or Rauzy fractal.
 
-Promoted from the former `BargeKwapiszGeometricTheory` scratch workbench
-(namespace `CoincidenceTheorem`).  The obsolete scratch path is provenance only.
 The finite-window contradiction formalizes the Barge--Kwapisz coincidence-rank
 argument abstractly; the geometric hypotheses that connect these loci to Rauzy tiles
 belong to the surrounding geometric development, rather than to this generic kernel.

@@ -2,11 +2,9 @@ import Mathlib
 import Foundations.WordSubstitution
 
 /-!
-An independent attempt at the factor-action obstruction.
+# Adjacency coboundaries
 
-This file proves the part concerning adjacency coboundaries. It does not assume,
-or claim to prove, that every non-coincident overlap class yields a coboundary.
-The exact outstanding extraction problem is recorded in FactorActionAttempt.md.
+Path sums and factor-action criteria for coboundaries on the adjacency graph.
 -/
 
 namespace Foundations.Substitutions.AdjacencyCoboundary

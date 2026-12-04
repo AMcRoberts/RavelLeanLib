@@ -100,8 +100,7 @@ theorem originalIntervalCharge_observed_exchange (ell : Fin n → ℝ)
   rw [min_comm (Lam ell v.2.2 + ell v.2.1) (Lam ell 0 + ell v.1),
     max_comm (Lam ell v.2.2) (Lam ell 0)]
 
-/-- The interval copy is EVEN under exchanging the two sheets. It must
-not be counted as the missing antisymmetric carrier or extra original factor. -/
+/-- The interval charge is invariant under sheet exchange. -/
 theorem originalIntervalCharge_exchange (sigma : Subst n)
     (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)

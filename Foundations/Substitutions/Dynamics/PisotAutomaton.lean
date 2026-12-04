@@ -3,7 +3,7 @@ import Foundations.Substitutions.Dynamics.PisotSignVec
 import Foundations.Substitutions.Dynamics.PisotTrapSpec
 
 /-!
-# Automaton 2: certificates for real traps, exact validity, soundness
+# Exact certificates for realized overlap traps
 
 A `Cert m` (alphabet `n = m + 1`) carries a substitution, its characteristic polynomial
 coefficients, a Pisot bracket and Stein certificate, the tile lengths as elements of

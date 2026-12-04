@@ -4,7 +4,7 @@ import Foundations.Substitutions.Dynamics.PisotTrapSpec
 /-!
 # The substitution overlap machine as a guarded exchange graph
 
-Instantiates `SourceChoiceCounting` (Codex, 2026-11-16) for substitutions.
+Instantiates `SourceChoiceCounting` for substitutions.
 
 * controls: letters `Fin n`; choices: a finite type `B` of image words (`word : B → List (Fin n)`);
   a source assignment `x : Fin n → B` is the substitution `substOf word x`.
@@ -18,8 +18,8 @@ Instantiates `SourceChoiceCounting` (Codex, 2026-11-16) for substitutions.
 overlap set inside `C` with a state reachable from a seed, for the chosen substitution.
 `owned_count`: hence the number of such sources is the explicit signed product sum.
 
-Not proved here: that a given carrier contains every relevant child (the a priori offset bound), and
-the seed policy (design seeds or real overlaps) — both stay explicit parameters.
+`exists_complete_carrier` supplies a sufficiently large finite carrier for any fixed finite
+source space and seed policy. The seed policy is an explicit input.
 -/
 
 namespace PisotSpec.SubstGraph

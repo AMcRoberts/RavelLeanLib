@@ -37,10 +37,8 @@ namespace FiniteAdelicCarrier.Executable
 
 open Foundations.FiniteAdelicCarrier.Executable
 
-/-- One exact state of the finite return/contact skew product.  `Phase` and
-`Contact` are intentionally parameters: the diary experiments determine their
-concrete finite presentations, while the arithmetic fibre is already fixed.
-The defect is authoritative integral data. -/
+/-- A state of the finite return/contact skew product. The symbolic phase
+and contact are parameters, and the defect is an exact integer vector. -/
 structure ExactReturnCarrierState
     (Phase Contact : Type*) (R : ExactPowerBasisRing) where
   phase : Phase
@@ -122,9 +120,7 @@ def exactReturnCarrierAdvance {Phase Contact : Type*}
   contact := e.targetContact
   defect := zadd R.rank (R.betaMul s.defect) e.defectDigit
 
-/-- Edge-source compatibility.  This is kept separate from `advance`: the
-machine is a finite relation, and experiments may deliberately inspect
-non-admissible edge lists without making the state transformer partial. -/
+/-- Edge-source compatibility is checked separately from the state update. -/
 def ExactReturnCarrierEdge.Follows {Phase Contact : Type*}
     [DecidableEq Phase] [DecidableEq Contact] {R : ExactPowerBasisRing}
     (e : ExactReturnCarrierEdge Phase Contact R)
@@ -250,9 +246,7 @@ def ExactReturnCarrierAdmissible
       e.Follows s ∧
         ExactReturnCarrierAdmissible R es (exactReturnCarrierAdvance R e s)
 
-/-- A finite relation presentation: outgoing transitions are represented by a
-list, not by a function.  This deliberately permits branched/non-biregular
-fibres, matching the diary experiments. -/
+/-- A finite relation with a list of outgoing transitions at each state. -/
 structure ExactReturnCarrierPresentation
     (Phase Contact : Type*) (R : ExactPowerBasisRing) where
   edges : List (ExactReturnCarrierEdge Phase Contact R)
@@ -313,8 +307,7 @@ def exactReturnCocycleRun {Phase Contact : Type*}
     (edges : List (ExactReturnCarrierEdge Phase Contact R)) : ZVector :=
   integralBetaAffineRun R (edges.map (fun e => e.returnVector)) (zzero R.rank)
 
-/-- Rational view of the exact return cocycle, useful for executable equality
-and linear-algebra experiments without entering `K` or `ℝ`. -/
+/-- Rational realization of the exact return cocycle. -/
 def rationalReturnCocycleRun {Phase Contact : Type*}
     (R : ExactPowerBasisRing)
     (edges : List (ExactReturnCarrierEdge Phase Contact R)) :

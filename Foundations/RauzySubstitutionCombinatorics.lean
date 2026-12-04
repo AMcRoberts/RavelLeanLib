@@ -3,9 +3,10 @@ import Foundations.WordSubstitution
 import Foundations.Substitutions.Dynamics
 import Foundations.RauzyProjection
 
-/-! # Substitution combinatorics for the Siegel development (parted out of
-`Sources/SiegelRauzyFractals.lean`; faithful transcription of Siegel–
-Thuswaldner ch. 3, not routed through Queffélec). -/
+/-! # Substitution combinatorics
+
+Following Siegel and Thuswaldner, *Topological properties of Rauzy fractals*, Chapter 3.
+-/
 
 namespace Foundations
 namespace RauzySubstitutionCombinatorics

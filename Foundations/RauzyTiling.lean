@@ -13,11 +13,9 @@ import Foundations.RauzyCentralTileWalk
 import Foundations.RauzySubstitutionCombinatorics
 import Foundations.RauzyNumeration
 
-/-! # multiple tilings, lattice translations, domain exchange
+/-! # Multiple tilings, lattice translations, and domain exchange
 
-Parted out of `Sources/SiegelRauzyFractals.lean` (Siegel–Thuswaldner, Mém.
-SMF 118).  Faithful transcription of Siegel's own presentation — not routed
-through Queffélec, *Substitution Dynamical Systems – Spectral Analysis*
+Following Siegel and Thuswaldner, *Topological properties of Rauzy fractals*.
 -/
 
 namespace Foundations
@@ -183,7 +181,6 @@ def latticeTranslations
     q.1.1 = T.proj z}
 
 
--- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 structure OpenSetConditionBlock (G : Foundations.RauzyCentralTile.GIFSBlock) where
   open_set : Foundations.RauzyCentralTile.GIFSBlock.nodes G →

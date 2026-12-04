@@ -102,9 +102,7 @@ theorem continuous_source_cocycle [TopologicalSpace A] [DiscreteTopology A]
     rw [he]
     exact ((hn (n+1)).comp (continuous_const_vadd (Int.negSucc n))).neg
 
-/-- Source composition: stable ORIGINAL substitution weights on a minimal
-legal source admit a CONSTRUCTED continuous transfer. This does not yet
-assemble the whole torus/solenoid or identify measurable eigenfunctions. -/
+/-- Stable substitution weights on a minimal legal source admit a continuous transfer. -/
 theorem stable_source_transfer [Fintype A] [TopologicalSpace A] [DiscreteTopology A]
     [ContinuousConstVAdd ℤ X] [AddAction.IsMinimal ℤ X]
     (sigma : A → List A) (label : X → A) (hlabel : Continuous label)

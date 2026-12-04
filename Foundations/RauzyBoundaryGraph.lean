@@ -14,11 +14,9 @@ import Foundations.RauzySubstitutionCombinatorics
 import Foundations.RauzyNumeration
 import Foundations.RauzyTiling
 
-/-! # boundary / contact / triple- and quadruple-point graphs
+/-! # Boundary, contact, triple-point, and quadruple-point graphs
 
-Parted out of `Sources/SiegelRauzyFractals.lean` (Siegel–Thuswaldner, Mém.
-SMF 118).  Faithful transcription of Siegel's own presentation — not routed
-through Queffélec, *Substitution Dynamical Systems – Spectral Analysis*
+Following Siegel and Thuswaldner, *Topological properties of Rauzy fractals*.
 -/
 
 namespace Foundations
@@ -412,7 +410,6 @@ theorem srsPointBall_finite {A : Type*} [Fintype A] [DecidableEq A]
     exact hsep px py hpx' hpy' hxy
 
 
--- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 structure RauzyTopologicalGraphInventory where
   zeroExpansion : Type*
@@ -680,18 +677,6 @@ def lemma_6_12_statement {E : Type*}
     (sets : Fin 3 → Set E) : Prop :=
   formsCircularChain sets
 
-/-!
-
-   We now establish a criterion for the solution of a GIFS to be a simple closed curve.
-To this matter we will use regular and circular chains, which were already used in
-[122, 124]. Moreover, we will use the following results from topology.
-
-Lemma 6.13 (Janiszewski’s first theorem, see [107, §61, I, Theorem 7]). – Suppose
-that M1 and M2 are two compact subsets of R2 with |M1 \ M2 | = 1. If M1 [ M2
-separates the plane then the same is true for M1 or for M2 .
-
-   Note that S2 is a Janiszewski Space (see [107, §61, I, Theorem 2]). Thus the above
--/
 
 def lemma_6_13_statement {E : Type*} [TopologicalSpace E]
     (M₁ M₂ : Set E) : Prop :=

@@ -5,31 +5,16 @@ import Foundations.GraphConnectivity
 import Foundations.GraphWalk
 
 /-!
-# Boundary graph of a graph-directed IFS
+# Boundary walk sets and finite graph descent
 
-Abstract home for the boundary-graph / contact-graph theory that
-`Sources/SiegelRauzyFractals.lean` (Siegel, *Représentation géométrique …*,
-ch. 5–6) instantiates on its `CentralTileSetup`.  Everything here is stated
-for a bare `GIFS ι V` on a normed additive group, so the Siegel development
-consumes it through `T.toGIFS` together with `toGIFS_attractor_core`.
+For a graph-directed iterated function system, `GIFS.BoundaryNode G q`
+records that two pieces meet after translation. `GIFS.BoundaryWalkSet G q`
+pairs their infinite addresses. `boundaryWalkSet_eq_inter` identifies
+the resulting set with their geometric intersection, following Siegel
+and Thuswaldner.
 
-The objects:
-
-* `translateSet s v`      — the `v`-translate of `s` (matches Siegel's
-  `translateSet` definitionally).
-* `GIFS.BoundaryNode G q` — for `q = (i, v, j)`, the piece `G.attractor i`
-  meets the `v`-translate of `G.attractor j`.
-* `GIFS.BoundaryWalkSet G q` — the points carrying an infinite address on
-  each side.  `boundaryWalkSet_eq_inter` identifies it with the geometric
-  intersection (Siegel `theorem57` / `corollary59`).
-* `HasInfiniteWalk step v` — a bare-relation forward-infinite walk
-  (Siegel `graphHasInfiniteWalk`); `hasInfiniteWalk_of_no_sink` is the
-  finite-graph König step behind Siegel `proposition518` / `proposition533`.
-
-The genuinely deep implications (a boundary node always has a successor
-node; the boundary walk set is connected; the boundary GIFS realises the
-Hausdorff dimension) bottom out in the graph-directed briefs and are left as
-explicit dependencies pointing at their Foundations targets.
+`hasInfiniteWalk_of_no_sink` is the finite-graph König argument used
+to turn a supplied successor property into an infinite walk.
 -/
 
 namespace Foundations
@@ -113,24 +98,12 @@ theorem boundaryWalkSet_nonempty_of_boundaryNode (G : GIFS ι V) {q : ι × V ×
   (boundaryNode_iff_boundaryWalkSet_nonempty G q).1 hq
 
 /-!
-### Deep implications still to be formalised
+### Geometric hypotheses for boundary walk sets
 
-Two Siegel statements about the boundary walk set are *not* consequences of
-the abstract material above and are deliberately left for the graph-directed
-briefs, each requiring a hypothesis Siegel's scaffold currently omits:
-
-* **`proposition58`** — if `BoundaryWalkSet G q` is a singleton it lies on
-  `frontier (G.attractor q.1)`.  Needs the regular-closedness of the pieces
-  (`Foundations.GraphIFS.GIFS.regularClosed_of_interior_nonempty`) and the
-  fact that a lone overlap point cannot be interior to a `c`-self-similar
-  tile.  Target file: `Foundations.GraphDisklike` (brief 09).
-
-* **`lemma620`** — `IsConnected (BoundaryWalkSet G q)`.  *False without a
-  strong-connectivity hypothesis on the paired boundary GIFS* (an overlap can
-  be a Cantor set).  Under strong connectivity it follows from Hata via
-  `Foundations.GraphIFS.GIFS.isConnected_walkSet_of_isConnected_attractor`
-  applied to the boundary GIFS.  Target file:
-  `Foundations.GraphConnectivityHata` (brief 08).
+A singleton overlap lies on the frontier when the pieces satisfy the
+regular-closedness conditions of the tiling argument. Connectedness of a
+boundary walk set can be obtained from the paired graph-directed system
+under a suitable connectivity hypothesis.
 -/
 
 end GIFS

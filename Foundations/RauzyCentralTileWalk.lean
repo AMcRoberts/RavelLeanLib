@@ -7,14 +7,10 @@ import Foundations.GraphAddress
 import Foundations.RauzyCentralTile
 
 /-!
-# `CentralTileWalk` and Corollary 2.8 (h-ary / prefix–suffix representation)
+# Central-tile walks
 
-Parted out of `Sources/SiegelRauzyFractals.lean`.  An infinite prefix–suffix
-walk in the central-tile GIFS, its term / partial-sum series, and the
-convergent representation of subtile points (Siegel–Thuswaldner Cor. 2.8,
-`⇐` direction + convergence).  The `⇒` direction
-(`exists_centralTileWalk_of_mem_subtileInHc`) uses the corresponding
-address-limit core and stays in the capstone file.
+An infinite prefix–suffix walk gives a convergent series for a subtile
+point, as in Siegel and Thuswaldner, Corollary 2.8.
 -/
 
 namespace Foundations
