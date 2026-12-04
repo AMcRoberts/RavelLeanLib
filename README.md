@@ -72,7 +72,11 @@ Run [the import-closure test](scripts/test_pisot_monolith.sh) to check that an u
 
 Independent mathematical review and build reports are welcome in [GitHub Issues](https://github.com/AMcRoberts/RavelLeanLib/issues). For a proof question, include the Lean declaration or file. For a build issue, include the commit, command, Lean version, and first relevant error.
 
-When citing the project, use *RavelLeanLib*, the commit you checked, and the relevant theorem name. The repository currently has no project-wide license file.
+When citing the project, use *RavelLeanLib*, the commit you checked, and the relevant theorem name.
+
+## License
+
+RavelLeanLib is released under [the Unlicense](UNLICENSE).
 
 ## About the project
 
