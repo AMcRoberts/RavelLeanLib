@@ -2,17 +2,22 @@ import Lean
 
 /-! Generate a single-file copy of the project proof from the recorded import closure.
 Run from the repository root using `lean --run scripts/PisotSingleFile.lean > PisotMonolith.lean`.
+Optional arguments: a closure file, a title, and further declarations whose axioms to print
+(the v0.2 route monoliths use `scripts/*_rust_closure.txt`).
 -/
 
 open Lean Parser
 
-def main : IO Unit := do
-  let closure ← IO.FS.readFile "scripts/pisot_closure.txt"
+def main (args : List String) : IO Unit := do
+  let closurePath := args.headD "scripts/pisot_closure.txt"
+  let title := (args.drop 1).headD "RavelLeanLib Pisot proof monolith"
+  let extra := args.drop 2
+  let closure ← IO.FS.readFile closurePath
   let modules := closure.splitOn "\n" |>.filter (!·.isEmpty)
   let revision ← IO.Process.run { cmd := "git", args := #["rev-parse", "HEAD"] }
   let toolchain ← IO.FS.readFile "lean-toolchain"
   let out ← IO.getStdout
-  out.putStrLn s!"/- RavelLeanLib Pisot proof monolith\nSource revision: {revision.trimAscii}\nToolchain: {toolchain.trimAscii}\nMathlib is pinned by lake-manifest.json at the source revision.\nSee UNLICENSE and BIBLIOGRAPHY.md in the repository.\n-/"
+  out.putStrLn s!"/- {title}\nSource revision: {revision.trimAscii}\nToolchain: {toolchain.trimAscii}\nMathlib is pinned by lake-manifest.json at the source revision.\nSee UNLICENSE and BIBLIOGRAPHY.md in the repository.\n-/"
   out.putStrLn "import Mathlib\n\nset_option autoImplicit false"
   -- In a single environment the newer `Foundations` word operations would shadow
   -- names opened from `Foundations.WordSubstitution`. Emit the older clients first.
@@ -52,3 +57,5 @@ def main : IO Unit := do
       out.putStr body
   out.putStrLn "\n#print axioms PisotSpec.main_theorem"
   out.putStrLn "#print axioms PisotSpec.Resolution.irreduciblePisot_tiling_spectrum"
+  for x in extra do
+    out.putStrLn s!"#print axioms {x}"

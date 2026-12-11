@@ -23,6 +23,8 @@ usage: scripts/pisot_monolith.sh [options]
   --no-build       only compute the closure and write the bundle
   --kernel MODE    leanchecker on: root (default), all (every project module), none
   --followup       build the follow-up theorems instead (default .lake/pisot-followup)
+  --mcroberts-rust  the original route with the S-adic extension (default .lake/mcroberts-rust)
+  --best-peres-rust the follow-up route with the S-adic extension (default .lake/best-peres-rust)
   --update         rewrite the recorded closure list
 U
 }
@@ -39,6 +41,18 @@ while [ $# -gt 0 ]; do
       audit="PisotFollowupAudit.lean"
       recorded="$here/pisot_followup_closure.txt"
       name=pisot-followup
+      shift ;;
+    --mcroberts-rust)
+      targets=(Foundations.Substitutions.Dynamics.PisotTheorem Foundations.Substitutions.Dynamics.SadicNoTrapPC)
+      audit="McRobertsRustAudit.lean"
+      recorded="$here/mcroberts_rust_closure.txt"
+      name=mcroberts-rust
+      shift ;;
+    --best-peres-rust)
+      targets=(Foundations.Substitutions.Dynamics.PisotTheorem Foundations.Substitutions.Model.PisotAbsorption Foundations.Substitutions.Model.NativeMass Foundations.Substitutions.Dynamics.SadicNoTrapPC)
+      audit="BestPeresRustAudit.lean"
+      recorded="$here/best_peres_rust_closure.txt"
+      name=best-peres-rust
       shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
