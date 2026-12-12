@@ -186,9 +186,65 @@ theorem group_near_one : ∃ U ∈ nhds (1 : MatC g.n), ∀ A ∈ groupMats g, A
     exact this
   exact no_transverse g V hV.inf_eq_bot hYmem hY hY0
 
+/-- **Closed-subgroup theorem with small logarithms.** For every `ρ > 0`, near the identity every
+group matrix is `exp X` with `X` in the Lie algebra and `‖X‖ < ρ`. -/
+theorem group_near_one_small {ρ : ℝ} (hρ : 0 < ρ) : ∃ U ∈ nhds (1 : MatC g.n),
+    ∀ A ∈ groupMats g, A ∈ U → ∃ X ∈ g.lieAlgebra, ‖X‖ < ρ ∧ NormedSpace.exp X = A := by
+  obtain ⟨V, hV⟩ : ∃ W : Submodule ℝ (MatC g.n), IsCompl g.lieAlgebra W :=
+    Submodule.exists_isCompl g.lieAlgebra
+  set C := splitChart g V hV
+  have h0s := zero_mem_splitChart_source g V hV
+  have hC0 : C 0 = 1 := by rw [splitChart_coe, splitExp_zero]
+  have h1t : (1 : MatC g.n) ∈ C.target := by rw [← hC0]; exact C.map_source h0s
+  have hsymm1 : C.symm 1 = 0 := by rw [← hC0]; exact C.left_inv h0s
+  by_contra hcon
+  push Not at hcon
+  haveI : (nhds (1 : MatC g.n)).IsCountablyGenerated :=
+    (Metric.nhds_basis_ball_inv_nat_succ (x := (1 : MatC g.n))).isCountablyGenerated
+  obtain ⟨s, hs⟩ := Filter.exists_antitone_basis (nhds (1 : MatC g.n))
+  have hbad : ∀ k, ∃ A ∈ groupMats g, A ∈ s k ∩ C.target ∧
+      ∀ X ∈ g.lieAlgebra, ‖X‖ < ρ → NormedSpace.exp X ≠ A := fun k => by
+    obtain ⟨A, hA, hAU, hAX⟩ := hcon (s k ∩ C.target)
+      (Filter.inter_mem (hs.mem k) (C.open_target.mem_nhds h1t))
+    exact ⟨A, hA, hAU, hAX⟩
+  choose A hAg hAs hAX using hbad
+  have hA1 : Filter.Tendsto A Filter.atTop (nhds 1) := hs.tendsto fun k => (hAs k).1
+  set q : ℕ → g.lieAlgebra × V := fun k => C.symm (A k)
+  have hq0 : Filter.Tendsto q Filter.atTop (nhds 0) := by
+    have := (C.continuousAt_symm h1t).tendsto.comp hA1
+    rwa [hsymm1] at this
+  have hCq : ∀ k, splitExp g V (q k) = A k := fun k => by
+    rw [← splitChart_coe g V hV]; exact C.right_inv (hAs k).2
+  have hX0 : Filter.Tendsto (fun k => ‖((q k).1 : MatC g.n)‖) Filter.atTop (nhds 0) := by
+    have h := ((continuous_subtype_val.comp continuous_fst).tendsto (0 : g.lieAlgebra × V)).comp hq0
+    have h' := h.norm
+    simpa using h'
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hX0.eventually (gt_mem_nhds hρ))
+  have hY : ∀ j, (q (j + N)).2 ≠ 0 := fun j hk => by
+    apply hAX (j + N) ((q (j + N)).1 : MatC g.n) (q (j + N)).1.2 (hN (j + N) (by omega))
+    rw [← hCq (j + N), splitExp, hk]
+    simp [NormedSpace.exp_zero]
+  have hYmem : ∀ j, NormedSpace.exp (((q (j + N)).2 : V) : MatC g.n) ∈ groupMats g := fun j => by
+    have e : NormedSpace.exp (((q (j + N)).2 : V) : MatC g.n) =
+        NormedSpace.exp (-((q (j + N)).1 : MatC g.n)) * A (j + N) := by
+      have hc : NormedSpace.exp (-((q (j + N)).1 : MatC g.n)) *
+          NormedSpace.exp ((q (j + N)).1 : MatC g.n) = 1 := by
+        rw [← Matrix.exp_add_of_commute _ _
+          (Commute.neg_left (Commute.refl ((q (j + N)).1 : MatC g.n))), neg_add_cancel,
+          NormedSpace.exp_zero]
+      rw [← hCq (j + N), splitExp, ← mul_assoc, hc, one_mul]
+    rw [e]
+    exact groupMats_mul g _ (exp_mem_groupMats g (g.lieAlgebra.neg_mem (q (j + N)).1.2)) _
+      (hAg (j + N))
+  have hY0 : Filter.Tendsto (fun j => (q (j + N)).2) Filter.atTop (nhds 0) := by
+    have := ((continuous_snd.tendsto (0 : g.lieAlgebra × V)).comp hq0).comp
+      (Filter.tendsto_add_atTop_nat N)
+    exact this
+  exact no_transverse g V hV.inf_eq_bot hYmem hY hY0
+
 end
 
 end Foundations.Substitutions.WilsonTick
 
-#print axioms Foundations.Substitutions.WilsonTick.no_transverse
 #print axioms Foundations.Substitutions.WilsonTick.group_near_one
+#print axioms Foundations.Substitutions.WilsonTick.group_near_one_small
