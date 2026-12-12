@@ -105,8 +105,26 @@ theorem exp_mem_of_limit_direction_all {S : Set (MatC m)} (hS : IsClosed S)
 
 end Key
 
+/-- **exp is bi-Lipschitz near `0`** (constants `1/2` and `3/2`). -/
+theorem exp_bilipschitz : ∃ δ > 0, ∀ x y : MatC m, ‖x‖ < δ → ‖y‖ < δ →
+    ‖x - y‖ / 2 ≤ ‖NormedSpace.exp x - NormedSpace.exp y‖ ∧
+      ‖NormedSpace.exp x - NormedSpace.exp y‖ ≤ 3 / 2 * ‖x - y‖ := by
+  obtain ⟨s, hs, happ⟩ := (exp_strict m).approximates_deriv_on_nhds (c := 1 / 2) (Or.inr (by norm_num))
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp hs
+  refine ⟨δ, hδ, fun x y hx hy => ?_⟩
+  have hxs : x ∈ s := hball (by simpa using hx)
+  have hys : y ∈ s := hball (by simpa using hy)
+  have h := happ x hxs y hys
+  change ‖NormedSpace.exp x - NormedSpace.exp y - (x - y)‖ ≤ ((1 / 2 : NNReal) : ℝ) * ‖x - y‖ at h
+  push_cast at h
+  have t1 := norm_sub_norm_le (NormedSpace.exp x - NormedSpace.exp y) (x - y)
+  have t2 := norm_sub_norm_le (x - y) (NormedSpace.exp x - NormedSpace.exp y)
+  rw [norm_sub_rev (x - y)] at t2
+  constructor <;> linarith
+
 end
 
 end Foundations.Substitutions.WilsonTick
 
 #print axioms Foundations.Substitutions.WilsonTick.exp_mem_of_limit_direction_all
+#print axioms Foundations.Substitutions.WilsonTick.exp_bilipschitz
