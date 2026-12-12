@@ -77,9 +77,9 @@ and computable in `rank` and `gens` -- `#eval`-able on any concrete input,
 not just a bespoke worked example. -/
 def hnfBasis : (rank : ℕ) → List ZVector → List ZVector
   | 0, _ => []
-  | rank + 1, gens =>
-      let (w, gens') := hnfStep (rank + 1) rank gens
-      (hnfBasis rank gens').map (znormalize (rank + 1)) ++ [w]
+  | Nat.succ n, gens =>
+      let (w, gens') := hnfStep (Nat.succ n) n gens
+      (hnfBasis n gens').map (znormalize (Nat.succ n)) ++ [w]
 
 /-! ### Structural shape: length and zero-above-diagonal, unconditionally
 
@@ -111,14 +111,14 @@ theorem hnfStep_snd_mem_length (rank coordIdx : ℕ) (gens : List ZVector) :
 lemma (avoiding `show`, which does not see through the `let`-pattern-match
 in the definition). -/
 theorem hnfBasis_succ (rank : ℕ) (gens : List ZVector) :
-    hnfBasis (rank + 1) gens =
-      (hnfBasis rank (hnfStep (rank + 1) rank gens).2).map (znormalize (rank + 1)) ++
-        [(hnfStep (rank + 1) rank gens).1] := rfl
+    hnfBasis (Nat.succ rank) gens =
+      (hnfBasis rank (hnfStep (Nat.succ rank) rank gens).2).map (znormalize (Nat.succ rank)) ++
+        [(hnfStep (Nat.succ rank) rank gens).1] := rfl
 
 theorem hnfBasis_length (rank : ℕ) (gens : List ZVector) :
     (hnfBasis rank gens).length = rank := by
   induction rank generalizing gens with
-  | zero => rfl
+  | zero => simp [hnfBasis]
   | succ rank ih =>
       rw [hnfBasis_succ, List.length_append, List.length_map, ih, List.length_cons,
         List.length_nil]
@@ -538,7 +538,7 @@ theorem hnf_span_propagates (rank : ℕ) (gens : List ZVector)
           (k : ℚ) • zfunQ (rank + 1) W := by
       unfold zeroOutCoord
       rw [if_neg hWne, hk, Int.mul_ediv_cancel_left k hWne, zfunQ_zsub, zfunQ_zscale]
-      module
+      abel
     rw [hgeq]
     apply Submodule.add_mem
     · exact Submodule.mem_sup_left (Submodule.subset_span ⟨zeroOutCoord (rank + 1) rank W g,
@@ -705,7 +705,7 @@ def fullPlaceBasis (R : ExactPowerBasisRing) (rel : List ℤ) (p : ℤ) (N : ℕ
 /-! ### `fullPlaceBasis` spans full rank, unconditionally in `N`, `p`, `rel`
 
 Needs only `rel(0) ≠ 0` (via `rationalBetaMul_injective`, already a
-implied by `Law.irreduciblePisot`). No case split on `p`, `N`,
+implied by `GreedyMethod.InternalLaw`). No case split on `p`, `N`,
 or the ramification shape of `rel` at `p`. -/
 
 /-- `β^N` is injective on the rational coordinate space, for every `N`:
@@ -856,7 +856,7 @@ theorem productGenerators_spans_top_of_scalar_mem
 
 /-- **`fullPlaceBasis` ℚ-spans the whole space, unconditionally in `rel`, `p`,
 `N`.** Combines `companionIdealPowerBasis_spans_top` (needs only
-`rel(0) ≠ 0`, implied by `Law.irreduciblePisot`) with the scalar-element trick
+`rel(0) ≠ 0`, implied by `GreedyMethod.InternalLaw`) with the scalar-element trick
 above -- no hypothesis on `p`'s ramification, no case split. -/
 theorem fullPlaceBasis_spans_top (R : ExactPowerBasisRing) (rel : List ℤ) (p : ℤ) (N : ℕ)
     (hRrel : R.rank = rel.length) (hn : 0 < R.rank)
@@ -960,27 +960,28 @@ theorem pLattice_shapeValid (rel : List ℤ) (p : ℤ) (N : ℕ)
   have hspan := pIdealPowerBasis_spans_top rel p N hn hp
   unfold DisplayedHNFLattice.shapeValid pLattice
   rw [Bool.and_eq_true]
-  refine ⟨decide_eq_true (hnfBasis_length rel.length _), ?_⟩
+  refine ⟨decide_eq_true (hnfBasis_length rel.length (pIdealPowerBasis rel p N)), ?_⟩
   rw [List.all_eq_true]
   intro j hj
   simp only [List.mem_range] at hj
   rw [Bool.and_eq_true, Bool.and_eq_true]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · exact decide_eq_true
-      (hnfBasis_mem_length rel.length _ _ (hnfBasis_getD_mem rel.length _ j hj))
+      (hnfBasis_mem_length rel.length (pIdealPowerBasis rel p N) _
+        (hnfBasis_getD_mem rel.length (pIdealPowerBasis rel p N) j hj))
   · exact decide_eq_true (hnfBasis_diag_pos rel.length (pIdealPowerBasis rel p N) hspan j hj)
   · rw [List.all_eq_true]
     intro i hi
     simp only [List.mem_range] at hi
     by_cases hji : j < i
     · simp only [hji, if_true]
-      exact decide_eq_true (hnfBasis_zero_above rel.length _ j i hji hi)
+      exact decide_eq_true (hnfBasis_zero_above rel.length (pIdealPowerBasis rel p N) j i hji hi)
     · simp [hji]
 
 /-! ### The actual `DisplayedHNFLattice`, `shapeValid` proven, end to end
 
 Closed-form in `R`, `rel`, `p`, `N`; `shapeValid` needs only `rel(0) ≠ 0`
-(implied by `Law.irreduciblePisot`) and `p ≠ 0` -- no case split on
+(implied by `GreedyMethod.InternalLaw`) and `p ≠ 0` -- no case split on
 ramification, on unimodularity, or on `N`. -/
 
 /-- The displayed HNF lattice for `fullPlaceBasis R rel p N`, in genuine
@@ -1002,21 +1003,22 @@ theorem kdLattice_shapeValid (R : ExactPowerBasisRing) (rel : List ℤ) (p : ℤ
   have hspan := fullPlaceBasis_spans_top R rel p N hRrel hn hrel0 hp
   unfold DisplayedHNFLattice.shapeValid kdLattice
   rw [Bool.and_eq_true]
-  refine ⟨decide_eq_true (hnfBasis_length R.rank _), ?_⟩
+  refine ⟨decide_eq_true (hnfBasis_length R.rank (fullPlaceBasis R rel p N)), ?_⟩
   rw [List.all_eq_true]
   intro j hj
   simp only [List.mem_range] at hj
   rw [Bool.and_eq_true, Bool.and_eq_true]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · exact decide_eq_true
-      (hnfBasis_mem_length R.rank _ _ (hnfBasis_getD_mem R.rank _ j hj))
+      (hnfBasis_mem_length R.rank (fullPlaceBasis R rel p N) _
+        (hnfBasis_getD_mem R.rank (fullPlaceBasis R rel p N) j hj))
   · exact decide_eq_true (hnfBasis_diag_pos R.rank (fullPlaceBasis R rel p N) hspan j hj)
   · rw [List.all_eq_true]
     intro i hi
     simp only [List.mem_range] at hi
     by_cases hji : j < i
     · simp only [hji, if_true]
-      exact decide_eq_true (hnfBasis_zero_above R.rank _ j i hji hi)
+      exact decide_eq_true (hnfBasis_zero_above R.rank (fullPlaceBasis R rel p N) j i hji hi)
     · simp [hji]
 
 /-! ### Bridging `betaMul` to Mathlib's companion-matrix `charpoly`
@@ -1131,9 +1133,9 @@ theorem betaCompanionMatrix_charpoly (R : ExactPowerBasisRing) :
     congr 2 <;> omega
   rw [h, Matrix.charpoly_reindex, Foundations.CompanionCharpoly.companion_charpoly]
 
-/-! ### Injectivity of "multiply by any nonzero ring element", from `pisotLaw`'s
+/-! ### Injectivity of "multiply by any nonzero ring element", from `dominantContractingLaw`'s
 own `Irreducible` clause -- no separate hypothesis is introduced here: this is
-exactly the `Irreducible (X^n - Σrel(i)X^i)` conjunct `pisotLaw` already
+exactly the `Irreducible (X^n - Σrel(i)X^i)` conjunct `dominantContractingLaw` already
 demands. Bezout on `ℚ[X]` (a PID) turns that into `IsCoprime` against any
 nonzero polynomial of smaller degree, hence a unit under `aeval` at the
 companion matrix (via `Matrix.aeval_self_charpoly`), hence an injective
@@ -1147,7 +1149,7 @@ open Polynomial
 noncomputable def zvecPoly (rank : ℕ) (x : ZVector) : Polynomial ℚ :=
   ∑ i : Fin rank, Polynomial.C (zcoeff x i.1 : ℚ) * Polynomial.X ^ (i : ℕ)
 
-/-- The Pisot characteristic polynomial of `R` over `ℚ` -- exactly `pisotLaw`'s
+/-- The dominant-contracting characteristic polynomial of `R` over `ℚ` -- exactly `dominantContractingLaw`'s
 own polynomial when `R = dtExactRing rel`. -/
 noncomputable def fPolyQ (R : ExactPowerBasisRing) : Polynomial ℚ :=
   Polynomial.X ^ R.rank -
@@ -1249,7 +1251,7 @@ theorem zfunQ_mul_eq_aeval_mulVec (R : ExactPowerBasisRing) (x y : ZVector) (i :
   exact hstep R.rank (le_refl _)
 
 /-- **Injectivity of "multiply by `x`" whenever `x`'s own coordinate vector is
-nonzero, unconditionally in `x`, given only `pisotLaw`'s own `Irreducible`
+nonzero, unconditionally in `x`, given only `dominantContractingLaw`'s own `Irreducible`
 conjunct.** No case split on `x`, on unimodularity, or on ramification: a
 single Bezout identity from `IsCoprime (fPolyQ R) (zvecPoly R.rank x)`, valid
 whenever `zvecPoly R.rank x ≠ 0` (rank > 0 forces its degree `< R.rank =
@@ -1342,10 +1344,10 @@ theorem ExactPowerBasisRing.mul_zadd_right
       exact ih _ _
 
 /-- **The general, hypothesis-clean injectivity theorem.** Given only
-`pisotLaw`'s own `Irreducible` conjunct, multiplying by any element with a
+`dominantContractingLaw`'s own `Irreducible` conjunct, multiplying by any element with a
 nonzero coordinate polynomial (in particular `hBeta`, in particular any
 `β - c`) is injective on rational coordinates. No new hypothesis is
-introduced: `hirr` is exactly what `pisotLaw` already supplies. -/
+introduced: `hirr` is exactly what `dominantContractingLaw` already supplies. -/
 theorem rationalRingMul_injective_of_irreducible (R : ExactPowerBasisRing) (hn : 0 < R.rank)
     (hirr : Irreducible (fPolyQ R)) (x : ZVector) (hx : zvecPoly R.rank x ≠ 0) :
     Function.Injective

@@ -1,6 +1,6 @@
 import Foundations.Substitutions.Geometry.WeightedPowerBasisStable
 
-/-! Contraction of the projected power-basis orbit, from the Pisot witness. -/
+/-! Contraction of the projected power-basis orbit, from the method witness. -/
 namespace Foundations.Spectral.RationalLyapunov
 
 open Foundations.Substitutions Matrix Filter Topology
@@ -48,13 +48,13 @@ theorem powerEvaluations_tendsto_zero {rel : List ℤ}
   convert h using 1
   · funext n j
     exact (Complex.ofReal_re (s n j)).symm
-  · rfl
+  · congr 1
 
 /-- Uniform contraction also applies to a varying sequence of power-basis
 vectors, provided its nonprincipal evaluations have uniform bounds. This is
 the form needed for discrepancies between noncoalescing hierarchy ancestors. -/
 theorem powerBasisStableProjection_varying_iterates_tendsto_zero {rel : List ℤ}
-    (D : GreedyMethodDomain rel) (hlaw : Law.irreduciblePisot rel)
+    (D : GreedyMethodDomain rel) (hlaw : GreedyMethod.InternalLaw rel)
     (v : ℕ → Fin rel.length → ℝ) (C : ℝ)
     (hb : ∀ n i, i ≠ D.principal → ‖complexPowerEvaluation (D.embedding i) (v n)‖ ≤ C) :
     Tendsto (fun n => powerBasisStableProjection D ((realGreedyCompanion rel).mulVec^[n] (v n)))
@@ -84,7 +84,7 @@ theorem powerBasisStableProjection_varying_iterates_tendsto_zero {rel : List ℤ
     simpa only [he,hi,if_false,Pi.zero_apply] using hlim
 
 theorem powerBasisStableProjection_iterates_tendsto_zero {rel : List ℤ}
-    (D : GreedyMethodDomain rel) (hlaw : Law.irreduciblePisot rel)
+    (D : GreedyMethodDomain rel) (hlaw : GreedyMethod.InternalLaw rel)
     (v : Fin rel.length → ℝ) :
     Tendsto (fun n => powerBasisStableProjection D ((realGreedyCompanion rel).mulVec^[n] v))
       atTop (nhds 0) := by
@@ -97,7 +97,7 @@ theorem powerBasisStableProjection_iterates_tendsto_zero {rel : List ℤ}
     (Finset.mem_univ i)
 
 theorem real_kernel_iterates_tendsto_zero {rel : List ℤ}
-    (D : GreedyMethodDomain rel) (hlaw : Law.irreduciblePisot rel)
+    (D : GreedyMethodDomain rel) (hlaw : GreedyMethod.InternalLaw rel)
     (v : Fin rel.length → ℝ) (hv : realEvaluation D.β v = 0) :
     Tendsto (fun n => (realGreedyCompanion rel).mulVec^[n] v) atTop (nhds 0) := by
   have hcomm (n : ℕ) : powerBasisStableProjection D

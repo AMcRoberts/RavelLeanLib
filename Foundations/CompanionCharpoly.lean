@@ -635,7 +635,7 @@ theorem companionLeftLadder_coeff_lt (n : ℕ) (rel : Fin n → ℤ) (hn : 0 < n
 The determinant of `companion rel` is exactly `± rel(0)` (the constant term of the
 defining relation, up to sign), independent of whether the characteristic
 polynomial is irreducible. It is a unit exactly when `|rel(0)| = 1`, which is the
-Pisot-unit case; nothing here assumes it is not. -/
+dominant-contracting-unit case; nothing here assumes it is not. -/
 
 theorem companion_det_eq {n : ℕ} (hn : 0 < n) (rel : Fin n → ℤ) :
     (companion rel).det = (-1 : ℤ) ^ (n + 1) * rel ⟨0, hn⟩ := by

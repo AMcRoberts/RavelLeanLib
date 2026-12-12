@@ -73,7 +73,7 @@ theorem powerBasisRealHomeomorph_apply (rel : List ℤ) (hn : 0 < rel.length)
     powerBasisRealHomeomorph rel hn h0 x = (realGreedyCompanion rel).mulVec x := rfl
 
 noncomputable def weightedPowerBasisStableFactor {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (h0 : zcoeff (rel.map Neg.neg) 0 ≠ 0)
+    (hlaw : GreedyMethod.InternalLaw rel) (h0 : zcoeff (rel.map Neg.neg) 0 ≠ 0)
     (AT : AlphabetTable B) (sigma : Substitution B) (weight : B → ZVector)
     (hw : ExactWeightTransportValid ⟨rel.length,rel.map Neg.neg⟩ sigma weight) :
     QNativeStableFactor sigma where
@@ -181,7 +181,7 @@ theorem stableEmbeddingBound_nonneg {rel : List ℤ} (D : GreedyMethodDomain rel
     linarith
 
 theorem stable_point_embedding_bound {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (AT : AlphabetTable B) (sigma : Substitution B)
+    (hlaw : GreedyMethod.InternalLaw rel) (AT : AlphabetTable B) (sigma : Substitution B)
     (weight : B → ZVector) (hw : ExactWeightTransportValid ⟨rel.length,rel.map Neg.neg⟩ sigma weight)
     (b : B) (x : StrandLattice B) (hx : x ∈ exactQ sigma b) (i : Fin rel.length) :
     ‖complexPowerEvaluation (D.embedding i)
@@ -200,7 +200,7 @@ theorem stable_point_embedding_bound {rel : List ℤ} (D : GreedyMethodDomain re
 contracting coordinates. This bounds the actual projected point, not a
 larger letter-space vector with invisible cyclotomic components. -/
 theorem weightedPowerBasisStableFactor_bounded {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (h0 : zcoeff (rel.map Neg.neg) 0 ≠ 0)
+    (hlaw : GreedyMethod.InternalLaw rel) (h0 : zcoeff (rel.map Neg.neg) 0 ≠ 0)
     (AT : AlphabetTable B) (sigma : Substitution B) (weight : B → ZVector)
     (hw : ExactWeightTransportValid ⟨rel.length,rel.map Neg.neg⟩ sigma weight) (b : B) :
     Bornology.IsBounded ((weightedPowerBasisStableFactor D hlaw h0 AT sigma weight hw).exact.qImage b) := by

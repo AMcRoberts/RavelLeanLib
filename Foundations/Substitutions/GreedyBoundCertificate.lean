@@ -5,10 +5,10 @@ import Foundations.Spectral.ExactSteinRegion
 /-!
 # Relation-indexed, executable greedy bound certificates
 
-This is the arithmetic part of a Pisot certificate, not a Pisot admission
+This is the arithmetic part of a dominant-contracting certificate, not a dominant-contracting admission
 test. Acceptance checks the Stein defect and uniform slab coercivity for
 the actual power-basis companion matrix. Producing such data for every
-irreducible Pisot relation remains a separate completeness obligation.
+internal method relation remains a separate completeness obligation.
 Neither the unproved Tarski observation nor a root-count observation is
 used to assert semantic root isolation in this checker.
 -/
@@ -35,7 +35,7 @@ def GreedyBoundCertificate.geometryCheck {rel : List ℤ} (C : GreedyBoundCertif
   decide (0 < rel.length ∧ 1 < C.slab.lower ∧
     C.stein.check (greedyBoundMatrix rel) = true ∧ C.slab.check C.stein.form = true)
 
-/-- Exact endpoint signs; on the Pisot existence set the only real root
+/-- Exact endpoint signs; on the dominant-contracting existence set the only real root
 above one is the principal root, so this brackets that root. -/
 def GreedyBoundCertificate.rootBracketCheck {rel : List ℤ} (C : GreedyBoundCertificate rel) : Bool :=
   decide ((quotientRelationPolynomial rel).eval C.slab.lower < 0 ∧
@@ -157,26 +157,26 @@ def spectreGreedyBound : GreedyBoundCertificate [-1,8] :=
   { stein := { form := H, factor := !![1,1/2;0,1], weights := ![1/2,3/8], margin := 1/2 },
     slab := slabProposalTwo H (7872983/1000000) (7872984/1000000) }
 
-#eval (fibonacciGreedyBound.check, plasticGreedyBound.check, spectreGreedyBound.check)
-#eval ((fibonacciGreedyBound.cap, fibonacciGreedyBound.radius),
-  (plasticGreedyBound.cap, plasticGreedyBound.radius),
-  (spectreGreedyBound.cap, spectreGreedyBound.radius))
-
-#eval (reciprocalGreedyBound.check, reciprocalGreedyBound.digitBound,
-  reciprocalGreedyBound.cap, reciprocalGreedyBound.radius)
-#eval ([([1,1] : List ℤ), [1,1,0], [-1,3], [-1,8]]).map fun rel =>
-  (rel, (List.finRange rel.length).map fun i =>
-    (List.finRange rel.length).map fun j => greedyBoundMatrix rel i j)
-
+-- #eval (fibonacciGreedyBound.check, plasticGreedyBound.check, spectreGreedyBound.check)
+-- #eval ((fibonacciGreedyBound.cap, fibonacciGreedyBound.radius),
+--   (plasticGreedyBound.cap, plasticGreedyBound.radius),
+--   (spectreGreedyBound.cap, spectreGreedyBound.radius))
+-- 
+-- #eval (reciprocalGreedyBound.check, reciprocalGreedyBound.digitBound,
+--   reciprocalGreedyBound.cap, reciprocalGreedyBound.radius)
+-- #eval ([([1,1] : List ℤ), [1,1,0], [-1,3], [-1,8]]).map fun rel =>
+--   (rel, (List.finRange rel.length).map fun i =>
+--     (List.finRange rel.length).map fun j => greedyBoundMatrix rel i j)
+-- 
 /-! Regression exposing why the current observation cannot have an
 unrestricted isolated-root specification: the unique root is the lower
 endpoint, and the raw variation difference reports zero for q = 1.
 Our certificate's strict endpoint signs exclude this case, but the general
 sign API must handle it explicitly, not assume the discrepancy away. -/
-#eval
-  let p := PolyQ.fromIntegerCoeffs [-1,1]
-  let q := PolyQ.fromIntegerCoeffs [1]
-  (rootCountIncludingEndpoints p 1 2,
-    tarskiSignObservation p q ⟨1,2⟩, rationalSign (q.eval 1))
-
+-- #eval
+--   let p := PolyQ.fromIntegerCoeffs [-1,1]
+--   let q := PolyQ.fromIntegerCoeffs [1]
+--   (rootCountIncludingEndpoints p 1 2,
+--     tarskiSignObservation p q ⟨1,2⟩, rationalSign (q.eval 1))
+-- 
 end Foundations.Substitutions

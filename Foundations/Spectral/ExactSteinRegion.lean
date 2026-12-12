@@ -142,21 +142,21 @@ def reciprocalUnitRegion : (Fin 2 → ℤ) → Bool :=
     ⟨2618/1000,2619/1000⟩ reciprocalUnitStein.form 1
     (reciprocalUnitStein.augmentedCap reciprocalUnitCompanion ![1,0] ![1,0] 4 1)
 
-#eval
-  let cap := reciprocalUnitStein.augmentedCap reciprocalUnitCompanion ![1,0] ![1,0] 4 1
-  let radius := integerNormRadius (cap/(1/10))
-  let points := exactRegionPoints 2 radius reciprocalUnitRegion
-  (points.card,points.card+1)
-
-#eval exactRegionCount 1 2
-  (steinSlabMembership (PolyQ.fromIntegerCoeffs [-2,1]) ⟨2,2⟩ (!![-1]) 2 111)
-
-#eval
-  let cap := reciprocalUnitStein.augmentedCap reciprocalUnitCompanion ![1,0] ![1,0] 4 1
-  let points := steinRegionPointsObservation 2 (integerNormRadius (cap/(1/10)))
-    (PolyQ.fromIntegerCoeffs [1,-3,1]) ⟨2618/1000,2619/1000⟩ reciprocalUnitStein.form 1 cap
-  (points.card,points.card+1,
-    steinRegionPointListsObservation 2 (integerNormRadius (cap/(1/10)))
-      (PolyQ.fromIntegerCoeffs [1,-3,1]) ⟨2618/1000,2619/1000⟩ reciprocalUnitStein.form 1 cap)
-
+-- #eval
+--   let cap := reciprocalUnitStein.augmentedCap reciprocalUnitCompanion ![1,0] ![1,0] 4 1
+--   let radius := integerNormRadius (cap/(1/10))
+--   let points := exactRegionPoints 2 radius reciprocalUnitRegion
+--   (points.card,points.card+1)
+-- 
+-- #eval exactRegionCount 1 2
+--   (steinSlabMembership (PolyQ.fromIntegerCoeffs [-2,1]) ⟨2,2⟩ (!![-1]) 2 111)
+-- 
+-- #eval
+--   let cap := reciprocalUnitStein.augmentedCap reciprocalUnitCompanion ![1,0] ![1,0] 4 1
+--   let points := steinRegionPointsObservation 2 (integerNormRadius (cap/(1/10)))
+--     (PolyQ.fromIntegerCoeffs [1,-3,1]) ⟨2618/1000,2619/1000⟩ reciprocalUnitStein.form 1 cap
+--   (points.card,points.card+1,
+--     steinRegionPointListsObservation 2 (integerNormRadius (cap/(1/10)))
+--       (PolyQ.fromIntegerCoeffs [1,-3,1]) ⟨2618/1000,2619/1000⟩ reciprocalUnitStein.form 1 cap)
+-- 
 end Foundations.Spectral.RationalLyapunov

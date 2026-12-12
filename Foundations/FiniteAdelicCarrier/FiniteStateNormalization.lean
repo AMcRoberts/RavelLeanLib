@@ -4,7 +4,7 @@ import Foundations.FiniteAdelicCarrier.UniversalBridge
 import Foundations.FiniteAdelicCarrier.FinitePlaceProfile
 import Foundations.Substitutions.Geometry.StableAffineRealization
 import Foundations.Substitutions.Geometry.AdelicExtension
-import Foundations.NumberTheory.PisotNumberFieldApproximation
+import Foundations.NumberTheory.NumberFieldApproximation
 import Foundations.WordSubstitution
 open Foundations
 open Foundations.WordSubstitution
@@ -17,7 +17,7 @@ open Foundations.FiniteAdelicCarrier.FinitePlaceProfile
 open Foundations.Substitutions.Geometry.StableAffineRealization
 open Foundations.Substitutions.Geometry.AdelicExtension
 open Foundations.Substitutions.Geometry.AdelicExtension.AdelicExtensionData
-open Foundations.NumberTheory.PisotNumberFieldApproximation
+open Foundations.NumberTheory.NumberFieldApproximation
 
 namespace Foundations.FiniteAdelicCarrier.FiniteStateNormalization
 

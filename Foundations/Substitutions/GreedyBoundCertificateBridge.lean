@@ -173,7 +173,7 @@ theorem GreedyBoundCertificate.brackets_principal {rel : List ℤ}
 
 theorem GreedyBoundCertificate.law_brackets_domain {rel : List ℤ}
     (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel) :
+    (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel) :
     (C.slab.lower : ℝ) ≤ D.β ∧ D.β ≤ (C.slab.upper : ℝ) := by
   obtain ⟨_,beta,_,_,hother⟩ := hlaw
   have hroot : (quotientRelationPolynomial rel).toPolynomial.eval₂
@@ -194,7 +194,7 @@ numeric bound; the Law supplies the semantic principal root. Completeness
 of the certificate checker is deliberately not claimed by this theorem. -/
 theorem GreedyBoundCertificate.bounds_greedy_orbit_of_law {rel : List ℤ}
     (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel) :
+    (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel) :
     ∀ k i, |greedyOrbit rel D.pos D.β k i| ≤ (C.radius : ℤ) := by
   have hb := C.law_brackets_domain hc hlaw D
   intro k

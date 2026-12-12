@@ -18,7 +18,7 @@ Mathematical sources and lemma families:
   Horn & Johnson, *Matrix Analysis* Thm 8.4.4 — genuinely NOT re-derived,
   and honestly labeled as such).
 * General left-eigenvector column-difference identity (no positivity/
-  primitivity/Pisot hypothesis) left-eigenvector column-difference identity;
+  primitivity/dominant-contracting hypothesis) left-eigenvector column-difference identity;
   only the dimension-independent core theorem is ported, not its many
   n-bonacci-specific corollaries (those belong to the Nakaishi/multinacci
   branch, not this one).
@@ -48,7 +48,7 @@ open scoped BigOperators
 (Bull. Soc. Math. France 130, 2002, proof of Theorem 1, final paragraph):
 if an integer matrix `M` has an integer eigenvector `w` (nonzero at some
 coordinate) for eigenvalue `β`, then `β` is rational. Contrapositive: an
-irrational `β` (in particular the irreducible-degree-≥2 Pisot root) has no
+irrational `β` (in particular the irreducible-degree-≥2 dominant-contracting root) has no
 nonzero integer lattice point on its eigenline. -/
 theorem irrational_eigenvalue_has_no_integer_eigenvector
     {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ) (w : Fin n → ℤ) (β : ℝ)
@@ -188,7 +188,7 @@ theorem quotient_perron_eigenequation
 /-- If `v` is a left eigenvector of `M` with eigenvalue `beta`, the scaled
 difference of any two coordinates equals the same difference of the
 corresponding columns of `M`, evaluated against `v`. No positivity,
-primitivity, Pisot, or unimodularity hypothesis needed. -/
+primitivity, dominant-contracting, or unimodularity hypothesis needed. -/
 theorem perron_column_difference
     {n : ℕ} (M : Fin n → Fin n → ℝ) (v : Fin n → ℝ) (beta : ℝ)
     (hleft : ∀ i, ∑ k, M k i * v k = beta * v i)

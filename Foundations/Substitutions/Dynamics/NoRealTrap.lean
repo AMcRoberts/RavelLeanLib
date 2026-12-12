@@ -170,22 +170,36 @@ theorem only_length (hn : 2 ≤ n)
   obtain ⟨v,v0,Hv,loops⟩ := loops_exist lengths expands H Bc cutB decay fin F some cap roof0 M₁
   let U : Finset (Tile n) := Finset.univ ×ˢ (fin roof (4*(1+Bc))).toFinset
   have zshift : ∀ A : Tile n, shift 0 A = A := fun A => by simp [shift]
-  have vanish (i : ℕ) : observedLength φ' ((sigma.mat^i) *ᵥ v) = 0 := by
-    by_contra ne
-    have p0 := abs_pos.mpr ne
-    let φi : Fin n → ℝ := fun a => observedLength φ' ((sigma.mat^i) *ᵥ Pi.single a 1)
-    have hφi (E : Fin n → ℤ) : observedLength φi E = observedLength φ' ((sigma.mat^i) *ᵥ E) := obs_expand φ' _ E
+  have vne : v ≠ 0 := by
+    rintro rfl
+    rw [obs_zero] at v0
+    exact lt_irrefl _ v0
+  let probe : Fin n → (Fin n → ℝ) → ℝ := fun i ψ => observedLength ψ ((sigma.mat ^ i.1) *ᵥ v)
+  have faithful : Foundations.Spectral.UnifiedCarrierGap.FaithfulProbes probe := by
+    intro ψ hψ
+    have det := orbit_det_ne_zero sigma.mat irreducible v vne
+    let A : Matrix (Fin n) (Fin n) ℝ := (orbitMatrix sigma.mat v).map (Int.castRingHom ℝ)
+    have detA : A.det ≠ 0 := by
+      have : A.det = Int.castRingHom ℝ (orbitMatrix sigma.mat v).det := ((Int.castRingHom ℝ).map_det _).symm
+      rw [this]
+      simpa using det
+    have zero : ψ ᵥ* A = 0 := by
+      funext j
+      have h := hψ j
+      simp only [Matrix.vecMul, dotProduct, Pi.zero_apply, A, Matrix.map_apply, orbitMatrix, probe,
+        observedLength] at h ⊢
+      simpa using h
+    exact Matrix.eq_zero_of_vecMul_eq_zero detA zero
+  have collar (i : Fin n) : ∃ r₀ C : ℝ, ∀ q : ℝ, ∃ L : ℝ,
+      q ≤ L - r₀ ∧ |probe i φ'| * (L - r₀) ≤ C := by
     obtain ⟨b,hb'⟩ : ∃ b, b = Wt * (1+B₁) := ⟨_,rfl⟩
     have b0 : 0 ≤ b := by rw [hb']; exact mul_nonneg Wt0 (by linarith)
-    obtain ⟨q,hq⟩ : ∃ q, q = (2*(b*(observedLength ell v + roof))+1)/|observedLength φ' ((sigma.mat^i) *ᵥ v)| := ⟨_,rfl⟩
-    have qe : |observedLength φ' ((sigma.mat^i) *ᵥ v)| * q = 2*(b*(observedLength ell v + roof))+1 := by
-      rw [hq]; field_simp
-    obtain ⟨M,a₀,a₁,hM,rowH,far,low,high,A₀,A₁⟩ := loops (roof + q + observedLength ell v)
-    have q0 : 0 < q := by
-      rw [hq]
-      refine div_pos ?_ p0
-      have := mul_nonneg b0 (add_nonneg v0.le roof0.le)
-      linarith
+    refine ⟨roof, 2*(b*(observedLength ell v + roof)), fun q => ?_⟩
+    let q' := max q 0
+    have q'0 : 0 ≤ q' := le_max_right _ _
+    let φi : Fin n → ℝ := fun a => observedLength φ' ((sigma.mat^i.1) *ᵥ Pi.single a 1)
+    have hφi (E : Fin n → ℤ) : observedLength φi E = observedLength φ' ((sigma.mat^i.1) *ᵥ E) := obs_expand φ' _ E
+    obtain ⟨M,a₀,a₁,hM,rowH,far,low,high,A₀,A₁⟩ := loops (roof + q' + observedLength ell v)
     have le : a₀ ≤ a₁ := by linarith
     have gap : a₀ + observedLength ell v ≤ a₁ := by linarith
     obtain ⟨X,hX⟩ : ∃ X, X = loop sigma ell M S v a₀ a₁ := ⟨_,rfl⟩
@@ -236,9 +250,9 @@ theorem only_length (hn : 2 ≤ n)
         rw [Matrix.mulVec_zero, sub_zero] at r
         exact r
     have zero : ∑ a, φi a * moment ell X a = 0 := by
-      have h := kill' (infl sigma i X) (by rw [bd_infl, closed, map_zero]) (slow.inflate hb i)
-      rw [moment_infl lengths i closed φ'] at h
-      exact (mul_eq_zero.mp h).resolve_left (pow_pos hb i).ne'
+      have h := kill' (infl sigma i.1 X) (by rw [bd_infl, closed, map_zero]) (slow.inflate hb i.1)
+      rw [moment_infl lengths i.1 closed φ'] at h
+      exact (mul_eq_zero.mp h).resolve_left (pow_pos hb i.1).ne'
     rw [hX] at zero
     have area := loop_area lengths expands F cap roof0.le le v0.le gap low high A₀ A₁ φi (b := b)
       (by
@@ -248,36 +262,27 @@ theorem only_length (hn : 2 ≤ n)
         rw [hb']
         refine mul_le_mul_of_nonneg_left ?_ Wt0
         obtain ⟨P,hP,p⟩ := hQ
-        obtain ⟨y,hy⟩ := first_below lengths hb i Q
+        obtain ⟨y,hy⟩ := first_below lengths hb i.1 Q
         rw [zshift] at p
-        exact rows₁ (M+i) (hM.trans (Nat.le_add_right _ _)) (y,(sigma.mat^i) *ᵥ Q.2)
+        exact rows₁ (M+i.1) (hM.trans (Nat.le_add_right _ _)) (y,(sigma.mat^i.1) *ᵥ Q.2)
           ⟨P,hP,by rw [zshift]; exact below_trans p hy⟩)
       zero
     rw [hφi] at area
     have card : (1:ℝ) ≤ S.card := by exact_mod_cast Finset.card_pos.mpr some
-    have long : q ≤ a₁ - a₀ - roof := by linarith
-    have up := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left long (show (0:ℝ) ≤ S.card by linarith)) p0.le
-    have e : |observedLength φ' ((sigma.mat^i) *ᵥ v)| * (S.card * q) = S.card * (2*(b*(observedLength ell v + roof))+1) := by
-      rw [← qe]; ring
-    rw [e] at up
-    nlinarith
-  -- the translation is cyclic
-  have vne : v ≠ 0 := by
-    rintro rfl
-    rw [obs_zero] at v0
-    exact lt_irrefl _ v0
-  have det := orbit_det_ne_zero sigma.mat irreducible v vne
-  let A : Matrix (Fin n) (Fin n) ℝ := (orbitMatrix sigma.mat v).map (Int.castRingHom ℝ)
-  have detA : A.det ≠ 0 := by
-    have : A.det = Int.castRingHom ℝ (orbitMatrix sigma.mat v).det := ((Int.castRingHom ℝ).map_det _).symm
-    rw [this]
-    simpa using det
-  have zero : φ' ᵥ* A = 0 := by
-    funext j
-    have h := vanish j
-    simp only [Matrix.vecMul, dotProduct, Pi.zero_apply, A, Matrix.map_apply, orbitMatrix, observedLength] at h ⊢
-    simpa using h
-  have z := Matrix.eq_zero_of_vecMul_eq_zero detA zero
+    have hnonneg : 0 ≤ a₁ - a₀ - roof := by linarith
+    refine ⟨a₁ - a₀, (le_max_left q 0).trans (by linarith), ?_⟩
+    have hmul : |probe i φ'| * (a₁ - a₀ - roof) * (1 : ℝ) ≤
+        |probe i φ'| * (a₁ - a₀ - roof) * S.card :=
+      mul_le_mul_of_nonneg_left card (mul_nonneg (abs_nonneg _) hnonneg)
+    have hmul' : |probe i φ'| * (S.card * (a₁ - a₀ - roof)) ≤
+        S.card * (2 * (b * (observedLength ell v + roof))) := by
+      calc |probe i φ'| * (S.card * (a₁ - a₀ - roof))
+          ≤ 2 * (b * (S.card * (observedLength ell v + roof))) := area
+        _ = S.card * (2 * (b * (observedLength ell v + roof))) := by ring
+    have hle' : (S.card : ℝ) * (|probe i φ'| * (a₁ - a₀ - roof)) ≤
+        S.card * (2 * (b * (observedLength ell v + roof))) := by linarith
+    exact le_of_mul_le_mul_left hle' (by positivity)
+  have z := Foundations.Spectral.UnifiedCarrierGap.faithful_vanish_of_collar probe faithful φ' collar
   exact ⟨c₀,sub_eq_zero.mp z⟩
 
 /-- Every closed chain is slow. -/

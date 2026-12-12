@@ -54,7 +54,7 @@ def isIrreducibleSubstitution {A : Type*} [Fintype A] [DecidableEq A]
     (minpoly ℚ β).natDegree = Fintype.card A
 
 /-!
-## The actual irreducible-Pisot substitution datum
+## The actual internal-method substitution datum
 
 The older predicate above is intentionally retained for source compatibility,
 but it is too weak for a geometric realization: it does not connect `β` to

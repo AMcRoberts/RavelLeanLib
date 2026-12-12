@@ -67,7 +67,7 @@ theorem joint_approx {ι : Type*} [Fintype ι] (ℓ : ι → ℕ) [∀ i, Fact (
     have h2 : ((1 : ℝ) / ℓ i) ^ k' ≤ ((1 : ℝ) / ℓ i) ^ k :=
       pow_le_pow_of_le_one (by positivity) h1.le hk'
     calc ((ℓ i : ℝ) ^ (-(k' : ℤ))) = ((1 : ℝ) / ℓ i) ^ k' := by
-          rw [zpow_neg, zpow_natCast, one_div, inv_pow]
+          rw [_root_.zpow_neg, zpow_natCast, one_div, inv_pow]
       _ < ε / 2 := lt_of_le_of_lt h2 hk
   choose kf hkf using hk
   set k : ℕ := Finset.univ.sup kf with hkdef

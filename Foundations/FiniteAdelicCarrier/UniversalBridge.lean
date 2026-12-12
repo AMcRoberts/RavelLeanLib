@@ -3,7 +3,7 @@ import Foundations.FiniteAdelicCarrier.ComputableFiniteNormalizer
 import Foundations.FiniteAdelicCarrier.FinitePlaceProfile
 import Foundations.Substitutions.Geometry.StableAffineRealization
 import Foundations.Substitutions.Geometry.AdelicExtension
-import Foundations.NumberTheory.PisotNumberFieldApproximation
+import Foundations.NumberTheory.NumberFieldApproximation
 open Foundations
 open Foundations.FiniteAdelicCarrier
 open Foundations.FiniteAdelicCarrier.ComputableFiniteNormalizer
@@ -11,7 +11,7 @@ open Foundations.FiniteAdelicCarrier.FinitePlaceProfile
 open Foundations.Substitutions.Geometry.StableAffineRealization
 open Foundations.Substitutions.Geometry.AdelicExtension
 open Foundations.Substitutions.Geometry.AdelicExtension.AdelicExtensionData
-open Foundations.NumberTheory.PisotNumberFieldApproximation
+open Foundations.NumberTheory.NumberFieldApproximation
 
 namespace Foundations.FiniteAdelicCarrier.UniversalBridge
 
@@ -33,7 +33,7 @@ open Foundations.Substitutions.Geometry.StableAffineRealization
 open Foundations.Substitutions.Geometry.AdelicExtension
 open Foundations.Substitutions.Geometry.AdelicExtension.AdelicExtensionData
 open Foundations.FiniteAdelicCarrier.FinitePlaceProfile
-open Foundations.NumberTheory.PisotNumberFieldApproximation
+open Foundations.NumberTheory.NumberFieldApproximation
 open Foundations.FiniteAdelicCarrier.ComputableFiniteNormalizer
 open Foundations.FiniteAdelicCarrier
 

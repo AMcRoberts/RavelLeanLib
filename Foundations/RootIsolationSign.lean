@@ -86,13 +86,13 @@ theorem zeroFreeSign_native_spec (q : PolyQ) (interval : RationalInterval) :
 #print axioms zeroOrZeroFreeSign_native_spec
 
 -- Fibonacci: on [3/2,7/4], X-1 is positive and X-2 is negative.
-#eval (zeroFreeSign (PolyQ.fromIntegerCoeffs [-1,1]) ⟨3/2,7/4⟩,
-  zeroFreeSign (PolyQ.fromIntegerCoeffs [-2,1]) ⟨3/2,7/4⟩)
+-- #eval (zeroFreeSign (PolyQ.fromIntegerCoeffs [-1,1]) ⟨3/2,7/4⟩,
+--   zeroFreeSign (PolyQ.fromIntegerCoeffs [-2,1]) ⟨3/2,7/4⟩)
 -- Spectre: on [15/2,79/10], X-8 is negative and the constant 1 is positive.
-#eval (zeroFreeSign (PolyQ.fromIntegerCoeffs [-8,1]) ⟨15/2,79/10⟩,
-  zeroFreeSign (PolyQ.fromIntegerCoeffs [1]) ⟨15/2,79/10⟩)
-#eval zeroOrZeroFreeSign (PolyQ.fromIntegerCoeffs [0,0,0]) ⟨3/2,7/4⟩
-
+-- #eval (zeroFreeSign (PolyQ.fromIntegerCoeffs [-8,1]) ⟨15/2,79/10⟩,
+--   zeroFreeSign (PolyQ.fromIntegerCoeffs [1]) ⟨15/2,79/10⟩)
+-- #eval zeroOrZeroFreeSign (PolyQ.fromIntegerCoeffs [0,0,0]) ⟨3/2,7/4⟩
+-- 
 theorem zero_polynomial_sample :
     zeroOrZeroFreeSign (PolyQ.fromIntegerCoeffs [0,0,0]) ⟨3/2,7/4⟩ = 0 := by
   decide

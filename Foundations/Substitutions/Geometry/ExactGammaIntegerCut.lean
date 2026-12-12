@@ -1,4 +1,5 @@
 import Foundations.Substitutions.Geometry.GammaCarrierClosure
+import Foundations.Substitutions.Geometry.GammaLastChildDescent
 
 /-! Finite integer cuts of Gamma expansions do not require Property (F). -/
 namespace Foundations.Substitutions.Geometry.ExactGamma
@@ -46,11 +47,98 @@ theorem zero_mem_exactQ_of_head_selfloop (σ : Substitution B) (a : B)
     · simpa using hend n
   · simp [mtPathLatticeAddress]
 
+/-- The head map `c ↦ first letter of σ(c)`. -/
+def headMap (σ : Substitution B) (hne : NonErasing σ) (c : B) : B :=
+  (σ c).head (hne.image_ne_nil c)
+
+/-- The head map has a periodic letter (finite alphabet). -/
+theorem exists_head_cycle (σ : Substitution B) (hne : NonErasing σ) [Nonempty B] :
+    ∃ a : B, ∃ k : ℕ, 0 < k ∧ (headMap σ hne)^[k] a = a := by
+  obtain ⟨i, j, hij, he⟩ := Finite.exists_ne_map_eq_of_infinite
+    (fun n : ℕ => (headMap σ hne)^[n] (Classical.arbitrary B))
+  rcases lt_or_gt_of_ne hij with h | h
+  · refine ⟨(headMap σ hne)^[i] (Classical.arbitrary B), j - i, by omega, ?_⟩
+    rw [← Function.iterate_add_apply, show j - i + i = j by omega]
+    exact he.symm
+  · refine ⟨(headMap σ hne)^[j] (Classical.arbitrary B), i - j, by omega, ?_⟩
+    rw [← Function.iterate_add_apply, show i - j + j = i by omega]
+    exact he
+
+/-- **Zero lies in `Q(a)` for every letter on a cycle of the head map**: going backward
+around the cycle gives zero-prefix paths of every length ending at `a`. -/
+theorem zero_mem_exactQ_of_head_cycle (σ : Substitution B) (hne : NonErasing σ) (a : B)
+    (k : ℕ) (hk : 0 < k) (hcyc : (headMap σ hne)^[k] a = a) :
+    (0 : StrandLattice B) ∈ exactQ σ a := by
+  set H := headMap σ hne with hH
+  -- backward chain along the cycle
+  let c : ℕ → B := fun i => H^[(k - 1) * i] a
+  have hcyc' : ∀ m, H^[k] (H^[m] a) = H^[m] a := by
+    intro m
+    rw [← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, hcyc]
+  have hstep : ∀ i, H (c (i + 1)) = c i := by
+    intro i
+    show H (H^[(k - 1) * (i + 1)] a) = H^[(k - 1) * i] a
+    have h1 : H (H^[(k - 1) * (i + 1)] a) = H^[(k - 1) * (i + 1) + 1] a :=
+      (Function.iterate_succ_apply' H _ a).symm
+    rw [h1, show (k - 1) * (i + 1) + 1 = k + (k - 1) * i by rw [Nat.mul_succ]; omega,
+      Function.iterate_add_apply, hcyc']
+  let edge : ℕ → PrefixSuffixStep B := fun i =>
+    ⟨c (i + 1), c i, [], (σ (c (i + 1))).tail⟩
+  have hedge : ∀ i, (edge i).Valid σ := by
+    intro i
+    show σ (c (i + 1)) = [] ++ [c i] ++ (σ (c (i + 1))).tail
+    rw [← hstep i]
+    simp only [List.nil_append, List.singleton_append, hH, headMap]
+    exact (List.cons_head_tail (hne.image_ne_nil _)).symm
+  let path : ℕ → List (PrefixSuffixStep B) := fun n => ((List.range n).reverse).map edge
+  have hcons : ∀ n, path (n + 1) = edge n :: path n := by
+    intro n; simp [path, List.range_succ]
+  have hvalid : ∀ n, PrefixSuffixPathValid σ (path n) := by
+    intro n
+    induction n with
+    | zero => trivial
+    | succ n ih =>
+      rw [hcons]
+      cases n with
+      | zero => exact ⟨hedge 0, trivial⟩
+      | succ m => rw [hcons] at ih ⊢; exact ⟨hedge (m + 1), rfl, ih⟩
+  have hends : ∀ n, PrefixSuffixPathEndsAt a (path n) := by
+    intro n
+    induction n with
+    | zero => trivial
+    | succ n ih =>
+      cases n with
+      | zero => simp [PrefixSuffixPathEndsAt, path, edge, c]
+      | succ m =>
+        rw [hcons m] at ih
+        rw [hcons (m + 1), hcons m]
+        simp only [PrefixSuffixPathEndsAt] at ih ⊢
+        rw [List.getLast?_cons_cons]
+        exact ih
+  have hzero : ∀ n, ∀ e ∈ path n, e.pre = [] := by
+    intro n
+    induction n with
+    | zero => intro e he; exact absurd he List.not_mem_nil
+    | succ n ih =>
+      intro e he
+      rw [hcons] at he
+      rcases List.mem_cons.1 he with rfl | he'
+      · rfl
+      · exact ih e he'
+  have hlen : ∀ n, (path n).length = n := by
+    intro n; induction n with
+    | zero => rfl
+    | succ n ih => rw [hcons]; simp [ih]
+  refine ⟨[], ⟨trivial, trivial, ?_⟩, ?_⟩
+  · intro n
+    exact ⟨path n, hlen n, hzero n, by simpa using hvalid n, by simpa using hends n⟩
+  · simp [mtPathLatticeAddress]
+
 theorem exactGamma_integer_cut (R : ExactPowerBasisRing) (σ : Substitution B)
     (AT : AlphabetTable B) (weight : B → ZVector) (P : PerronData σ)
     (E : QNativeExpandingRealization R P AT weight)
     (hne : NonErasing σ) (hw : ExactWeightTransportValid R σ weight)
-    (htop : SubstitutionRecurrence.returnLattice σ = ⊤)
+    (hpre : GammaLastChild.PrefixReturns σ AT)
     (a : B) (hzero : (0 : StrandLattice B) ∈ exactQ σ a)
     (q : QCoordinateState R.rank)
     (hq : (q,a) ∈ exactGammaStates R σ AT weight P E) (n : ℕ) :
@@ -74,7 +162,7 @@ theorem exactGamma_integer_cut (R : ExactPowerBasisRing) (σ : Substitution B)
     let r' := rationalBetaMul R r - rationalizeZVector R.rank
       (wordPowerBasisVector R.rank weight ((σ b).take j))
     have hr' : (r',e.letter) ∈ exactGammaStates R σ AT weight P E :=
-      ⟨child_mem_betaLocalizedReturnCarrier_of_top R σ AT weight hw hne htop hr.1 b j,hlo,hhi⟩
+      ⟨GammaLastChild.child_mem_carrier σ R AT weight hw hne hpre hr.1 b j,hlo,hhi⟩
     refine ⟨e.letter,r',mtExactStep σ e v,hr',exactQ_step he rfl rfl hv,?_⟩
     rw [rationalBetaPowMul_succ,hdecomp,rationalBetaMul_add,
       rationalBetaMul_rationalizeZVector]

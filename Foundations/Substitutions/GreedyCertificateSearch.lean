@@ -62,10 +62,10 @@ theorem certificateAccepted_exists (rel : List ℤ)
   simpa [GreedyBoundCode.toCertificate_ofCertificate] using hC
 
 /-- **The total certificate search**: the first accepted candidate. -/
-def searchCertificate (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) :
+def searchCertificate (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) :
     GreedyBoundCertificate rel :=
   have h : ∃ k, certificateAccepted rel k = true :=
-    certificateAccepted_exists rel (Law.irreduciblePisot_has_greedyBoundCertificate rel hlaw)
+    certificateAccepted_exists rel (GreedyMethod.has_greedyBoundCertificate rel hlaw)
   match certificateCandidate rel (Nat.find h) with
   | some C => C
   | none => ⟨⟨0, 0, 0, 0⟩, ⟨0, 0, 0, 0, 0, 0⟩⟩
@@ -81,18 +81,18 @@ theorem searchCertificate_check_aux (rel : List ℤ) (d : Option (GreedyBoundCer
   | none => exact Bool.noConfusion hs
   | some C => exact hs
 
-theorem searchCertificate_check (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) :
+theorem searchCertificate_check (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) :
     (searchCertificate rel hlaw).check = true := by
   have h : ∃ k, certificateAccepted rel k = true :=
-    certificateAccepted_exists rel (Law.irreduciblePisot_has_greedyBoundCertificate rel hlaw)
+    certificateAccepted_exists rel (GreedyMethod.has_greedyBoundCertificate rel hlaw)
   exact searchCertificate_check_aux rel _ (Nat.find_spec h)
 
-/-- **The total choice function**: Parry data of every irreducible Pisot relation, from
+/-- **The total choice function**: Parry data of every internal method relation, from
 the relation alone. -/
-def parryChoiceTotal (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) : Option ScanResult :=
+def parryChoiceTotal (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) : Option ScanResult :=
   parryChoice (searchCertificate rel hlaw) (searchCertificate_check rel hlaw) hlaw
 
-theorem parryChoiceTotal_eq_classical (rel : List ℤ) (hlaw : Law.irreduciblePisot rel)
+theorem parryChoiceTotal_eq_classical (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel)
     (D : GreedyMethodDomain rel) :
     parryChoiceTotal rel hlaw = some ⟨ParryReturn.greedyDigits D, ParryReturn.greedyCut D,
       ParryReturn.greedyWrap D⟩ :=
@@ -121,11 +121,11 @@ def searchCertificateFuel (rel : List ℤ)
 
 /-- **It is there; the budget was too small.**  Under the law, enough budget always
 finds a certificate, and stays found. -/
-theorem searchCertificateFuel_isSome_of_law (rel : List ℤ) (hlaw : Law.irreduciblePisot rel)
+theorem searchCertificateFuel_isSome_of_law (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel)
     (inv : BetaInverseArtifact ⟨rel.length, rel.map Neg.neg⟩) :
     ∃ N, ∀ M, N ≤ M → (searchCertificateFuel rel inv M).isSome = true := by
   obtain ⟨k, hk⟩ := certificateAccepted_exists rel
-    (Law.irreduciblePisot_has_greedyBoundCertificate rel hlaw)
+    (GreedyMethod.has_greedyBoundCertificate rel hlaw)
   refine ⟨k + 1, fun M hM => ?_⟩
   unfold searchCertificateFuel
   rw [List.findSome?_isSome_iff]
@@ -158,13 +158,20 @@ inductive RelOutcome (rel : List ℤ) where
   | budgetExhausted (levels : ℕ)
   | certified (C : GreedyBoundCertificate rel) (hc : C.check = true)
 
+/-- Cached second stage of classification.  Callers that already hold the successful
+`β`-inverse artifact can reuse it instead of running `constructBetaInverse` again. -/
+def classifyRelationFromInverse (rel : List ℤ)
+    (inv : BetaInverseArtifact ⟨rel.length, rel.map Neg.neg⟩) (levels : ℕ) : RelOutcome rel :=
+  match searchCertificateFuel rel inv levels with
+  | some C => .certified C.1 C.2
+  | none => .budgetExhausted levels
+
+/-- Full classification.  The inverse is computed once and threaded into the cached
+certificate stage. -/
 def classifyRelation (rel : List ℤ) (levels : ℕ) : RelOutcome rel :=
   match constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ with
   | .error o => .lawFails o
-  | .ok inv =>
-    match searchCertificateFuel rel inv levels with
-    | some C => .certified C.1 C.2
-    | none => .budgetExhausted levels
+  | .ok inv => classifyRelationFromInverse rel inv levels
 
 /-- Assemble the stage artifact source exactly when classification certifies.
 The classifier itself and its failure meanings are unchanged. -/
@@ -173,47 +180,29 @@ def ParrySourceParam.ofClassification (rel : List ℤ) (levels : ℕ) :
   match hinv : constructBetaInverse ⟨rel.length,rel.map Neg.neg⟩ with
   | .error _ => none
   | .ok inv =>
-    match classifyRelation rel levels with
+    match classifyRelationFromInverse rel inv levels with
     | .certified C hc => some (ParrySourceParam.ofCertified rel inv hinv C hc)
     | _ => none
-
-theorem ParrySourceParam.ofClassification_eq_of_certified (rel : List ℤ) (levels : ℕ)
-    (inv : BetaInverseArtifact ⟨rel.length,rel.map Neg.neg⟩)
-    (hinv : constructBetaInverse ⟨rel.length,rel.map Neg.neg⟩ = .ok inv)
-    (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hout : classifyRelation rel levels = .certified C hc) :
-    ofClassification rel levels = some (ofCertified rel inv hinv C hc) := by
-  unfold ofClassification
-  split
-  · rename_i e he
-    rw [hinv] at he
-    cases he
-  · rename_i inv' he
-    have hi : inv' = inv := by
-      rw [hinv] at he
-      exact (Except.ok.inj he).symm
-    subst inv'
-    simp [hout]
 
 /-- Stage 0 is a proof of failure of the law. -/
 theorem classifyRelation_lawFails_not_law (rel : List ℤ) (levels : ℕ)
     (o : BetaInverseObstruction ⟨rel.length, rel.map Neg.neg⟩)
-    (h : classifyRelation rel levels = .lawFails o) : ¬ Law.irreduciblePisot rel := by
+    (h : classifyRelation rel levels = .lawFails o) : ¬ GreedyMethod.InternalLaw rel := by
   intro hlaw
-  have hok := Law.betaInversion_available_under_irreduciblePisot rel hlaw
+  have hok := GreedyMethod.betaInversion_available rel hlaw
   unfold classifyRelation at h
   cases hc : constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ with
   | error e => rw [hc] at hok; cases hok
   | ok a =>
     cases hs : searchCertificateFuel rel a levels with
-    | none => simp [hc, hs] at h
-    | some C => simp [hc, hs] at h
+    | none => simp [classifyRelationFromInverse, hc, hs] at h
+    | some C => simp [classifyRelationFromInverse, hc, hs] at h
 
 /-- **Under the law, budget exhaustion is never final**: a larger budget certifies. -/
-theorem classifyRelation_certified_of_law (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) :
+theorem classifyRelation_certified_of_law (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) :
     ∃ N, ∀ M, N ≤ M → ∃ (C : GreedyBoundCertificate rel) (hc : C.check = true),
       classifyRelation rel M = .certified C hc := by
-  have hok := Law.betaInversion_available_under_irreduciblePisot rel hlaw
+  have hok := GreedyMethod.betaInversion_available rel hlaw
   cases hc : constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ with
   | error e => rw [hc] at hok; cases hok
   | ok inv =>
@@ -222,7 +211,8 @@ theorem classifyRelation_certified_of_law (rel : List ℤ) (hlaw : Law.irreducib
     have hs := hN M hM
     cases hf : searchCertificateFuel rel inv M with
     | none => rw [hf] at hs; cases hs
-    | some C => exact ⟨C.1, C.2, by simp [classifyRelation, hc, hf]⟩
+    | some C => exact ⟨C.1, C.2, by
+        simp [classifyRelation, classifyRelationFromInverse, hc, hf]⟩
 
 /-- Certified outcome data, using the successful inverse stage rather than
 a caller-provided law annotation. -/
@@ -232,5 +222,19 @@ def RelOutcome.parryData {rel : List ℤ}
     RelOutcome rel → Option ScanResult
   | .certified C hc => (ParrySourceParam.ofCertified rel inv hinv C hc).parryData
   | _ => none
+
+end Foundations.Substitutions
+
+namespace Foundations.Substitutions
+
+/-- Generic executable completeness: a supplied law need not know anything about the method's
+internal mathematics.  It is enough to prove once that every row admitted by the supplied law
+satisfies the private method law. -/
+theorem classifyRelation_certified_of_covered_law
+    (provided : Law) (hcover : Law.Covers provided GreedyMethod.InternalLaw)
+    (rel : List ℤ) (hrel : provided rel) :
+    ∃ N, ∀ M, N ≤ M → ∃ (C : GreedyBoundCertificate rel) (hc : C.check = true),
+      classifyRelation rel M = .certified C hc :=
+  classifyRelation_certified_of_law rel (hcover rel hrel)
 
 end Foundations.Substitutions

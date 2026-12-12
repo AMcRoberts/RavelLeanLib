@@ -10,7 +10,7 @@ The only prior p-adic work in this project (`PadicReturnCarrier`, in
 the `QNative*` framework `Boundary`/`mtData` actually consume. This file
 builds an actual `QNativeLocalFieldRealization`, for *every* prime `p` and
 *every* ring `R` with `0 < R.rank` and `zcoeff R.relation 0 ≠ 0` (implied by
-`Law.irreduciblePisot`, see `ParrySourceParam.rel0_neg_ne`; it is exactly the
+`GreedyMethod.InternalLaw`, see `ParrySourceParam.rel0_neg_ne`; it is exactly the
 condition for `β` to be invertible, so it is proof content, not a convenience) -- no ramification hypothesis, no case split on
 whether `p` divides anything.
 
@@ -61,7 +61,7 @@ noncomputable def padicBetaMatrix : Matrix (Fin R.rank) (Fin R.rank) ℚ_[pr] :=
   (betaCompanionMatrix R).map (Int.castRingHom ℚ_[pr])
 
 /-- Unconditional in `pr`: `rel(0) ≠ 0` alone (implied by
-`Law.irreduciblePisot`) forces `β`'s companion matrix to be nonsingular over
+`GreedyMethod.InternalLaw`) forces `β`'s companion matrix to be nonsingular over
 `ℚ_[pr]`, at *every* prime -- no divisibility side-condition. -/
 theorem padicBetaMatrix_det_ne_zero (hn : 0 < R.rank) (hrel0 : zcoeff R.relation 0 ≠ 0) :
     (padicBetaMatrix R pr).det ≠ 0 := by

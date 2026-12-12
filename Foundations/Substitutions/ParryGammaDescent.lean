@@ -1,4 +1,5 @@
 import Foundations.Substitutions.Geometry.GammaCarrierClosure
+import Foundations.Substitutions.Geometry.GammaLastChildDescent
 import Foundations.Substitutions.ParryReturnLattice
 
 /-!
@@ -14,13 +15,18 @@ expansion of `1`. A state `(x, b)` with `0 ≤ v < ω_b` (`v` its Perron value,
 the chain leaves in finitely many steps, and the rank
 `K(e) = least k with M < λ^k e` drops by one per step. No hypothesis on the
 relation is used beyond a Perron datum for the substitution.
+
+This is now an instance of the substitution-independent last-child descent
+(`Geometry/GammaLastChildDescent.lean`) with anchor letter `0`: the only
+Parry-specific fact is that every non-final letter of a Parry image is `0`
+(`parry_covers`).
 -/
 
 namespace Foundations.Substitutions.ParryReturn
 
 open Foundations.WordSubstitution Foundations.FiniteAdelicCarrier.Executable
 open Foundations.Substitutions.Dynamics Foundations.Substitutions.Geometry.ExactGamma
-open Foundations.Substitutions.ParryEndpoint Foundations.Spectral
+open Foundations.Substitutions.ParryEndpoint Foundations.Spectral Foundations.Substitutions.Geometry
 
 section Descent
 
@@ -62,21 +68,14 @@ def parryMTPropertyF : Prop :=
     (exactGammaStates R σ AT weight P E)
 
 /-- A uniform bound on the window. -/
-noncomputable def windowBound : ℝ := ∑ a, P.omega_dual a
+noncomputable abbrev windowBound : ℝ := GammaLastChild.windowBound σ P
 
-theorem omega_le_windowBound (a : Fin N) : P.omega_dual a ≤ windowBound σ P := by
-  unfold windowBound
-  exact Finset.single_le_sum (f := P.omega_dual) (fun i _ => (P.omega_dual_pos i).le)
-    (Finset.mem_univ a)
+theorem omega_le_windowBound (a : Fin N) : P.omega_dual a ≤ windowBound σ P :=
+  GammaLastChild.omega_le_windowBound σ P a
 
-open Classical in
-/-- The gap `e = ω_b − v` and its doubling count: the least `k` with `M < λ^k e`.
-Defined for every state; meaningful (positive, and exactly the number of
-chain steps left) on Γ. -/
-noncomputable def parryRank (q : QCoordinateState R.rank × Fin N) : ℕ :=
-  if q.2 = (⟨0, hn⟩ : Fin N) then 0 else
-    if h : ∃ k : ℕ, windowBound σ P < P.lam ^ k * (P.omega_dual q.2 - E.value q.1) then
-      Nat.find h else 0
+/-- The gap doubling count, anchored at label `0`. -/
+noncomputable abbrev parryRank (q : QCoordinateState R.rank × Fin N) : ℕ :=
+  GammaLastChild.gapRank σ R AT weight P E (· = (⟨0, hn⟩ : Fin N)) q
 
 end Descent
 
@@ -88,38 +87,18 @@ variable (P : PerronData (σ))
 variable (E : QNativeExpandingRealization R P AT weight)
 
 theorem parryRank_zero_label (q : QCoordinateState R.rank × Fin N)
-    (h : q.2 = (⟨0, hn⟩ : Fin N)) : parryRank hn σ R AT weight P E q = 0 := by
-  unfold parryRank; rw [if_pos h]
+    (h : q.2 = (⟨0, hn⟩ : Fin N)) : parryRank hn σ R AT weight P E q = 0 :=
+  GammaLastChild.gapRank_anchor σ R AT weight P E _ q h
 
-theorem parryRank_ne_zero_label (q : QCoordinateState R.rank × Fin N)
-    (h : q.2 ≠ (⟨0, hn⟩ : Fin N))
-    (hex : ∃ k : ℕ, windowBound σ P < P.lam ^ k * (P.omega_dual q.2 - E.value q.1)) :
-    parryRank hn σ R AT weight P E q = Nat.find hex := by
-  unfold parryRank; rw [if_neg h, dif_pos hex]
-
-/-- The doubling count exists on Γ. -/
 theorem exists_doubling (q : QCoordinateState R.rank × Fin N)
     (hq : q ∈ exactGammaStates R (σ) AT weight P E) :
-    ∃ k : ℕ, windowBound σ P < P.lam ^ k * (P.omega_dual q.2 - E.value q.1) := by
-  have he : 0 < P.omega_dual q.2 - E.value q.1 := by linarith [hq.2.2]
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (windowBound σ P / (P.omega_dual q.2 - E.value q.1))
-    P.lam_gt_one
-  exact ⟨k, by rwa [div_lt_iff₀ he] at hk⟩
+    ∃ k : ℕ, windowBound σ P < P.lam ^ k * (P.omega_dual q.2 - E.value q.1) :=
+  GammaLastChild.exists_doubling σ R AT weight P E q hq
 
-/-- Off label `0`, every Γ-state has positive rank: the gap `ω_b − v` is at most
-`ω_b ≤ M`, so zero doublings never suffice. -/
 theorem parryRank_pos (q : QCoordinateState R.rank × Fin N)
     (hq : q ∈ exactGammaStates R (σ) AT weight P E)
-    (h : q.2 ≠ (⟨0, hn⟩ : Fin N)) : 0 < parryRank hn σ R AT weight P E q := by
-  have hex := exists_doubling σ R AT weight P E q hq
-  rw [parryRank_ne_zero_label hn σ R AT weight P E q h hex]
-  by_contra hz
-  have h0 : Nat.find hex = 0 := by omega
-  have hspec := Nat.find_spec hex
-  rw [h0] at hspec
-  have := omega_le_windowBound σ P q.2
-  simp only [pow_zero, one_mul] at hspec
-  linarith [hq.2.1]
+    (h : q.2 ≠ (⟨0, hn⟩ : Fin N)) : 0 < parryRank hn σ R AT weight P E q :=
+  GammaLastChild.gapRank_pos σ R AT weight P E _ q hq h
 
 end Law
 
@@ -161,6 +140,17 @@ theorem letter_in_cases (l : List (Fin N)) (d : ℕ) (z : Fin N) (o : Option (Fi
         refine ⟨s, rfl, rfl, ?_⟩
         simp [List.get_eq_getElem, List.getElem_append]
 
+/-- The only Parry-specific fact: every non-final letter of a Parry image is `0`. -/
+theorem parry_covers (hσ : ParryImages digits N wrap hn σ) :
+    GammaLastChild.CoversNonFinal σ (· = (⟨0, hn⟩ : Fin N)) := by
+  intro b j hj
+  obtain hz | ⟨s, hs, hjd, hlet⟩ := letter_in_cases
+    (σ b) (digits.getD b.val 0) (⟨0, hn⟩ : Fin N) (parrySuccessor N wrap b) (hσ b) j (by omega)
+  · exact hz
+  · exfalso
+    have hl : (σ b).length = digits.getD b.val 0 + 1 := by rw [hσ b, hs]; simp
+    omega
+
 /-- **The Γ-descent predecessor law of the Parry substitution.** -/
 theorem parry_predecessor
     (hσ : ParryImages digits N wrap hn σ)
@@ -172,88 +162,9 @@ theorem parry_predecessor
     (hpos : 0 < parryRank hn σ R AT weight P E q) :
     ∃ p, p ∈ exactGammaStates R (σ) AT weight P E ∧
       parryRank hn σ R AT weight P E p < parryRank hn σ R AT weight P E q ∧
-      q ∈ parryGammaDual σ R AT weight P E ({p} : Set (QCoordinateState R.rank × Fin N)) := by
-  have hb : q.2 ≠ (⟨0, hn⟩ : Fin N) := by
-    intro h
-    rw [parryRank_zero_label hn σ R AT weight P E q h] at hpos
-    exact lt_irrefl _ hpos
-  have hlen : 0 < (σ q.2).length :=
-    List.length_pos_of_ne_nil (hne.image_ne_nil q.2)
-  obtain ⟨j, hj, hval0, hval1⟩ :=
-    exists_child_of_box R P AT weight E q.2 hlen q.1 hq.2.1 hq.2.2
-  have hcarrier := child_mem_betaLocalizedReturnCarrier_of_top R
-    (σ) AT weight hweight hne htop hq.1 q.2 j
-  have hp : (rationalBetaMul R q.1 - rationalizeZVector R.rank (wordPowerBasisVector R.rank weight
-      ((σ q.2).take j)),
-      (σ q.2).get ⟨j, hj⟩) ∈
-      exactGammaStates R (σ) AT weight P E :=
-    ⟨hcarrier, hval0, hval1⟩
-  refine ⟨_, hp, ?_, ⟨hq, _, Set.mem_singleton _, j, hj, rfl, rfl⟩⟩
-  by_cases hp2 : (σ q.2).get ⟨j, hj⟩ = (⟨0, hn⟩ : Fin N)
-  · rw [parryRank_zero_label hn σ R AT weight P E _ hp2]
-    exact hpos
-  · -- the chain continues: the child is the last letter `succ b`
-    obtain hz | ⟨s, hs, hjd, hlet⟩ := letter_in_cases
-      (σ q.2) (digits.getD q.2.val 0) (⟨0, hn⟩ : Fin N)
-      (parrySuccessor N wrap q.2) (hσ q.2) j hj
-    · exact absurd hz hp2
-    · have htake : (σ q.2).take j =
-          List.replicate (digits.getD q.2.val 0) (⟨0, hn⟩ : Fin N) := by
-        rw [hσ q.2, hs]
-        subst hjd
-        exact List.take_left' (by simp)
-      have hy : E.value (rationalBetaMul R q.1 -
-          rationalizeZVector R.rank (wordPowerBasisVector R.rank weight
-            ((σ q.2).take j))) =
-          P.lam * E.value q.1 -
-            (digits.getD q.2.val 0 : ℝ) * P.omega_dual (⟨0, hn⟩ : Fin N) := by
-        rw [map_sub, E.beta, value_rationalize_wordPowerBasisVector_sum R P AT weight E, htake]
-        simp [List.map_replicate, List.sum_replicate]
-      have hlam : (digits.getD q.2.val 0 : ℝ) * P.omega_dual (⟨0, hn⟩ : Fin N) +
-          P.omega_dual s = P.lam * P.omega_dual q.2 := by
-        have := sigma_letters_omega_dual_sum (σ) P q.2
-        rw [hσ q.2, hs] at this
-        simpa [List.map_append, List.map_replicate, List.sum_replicate] using this
-      -- ranks
-      have hsne : s ≠ (⟨0, hn⟩ : Fin N) := by
-        intro hs0
-        apply hp2
-        rw [hlet]; exact hs0
-      have hex_q := exists_doubling σ R AT weight P E q hq
-      have hex_p := exists_doubling σ R AT weight P E _ hp
-      have hpne : (rationalBetaMul R q.1 - rationalizeZVector R.rank (wordPowerBasisVector R.rank
-          weight ((σ q.2).take j)),
-          (σ q.2).get ⟨j, hj⟩).2 ≠ (⟨0, hn⟩ : Fin N) := hp2
-      rw [parryRank_ne_zero_label hn σ R AT weight P E _ hpne hex_p,
-        parryRank_ne_zero_label hn σ R AT weight P E q hb hex_q]
-      have hk0 : 0 < Nat.find hex_q := by
-        have := parryRank_pos hn σ R AT weight P E q hq hb
-        rwa [parryRank_ne_zero_label hn σ R AT weight P E q hb hex_q] at this
-      have hspec := Nat.find_spec hex_q
-      have hnew : windowBound σ P < P.lam ^ (Nat.find hex_q - 1) *
-          (P.omega_dual ((rationalBetaMul R q.1 - rationalizeZVector R.rank
-            (wordPowerBasisVector R.rank weight
-              ((σ q.2).take j)),
-            (σ q.2).get ⟨j, hj⟩).2) -
-            E.value (rationalBetaMul R q.1 - rationalizeZVector R.rank
-              (wordPowerBasisVector R.rank weight
-                ((σ q.2).take j)))) := by
-        show windowBound σ P < P.lam ^ (Nat.find hex_q - 1) *
-          (P.omega_dual ((σ q.2).get ⟨j, hj⟩) -
-            E.value (rationalBetaMul R q.1 - rationalizeZVector R.rank
-              (wordPowerBasisVector R.rank weight
-                ((σ q.2).take j))))
-        rw [hlet, hy]
-        have hpow : P.lam ^ Nat.find hex_q = P.lam ^ (Nat.find hex_q - 1) * P.lam := by
-          rw [← pow_succ]; congr 1; omega
-        rw [hpow] at hspec
-        have : P.omega_dual s - (P.lam * E.value q.1 -
-            (digits.getD q.2.val 0 : ℝ) * P.omega_dual (⟨0, hn⟩ : Fin N)) =
-            P.lam * (P.omega_dual q.2 - E.value q.1) := by linarith
-        rw [this]
-        linarith
-      have hle := Nat.find_min' hex_p hnew
-      omega
+      q ∈ parryGammaDual σ R AT weight P E ({p} : Set (QCoordinateState R.rank × Fin N)) :=
+  GammaLastChild.predecessor σ R AT weight P E _ (parry_covers hn σ hσ) hne hweight
+    (GammaLastChild.prefixReturns_of_top σ AT htop) q hq hpos
 
 /-- **The Γ-descent law of the Parry substitution**: the anchored descent
 certificate on the translation carrier, from a Perron datum, weight transport,
@@ -264,25 +175,30 @@ noncomputable def parryGammaDescent
     (hweight : ExactWeightTransportValid R (σ) weight)
     (htop : SubstitutionRecurrence.returnLattice (σ) = ⊤) :
     ExactGammaDescent R (σ) AT weight P E
-      (parryGammaDual σ R AT weight P E) (parryGammaLowerFaces hn σ R AT weight P E) where
-  rank := parryRank hn σ R AT weight P E
-  dual_mono := by
-    intro S S' hSS' q hq
-    obtain ⟨hqG, p, hpS, hchild⟩ := hq
-    exact ⟨hqG, p, hSS' hpS, hchild⟩
-  lower_subset_target := fun q hq => hq.1
-  dual_target_subset := fun q hq => hq.1
-  rank_zero_address := by
-    intro q hq hrank
-    refine ⟨0, ?_⟩
-    show q ∈ parryGammaLowerFaces hn σ R AT weight P E
-    refine ⟨hq, ?_⟩
-    by_contra hne0
-    have := parryRank_pos hn σ R AT weight P E q hq hne0
-    omega
-  predecessor := fun q hq hpos =>
-    parry_predecessor hn σ R AT weight P E hσ hne hweight htop q hq hpos
+      (parryGammaDual σ R AT weight P E) (parryGammaLowerFaces hn σ R AT weight P E) :=
+  GammaLastChild.gammaDescent σ R AT weight P E _ (parry_covers hn σ hσ) hne hweight
+    (GammaLastChild.prefixReturns_of_top σ AT htop)
 
 end Predecessor
+
+end Foundations.Substitutions.ParryReturn
+
+
+namespace Foundations.Substitutions.ParryReturn
+
+open Foundations.WordSubstitution Foundations.Substitutions.Geometry.ExactGamma
+open Foundations.Spectral Foundations.Substitutions.Dynamics
+open Foundations.FiniteAdelicCarrier.Executable
+
+/-- For a singleton alphabet the lower-face anchor is the ENTIRE Gamma set.
+It places no arithmetic zero or finite-expansion condition on the coordinate. -/
+theorem sourceGammaLowerFaces_one (σ : Substitution (Fin 1))
+    (R : ExactPowerBasisRing) (AT : AlphabetTable (Fin 1)) (weight : Fin 1 → ZVector)
+    (P : PerronData σ) (E : QNativeExpandingRealization R P AT weight) :
+    parryGammaLowerFaces (by decide : 0 < 1) σ R AT weight P E =
+      exactGammaStates R σ AT weight P E := by
+  ext q
+  simp only [parryGammaLowerFaces,Set.mem_setOf_eq]
+  exact and_iff_left (Subsingleton.elim _ _)
 
 end Foundations.Substitutions.ParryReturn

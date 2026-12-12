@@ -1,4 +1,5 @@
 import Foundations.Substitutions.Dynamics.SlowSpan
+import Foundations.Spectral.UnifiedCarrierGap
 
 /-! Two shifted copies of one largest family.
 
@@ -430,41 +431,51 @@ theorem unmatched_small (lengths : sigma.LengthVec beta ell) (expands : 1 < beta
             exact mul_le_mul_of_nonneg_left (cap _) μ0.le
           linarith
       _ = _ := by rw [← Finset.mul_sum]
-  -- normalised lengths
+  -- normalised lengths via UnifiedCarrierGap
+  by_cases hK : K = 0
+  · subst hK
+    have hloss0 := loss 0
+    simp only [add_zero, pow_zero] at hloss0
+    have hu0 : u 0 = 0 := le_antisymm (by nlinarith [u0 0, δ0]) (u0 0)
+    refine ⟨0, fun k _ => ?_⟩
+    have le : u k ≤ ε * ell a₁ * beta ^ k := by
+      calc u k = u (0 + k) := by rw [zero_add]
+        _ ≤ beta ^ k * u 0 := grow 0 k
+        _ = 0 := by rw [hu0, mul_zero]
+        _ ≤ ε * ell a₁ * beta ^ k := mul_nonneg (mul_nonneg ε0.le μ0.le) (pow_pos hb k).le
+    have count : ((N k).card : ℝ) * ell a₁ ≤ u k := by
+      rw [← nsmul_eq_mul]
+      exact Finset.card_nsmul_le_sum _ _ _ fun A _ => least A.1 (Finset.mem_univ _)
+    have : ((N k).card : ℝ) * ell a₁ ≤ (ε * beta ^ k) * ell a₁ := by linarith
+    exact le_of_mul_le_mul_right this μ0
+  have hKpos : 0 < K := Nat.pos_of_ne_zero hK
   have pK := pow_pos hb K
-  let q := 1 - δ/beta^K
+  let q := 1 - δ / beta ^ K
   have q1 : q < 1 := by simp only [q]; linarith [div_pos δ0 pK]
   let q' := max q 0
   have q0' : 0 ≤ q' := le_max_right _ _
   have q1' : q' < 1 := max_lt q1 one_pos
-  have step (j : ℕ) : u (j*K) ≤ q'^j * beta^(j*K) * u 0 := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [add_mul, one_mul]
-      have e : (beta^K - δ) = q * beta^K := by simp only [q]; field_simp
-      calc u (j*K+K) ≤ (beta^K-δ) * u (j*K) := loss _
-        _ ≤ (q' * beta^K) * u (j*K) := by
+  have sys : Foundations.Spectral.UnifiedCarrierGap.BlockedScaleSystem u beta K q' :=
+    { nonneg := u0
+      beta_pos := hb
+      block_pos := hKpos
+      q_nonneg := q0'
+      step_grow := grow
+      block_drop := fun j => by
+        have e : beta ^ K - δ = q * beta ^ K := by simp only [q]; field_simp
+        calc
+          u (j * K + K) ≤ (beta ^ K - δ) * u (j * K) := loss (j * K)
+          _ ≤ q' * beta ^ K * u (j * K) := by
             rw [e]
-            exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) pK.le) (u0 _)
-        _ ≤ (q' * beta^K) * (q'^j * beta^(j*K) * u 0) := mul_le_mul_of_nonneg_left ih (mul_nonneg q0' pK.le)
-        _ = _ := by rw [pow_succ, pow_add]; ring
-  have lim : Filter.Tendsto (fun j : ℕ => q'^j * u 0) Filter.atTop (nhds 0) := by
-    have := (tendsto_pow_atTop_nhds_zero_of_lt_one q0' q1').mul_const (u 0)
-    rwa [zero_mul] at this
-  obtain ⟨j,hj⟩ := (lim.eventually (gt_mem_nhds (mul_pos ε0 μ0))).exists
-  refine ⟨j*K,fun k hk => ?_⟩
-  obtain ⟨r,rfl⟩ : ∃ r, k = j*K+r := ⟨k-j*K,by omega⟩
-  have le : u (j*K+r) ≤ ε * ell a₁ * beta^(j*K+r) := by
-    calc u (j*K+r) ≤ beta^r * u (j*K) := grow _ _
-      _ ≤ beta^r * (q'^j * beta^(j*K) * u 0) := mul_le_mul_of_nonneg_left (step j) (pow_pos hb r).le
-      _ = (q'^j * u 0) * (beta^(j*K) * beta^r) := by ring
-      _ ≤ (ε * ell a₁) * (beta^(j*K) * beta^r) := mul_le_mul_of_nonneg_right hj.le (by positivity)
-      _ = _ := by rw [pow_add]
-  have count : ((N (j*K+r)).card : ℝ) * ell a₁ ≤ u (j*K+r) := by
+            exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) pK.le)
+              (u0 _) }
+  obtain ⟨k₀, hk₀⟩ := sys.scale_negligible q1' (mul_pos ε0 μ0)
+  refine ⟨k₀, fun k hk => ?_⟩
+  have count : ((N k).card : ℝ) * ell a₁ ≤ u k := by
     rw [← nsmul_eq_mul]
     exact Finset.card_nsmul_le_sum _ _ _ fun A _ => least A.1 (Finset.mem_univ _)
-  have : ((N (j*K+r)).card : ℝ) * ell a₁ ≤ (ε * beta^(j*K+r)) * ell a₁ := by linarith
+  have hle : u k ≤ (ε * ell a₁) * beta ^ k := hk₀ k hk
+  have : ((N k).card : ℝ) * ell a₁ ≤ (ε * beta ^ k) * ell a₁ := by linarith
   exact le_of_mul_le_mul_right this μ0
 
 /-- The signed difference of two comparable finite sets of row tiles is slow. -/

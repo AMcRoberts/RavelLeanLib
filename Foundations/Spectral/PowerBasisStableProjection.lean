@@ -1,4 +1,4 @@
-import Foundations.Substitutions.PisotPrincipalDerivative
+import Foundations.Substitutions.MethodPrincipalDerivative
 
 /-! # Projection onto the beta-conjugate stable part of the power basis
 
@@ -107,7 +107,7 @@ noncomputable def powerBasisStableProjection {rel : List ℤ} (D : GreedyMethodD
     ring
 
 theorem powerBasisStableProjection_eval {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (v : Fin rel.length → ℝ) (i : Fin rel.length) :
+    (hlaw : GreedyMethod.InternalLaw rel) (v : Fin rel.length → ℝ) (i : Fin rel.length) :
     complexPowerEvaluation (D.embedding i) (powerBasisStableProjection D v) =
       if i = D.principal then 0 else complexPowerEvaluation (D.embedding i) v := by
   change complexPowerEvaluation (D.embedding i)
@@ -118,7 +118,7 @@ theorem powerBasisStableProjection_eval {rel : List ℤ} (D : GreedyMethodDomain
     rw [if_pos rfl,D.principal_eq,complexPowerEvaluation_real,complexPowerEvaluation_real]
     have hd : realEvaluation D.β (principalRight D) ≠ 0 := by
       rw [principalRight_eval_beta]
-      exact ne_of_gt (Law.irreduciblePisot_principal_derivative_pos rel hlaw D)
+      exact ne_of_gt (GreedyMethod.principal_derivative_pos rel hlaw D)
     have hz : realEvaluation D.β v -
         (realEvaluation D.β v/realEvaluation D.β (principalRight D))*realEvaluation D.β (principalRight D) = 0 := by
       rw [div_mul_cancel₀ _ hd,sub_self]
@@ -126,7 +126,7 @@ theorem powerBasisStableProjection_eval {rel : List ℤ} (D : GreedyMethodDomain
   · rw [if_neg hi,principalRight_eval_other D i hi,mul_zero,sub_zero]
 
 theorem powerBasisStableProjection_commutes {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (v : Fin rel.length → ℝ) :
+    (hlaw : GreedyMethod.InternalLaw rel) (v : Fin rel.length → ℝ) :
     powerBasisStableProjection D ((realGreedyCompanion rel).mulVec v) =
       (realGreedyCompanion rel).mulVec (powerBasisStableProjection D v) := by
   apply complexPowerEvaluation_injective D.embedding D.injective
@@ -147,7 +147,7 @@ theorem powerBasisStableProjection_commutes {rel : List ℤ} (D : GreedyMethodDo
     _ = _ := he.symm
 
 theorem powerBasisStableProjection_kernel {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (v : Fin rel.length → ℝ) :
+    (hlaw : GreedyMethod.InternalLaw rel) (v : Fin rel.length → ℝ) :
     realEvaluation D.β (powerBasisStableProjection D v) = 0 := by
   have h := powerBasisStableProjection_eval D hlaw v D.principal
   rw [D.principal_eq,complexPowerEvaluation_real,if_pos rfl] at h
@@ -160,7 +160,7 @@ theorem powerBasisStableProjection_fixes_kernel {rel : List ℤ} (D : GreedyMeth
   simp [hv]
 
 theorem powerBasisStableProjection_idempotent {rel : List ℤ} (D : GreedyMethodDomain rel)
-    (hlaw : Law.irreduciblePisot rel) (v : Fin rel.length → ℝ) :
+    (hlaw : GreedyMethod.InternalLaw rel) (v : Fin rel.length → ℝ) :
     powerBasisStableProjection D (powerBasisStableProjection D v) = powerBasisStableProjection D v :=
   powerBasisStableProjection_fixes_kernel D _ (powerBasisStableProjection_kernel D hlaw v)
 

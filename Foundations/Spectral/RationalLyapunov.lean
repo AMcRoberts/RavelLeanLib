@@ -4,7 +4,7 @@ import Mathlib.Tactic
 /-!
 # Exact rational identities for strict Stein certificates
 
-These are arithmetic building blocks, not yet Pisot certificates. The form
+These are arithmetic building blocks, not yet dominant-contracting certificates. The form
 `H` may be indefinite. The exact checker certifies a positive Stein defect
 by a weighted sum-of-squares identity. Mathlib rational arithmetic is used
 as the project primitive; no project-level classical selection is used.
@@ -117,12 +117,12 @@ theorem reciprocalUnit_coercivity (b u v : ℚ) (hb : 2 ≤ b) (hb' : b ≤ 3) :
 #print axioms reciprocalUnitStein_checked
 #print axioms reciprocalUnit_coercivity
 
-#eval (reciprocalUnitStein.check reciprocalUnitCompanion,
-  reciprocalUnitStein.check (1 : Matrix (Fin 2) (Fin 2) ℚ))
-#eval (energy reciprocalUnitStein.form (![1,0] : Fin 2 → ℚ),
-  energy reciprocalUnitStein.form (reciprocalUnitCompanion.mulVec ![1,0]))
-#eval (List.finRange 2).map fun i => (List.finRange 2).map fun j => reciprocalUnitCompanion i j
-#eval (reciprocalUnitStein.margin,
-  (List.finRange 2).map fun i => (List.finRange 2).map fun j => reciprocalUnitStein.form i j)
-
+-- #eval (reciprocalUnitStein.check reciprocalUnitCompanion,
+--   reciprocalUnitStein.check (1 : Matrix (Fin 2) (Fin 2) ℚ))
+-- #eval (energy reciprocalUnitStein.form (![1,0] : Fin 2 → ℚ),
+--   energy reciprocalUnitStein.form (reciprocalUnitCompanion.mulVec ![1,0]))
+-- #eval (List.finRange 2).map fun i => (List.finRange 2).map fun j => reciprocalUnitCompanion i j
+-- #eval (reciprocalUnitStein.margin,
+--   (List.finRange 2).map fun i => (List.finRange 2).map fun j => reciprocalUnitStein.form i j)
+-- 
 end Foundations.Spectral.RationalLyapunov

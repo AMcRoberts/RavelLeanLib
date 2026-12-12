@@ -13,7 +13,7 @@ open IsDedekindDomain
 
 /-! Non-unit adelic extension of the CSY geometric realization
 
-The CSY quotient records the stable Archimedean conjugates for every Pisot
+The CSY quotient records the stable Archimedean conjugates for every dominant-contracting
 numeration, but in the non-unit case it is only the Archimedean projection of
 the full geometric representation space.  The missing factors are the
 completions at the finite places dividing `(beta)`.
@@ -124,29 +124,26 @@ from the abstract valuation profile to Mathlib's actual adic completion: the
 only family-specific statement still required is that the profile's
 integrality predicate agrees with the local valuation ring. -/
 structure NumberFieldPlacePresentation
-    (R K : Type*) [CommRing R] [Field K] [Algebra R K]
-    [IsDedekindDomain R] [IsFractionRing R K]
-    [Module.Finite ℤ R] [Module.Free ℤ R]
+    (K : Type*) [Field K] [NumberField K]
     (C : FinitePlaceProfile Unit K) where
-  place : HeightOneSpectrum R
+  place : NumberField.FinitePlace K
   integral_iff_adic :
     ∀ x : K, C.IntegralAtAll x ↔
-      NumberField.FinitePlace.embedding place x ∈
-        (place.adicCompletionIntegers K : Set (place.adicCompletion K))
+      NumberField.FinitePlace.embedding place.maximalIdeal x ∈
+        (place.maximalIdeal.adicCompletionIntegers K :
+          Set (place.maximalIdeal.adicCompletion K))
   beta_norm_lt_one :
-    ‖NumberField.FinitePlace.embedding place C.beta‖ < 1
+    ‖NumberField.FinitePlace.embedding place.maximalIdeal C.beta‖ < 1
 
 /-- Mathlib's finite-place completion realizes a single-place valuation
 profile as a genuine contracting normed-field factor. -/
 noncomputable def NumberFieldPlacePresentation.toNormedFieldCompletionData
-    {R K : Type*} [CommRing R] [Field K] [Algebra R K]
-    [IsDedekindDomain R] [IsFractionRing R K]
-    [Module.Finite ℤ R] [Module.Free ℤ R]
+    {K : Type*} [Field K] [NumberField K]
     {C : FinitePlaceProfile Unit K}
-    (P : NumberFieldPlacePresentation R K C) :
-    NormedFieldCompletionData C (P.place.adicCompletion K) where
-  embed := NumberField.FinitePlace.embedding P.place
-  integralLattice := (P.place.adicCompletionIntegers K).toAddSubgroup
+    (P : NumberFieldPlacePresentation K C) :
+    NormedFieldCompletionData C (P.place.maximalIdeal.adicCompletion K) where
+  embed := NumberField.FinitePlace.embedding P.place.maximalIdeal
+  integralLattice := (P.place.maximalIdeal.adicCompletionIntegers K).toAddSubgroup
   integralLattice_closed := by
     exact Valued.isClosed_valuationSubring _
   integral_iff_mem_lattice := by
@@ -251,44 +248,45 @@ noncomputable def IndexedNormedRingCompletionPresentation.toNormedRingCompletion
 completion and product integral lattice constructed from Mathlib's local
 factors. -/
 structure NumberFieldPlaceFamilyPresentation
-    (R K : Type*) [CommRing R] [Field K] [Algebra R K]
-    [IsDedekindDomain R] [IsFractionRing R K]
-    [Module.Finite ℤ R] [Module.Free ℤ R]
+    (K : Type*) [Field K] [NumberField K]
     (C : FinitePlaceProfile ι K) where
-  place : ι → HeightOneSpectrum R
+  place : ι → NumberField.FinitePlace K
   integral_iff_adic :
     ∀ x : K, C.IntegralAtAll x ↔ ∀ P,
-      NumberField.FinitePlace.embedding (place P) x ∈
-        ((place P).adicCompletionIntegers K : Set ((place P).adicCompletion K))
+      NumberField.FinitePlace.embedding (place P).maximalIdeal x ∈
+        ((place P).maximalIdeal.adicCompletionIntegers K :
+          Set ((place P).maximalIdeal.adicCompletion K))
   beta_norm_bound : ℝ
   beta_norm_bound_nonneg : 0 ≤ beta_norm_bound
   beta_norm_bound_lt_one : beta_norm_bound < 1
   beta_coordinate_norm_le : ∀ P,
-    ‖NumberField.FinitePlace.embedding (place P) C.beta‖ ≤ beta_norm_bound
+    ‖NumberField.FinitePlace.embedding (place P).maximalIdeal C.beta‖ ≤ beta_norm_bound
 
 /-- Construct the family presentation from pointwise strict local contraction.
 Finiteness of the retained place set supplies the single uniform bound by a
 finite supremum; it is not an independent analytic assumption. -/
 noncomputable def NumberFieldPlaceFamilyPresentation.ofLocalStrictBounds
-    {R K : Type*} [CommRing R] [Field K] [Algebra R K]
-    [IsDedekindDomain R] [IsFractionRing R K]
-    [Module.Finite ℤ R] [Module.Free ℤ R]
+    {K : Type*} [Field K] [NumberField K]
     {C : FinitePlaceProfile ι K} [Nonempty ι]
-    (place : ι → HeightOneSpectrum R)
+    (place : ι → NumberField.FinitePlace K)
     (hintegral : ∀ x : K, C.IntegralAtAll x ↔ ∀ P,
-      NumberField.FinitePlace.embedding (place P) x ∈
-        ((place P).adicCompletionIntegers K : Set ((place P).adicCompletion K)))
-    (hbeta : ∀ P, ‖NumberField.FinitePlace.embedding (place P) C.beta‖ < 1) :
-    NumberFieldPlaceFamilyPresentation R K C where
+      NumberField.FinitePlace.embedding (place P).maximalIdeal x ∈
+        ((place P).maximalIdeal.adicCompletionIntegers K :
+          Set ((place P).maximalIdeal.adicCompletion K)))
+    (hbeta : ∀ P,
+      ‖NumberField.FinitePlace.embedding (place P).maximalIdeal C.beta‖ < 1) :
+    NumberFieldPlaceFamilyPresentation K C where
   place := place
   integral_iff_adic := hintegral
   beta_norm_bound := Finset.univ.sup' Finset.univ_nonempty
-    (fun P => ‖NumberField.FinitePlace.embedding (place P) C.beta‖)
+    (fun P => ‖NumberField.FinitePlace.embedding (place P).maximalIdeal C.beta‖)
   beta_norm_bound_nonneg := by
     obtain ⟨P⟩ := ‹Nonempty ι›
-    exact le_trans (norm_nonneg (NumberField.FinitePlace.embedding (place P) C.beta))
+    exact le_trans
+      (norm_nonneg (NumberField.FinitePlace.embedding (place P).maximalIdeal C.beta))
       (Finset.le_sup' (fun Q =>
-        ‖NumberField.FinitePlace.embedding (place Q) C.beta‖) (Finset.mem_univ P))
+        ‖NumberField.FinitePlace.embedding (place Q).maximalIdeal C.beta‖)
+        (Finset.mem_univ P))
   beta_norm_bound_lt_one := by
     rw [Finset.sup'_lt_iff]
     intro P _
@@ -296,24 +294,26 @@ noncomputable def NumberFieldPlaceFamilyPresentation.ofLocalStrictBounds
   beta_coordinate_norm_le := by
     intro P
     exact Finset.le_sup' (fun Q =>
-      ‖NumberField.FinitePlace.embedding (place Q) C.beta‖) (Finset.mem_univ P)
+      ‖NumberField.FinitePlace.embedding (place Q).maximalIdeal C.beta‖)
+      (Finset.mem_univ P)
 
 /-- Build the indexed product presentation from the actual adic completions
-at the retained height-one places. -/
+at the retained number-field finite places. -/
 noncomputable def NumberFieldPlaceFamilyPresentation.toIndexedNormedRingCompletionPresentation
-    {R K : Type*} [CommRing R] [Field K] [Algebra R K]
-    [IsDedekindDomain R] [IsFractionRing R K]
-    [Module.Finite ℤ R] [Module.Free ℤ R]
+    {K : Type*} [Field K] [NumberField K]
     {C : FinitePlaceProfile ι K}
-    (P : NumberFieldPlaceFamilyPresentation R K C) :
+    (P : NumberFieldPlaceFamilyPresentation K C) :
     IndexedNormedRingCompletionPresentation C
-      (fun Q => (P.place Q).adicCompletion K) where
-  embed := RingHom.pi (fun Q => NumberField.FinitePlace.embedding (P.place Q))
+      (fun Q => (P.place Q).maximalIdeal.adicCompletion K) where
+  embed := RingHom.pi
+    (fun Q => NumberField.FinitePlace.embedding (P.place Q).maximalIdeal)
   integralLattice := AddSubgroup.pi Set.univ
-    (fun Q => ((P.place Q).adicCompletionIntegers K).toAddSubgroup)
+    (fun Q => ((P.place Q).maximalIdeal.adicCompletionIntegers K).toAddSubgroup)
   integralLattice_closed := by
-    have hclosed : IsClosed (⋂ Q, (fun z : ∀ Q, (P.place Q).adicCompletion K => z Q) ⁻¹'
-        ((P.place Q).adicCompletionIntegers K : Set ((P.place Q).adicCompletion K))) :=
+    have hclosed : IsClosed
+        (⋂ Q, (fun z : ∀ Q, (P.place Q).maximalIdeal.adicCompletion K => z Q) ⁻¹'
+          ((P.place Q).maximalIdeal.adicCompletionIntegers K :
+            Set ((P.place Q).maximalIdeal.adicCompletion K))) :=
       isClosed_iInter (fun Q =>
         (Valued.isClosed_valuationSubring _).preimage (continuous_apply Q))
     convert hclosed using 1

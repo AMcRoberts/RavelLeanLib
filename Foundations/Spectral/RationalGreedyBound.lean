@@ -277,7 +277,7 @@ theorem SteinCertificate.orbit_enumeration_bound {n : ℕ} (C : SteinCertificate
     nlinarith [hcoercive k]
   exact integerNormRadius_bound (v k) _ hsq i
 
-#eval (reciprocalUnitStein.energyCap reciprocalUnitCompanion ![1,0] ![1,0] 4,
-  reciprocalUnitStein.enumerationRadius reciprocalUnitCompanion ![1,0] ![1,0] 4 1 (1/10))
-
+-- #eval (reciprocalUnitStein.energyCap reciprocalUnitCompanion ![1,0] ![1,0] 4,
+--   reciprocalUnitStein.enumerationRadius reciprocalUnitCompanion ![1,0] ![1,0] 4 1 (1/10))
+-- 
 end Foundations.Spectral.RationalLyapunov

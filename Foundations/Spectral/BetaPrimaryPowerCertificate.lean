@@ -2,7 +2,7 @@ import Foundations.Spectral.BetaPrimaryFiniteness
 
 /-! Exact matrix-power certificates for absence of local beta-unit directions.
 The carrier remains `Prim p A`; passing the check proves its unit part is zero.
-Failure of this sufficient check says nothing against the Pisot law. -/
+Failure of this sufficient check says nothing against the internal law. -/
 
 namespace Foundations.Spectral.BetaPrimary
 open Metric Filter Topology

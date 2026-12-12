@@ -5,7 +5,7 @@ import Foundations.Substitutions.GreedyBoundCertificateBridge
 /-!
 # Correctness of the greedy scanner
 
-For a relation with the irreducible Pisot law and a sign oracle that is correct
+For a relation with the internal method law and a sign oracle that is correct
 at `β`, the scanner returns exactly the classical Parry data
 `(greedyDigits, greedyCut, greedyWrap)` of the real greedy orbit, provided its
 digit ceiling covers the digits and its fuel covers the cut.
@@ -165,7 +165,7 @@ theorem scanGo_correct (D : GreedyMethodDomain rel)
 /-- The cut is at most the number of lattice points of the certified cube: the
 states before the cut are pairwise distinct and lie in it. -/
 theorem greedyCut_le_cube {rel : List ℤ} (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel) :
+    (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel) :
     greedyCut D ≤ (2 * C.radius + 1) ^ rel.length := by
   obtain ⟨_, hper, hnz, hdist⟩ := greedyVec_cut D hlaw.1
   have hb := C.bounds_greedy_orbit_of_law hc hlaw D
@@ -186,11 +186,11 @@ theorem greedyCut_le_cube {rel : List ℤ} (C : GreedyBoundCertificate rel) (hc 
   simpa [Fintype.card_piFinset, h2] using this
 
 /-- **The scanner computes the classical Parry data.** For a certified relation under
-the irreducible Pisot law, a correct sign oracle, a digit ceiling covering `β` and
+the internal method law, a correct sign oracle, a digit ceiling covering `β` and
 fuel covering the certified cube, the scan returns exactly the digits, the cut and the
 wrap of the real greedy orbit. -/
 theorem scan_eq_classical {rel : List ℤ} (C : GreedyBoundCertificate rel)
-    (hc : C.check = true) (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel)
+    (hc : C.check = true) (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel)
     (O : SignOracle rel) (hO : O.Correct D) (bound : ℕ) (hbound : D.β ≤ bound)
     (fuel : ℕ) (hfuel : (2 * C.radius + 1) ^ rel.length + 1 ≤ fuel) :
     scan D.pos O bound fuel = some ⟨greedyDigits D, greedyCut D, greedyWrap D⟩ := by

@@ -6,7 +6,7 @@ import Foundations.Substitutions.GreedyIntegerCut
 # The sign oracle of a certified relation
 
 Bisection on the certificate's checked root bracket gives an exact, executable sign
-oracle, correct at the principal root of every relation the irreducible Pisot law
+oracle, correct at the principal root of every relation the internal method law
 admits. Combined with the scanner, this is the constructive choice function: the
 Parry data of a relation is computed by integer arithmetic alone.
 -/
@@ -17,8 +17,8 @@ open Foundations.RootIsolation
 
 variable {rel : List ℤ}
 
-/-- Under the irreducible Pisot law the principal root is the only real root above one. -/
-theorem PR_of_law (hlaw : Law.irreduciblePisot rel) {β : ℝ} (hβ : 1 < β)
+/-- Under the internal method law the principal root is the only real root above one. -/
+theorem PR_of_law (hlaw : GreedyMethod.InternalLaw rel) {β : ℝ} (hβ : 1 < β)
     (hroot : (quotientRelationPolynomial rel).toPolynomial.eval₂ (algebraMap ℚ ℝ) β = 0) :
     PR (quotientRelationPolynomial rel) β := by
   obtain ⟨_, β0, hb0, hroot0, hother0⟩ := hlaw
@@ -47,7 +47,7 @@ theorem PR_of_law (hlaw : Law.irreduciblePisot rel) {β : ℝ} (hβ : 1 < β)
     rw [← (quotientRelationPolynomial rel).eval_eq_toRealPolynomial_eval] at hγ0; exact hγ0
 
 /-- A nonzero integer vector has a nonzero real value at the principal root. -/
-theorem greedyRealEval_ne_zero (hlaw : Law.irreduciblePisot rel) {β : ℝ}
+theorem greedyRealEval_ne_zero (hlaw : GreedyMethod.InternalLaw rel) {β : ℝ}
     (hroot : (quotientRelationPolynomial rel).toPolynomial.eval₂ (algebraMap ℚ ℝ) β = 0)
     {v : Fin rel.length → ℤ} (hv : v ≠ 0) : greedyRealEval v β ≠ 0 := by
   intro h
@@ -57,13 +57,13 @@ theorem greedyRealEval_ne_zero (hlaw : Law.irreduciblePisot rel) {β : ℝ}
 
 /-- The bisection invariant holds on the certificate's bracket for every nonzero vector. -/
 theorem certHyp (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (v : Fin rel.length → ℤ) (hv : v ≠ 0) :
+    (hlaw : GreedyMethod.InternalLaw rel) (v : Fin rel.length → ℤ) (hv : v ≠ 0) :
     BisectHyp (quotientRelationPolynomial rel) v C.slab.upper C.slab.lower C.slab.upper := by
   have hs := C.checked hc
   have hends := C.bracket_checked hc
   obtain ⟨_, β, hβ1, hβr, hother⟩ := hlaw
   have hroot' : (quotientRelationPolynomial rel).toPolynomial.eval₂ (algebraMap ℚ ℝ) β = 0 := hβr
-  have hlaw' : Law.irreduciblePisot rel := ⟨‹_›, β, hβ1, hβr, hother⟩
+  have hlaw' : GreedyMethod.InternalLaw rel := ⟨‹_›, β, hβ1, hβr, hother⟩
   have hbr := C.brackets_principal hc β hother
   refine ⟨?_, ?_, le_rfl, hends.1, hends.2, β, PR_of_law hlaw' hβ1 hroot', hbr.1, hbr.2, ?_⟩
   · exact_mod_cast hs.2.1
@@ -125,7 +125,7 @@ theorem intervalSign_spec {n : ℕ} (v : Fin n → ℤ) (lo hi : ℚ) (hlo : 0 �
 
 /-- **The sign oracle of a certified relation.** -/
 def certOracle (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) : SignOracle rel where
+    (hlaw : GreedyMethod.InternalLaw rel) : SignOracle rel where
   sign v :=
     if hv : v = 0 then 0
     else match intervalSign v C.slab.lower C.slab.upper with
@@ -135,7 +135,7 @@ def certOracle (C : GreedyBoundCertificate rel) (hc : C.check = true)
 
 /-- The certified oracle is correct at the domain's principal root. -/
 theorem certOracle_correct (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel) :
+    (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel) :
     (certOracle C hc hlaw).Correct D := by
   intro v
   by_cases hv : v = 0
@@ -172,7 +172,7 @@ open ParryReturn
 
 variable {rel : List ℤ}
 
-theorem Law.irreduciblePisot_length_pos (hlaw : Law.irreduciblePisot rel) : 0 < rel.length := by
+theorem GreedyMethod.length_pos (hlaw : GreedyMethod.InternalLaw rel) : 0 < rel.length := by
   rw [← Foundations.RootIsolation.quotientRelationPolynomial_natDegree]
   exact hlaw.1.natDegree_pos
 
@@ -180,15 +180,15 @@ theorem Law.irreduciblePisot_length_pos (hlaw : Law.irreduciblePisot rel) : 0 < 
 greedy orbit of `1` for a certified relation, computed by exact integer arithmetic
 with bisection signs: no reals, no classical choice in the computation. -/
 def parryChoice (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) : Option ScanResult :=
-  scan (Law.irreduciblePisot_length_pos hlaw) (certOracle C hc hlaw) ⌈C.slab.upper⌉₊
+    (hlaw : GreedyMethod.InternalLaw rel) : Option ScanResult :=
+  scan (GreedyMethod.length_pos hlaw) (certOracle C hc hlaw) ⌈C.slab.upper⌉₊
     ((2 * C.radius + 1) ^ rel.length + 1)
 
 /-- **Totality and correctness of the choice function**: on every relation the
-irreducible Pisot law admits with an accepted certificate, `parryChoice` returns
+internal method law admits with an accepted certificate, `parryChoice` returns
 exactly the classical Parry data of the real greedy orbit. -/
 theorem parryChoice_eq_classical (C : GreedyBoundCertificate rel) (hc : C.check = true)
-    (hlaw : Law.irreduciblePisot rel) (D : GreedyMethodDomain rel) :
+    (hlaw : GreedyMethod.InternalLaw rel) (D : GreedyMethodDomain rel) :
     parryChoice C hc hlaw = some ⟨greedyDigits D, greedyCut D, greedyWrap D⟩ := by
   have hb := C.law_brackets_domain hc hlaw D
   have hbound : D.β ≤ ((⌈C.slab.upper⌉₊ : ℕ) : ℝ) := by

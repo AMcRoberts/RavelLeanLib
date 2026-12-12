@@ -43,7 +43,7 @@ theorem greedyDomain_beta_irrational {rel : List ℤ} (D : GreedyMethodDomain re
 
 /-- Equal stable images of integer vectors force equal vectors, for irrational `β`. -/
 theorem powerBasisStableProjection_injective_on_integers {rel : List ℤ}
-    (D : GreedyMethodDomain rel) (hlaw : Law.irreduciblePisot rel)
+    (D : GreedyMethodDomain rel) (hlaw : GreedyMethod.InternalLaw rel)
     (hirr : Irrational D.β) (v w : Fin rel.length → ℤ)
     (h : powerBasisStableProjection D (fun i => (v i : ℝ)) =
       powerBasisStableProjection D (fun i => (w i : ℝ))) : v = w := by

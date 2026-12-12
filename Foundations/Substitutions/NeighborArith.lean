@@ -402,12 +402,68 @@ def cachedClearDen (x : QV rel) : Fin rel.length → ℤ := (cachedClearDenBox x
 theorem cachedClearDen_eq (x : QV rel) : cachedClearDen x = clearDen x := by
   simp [cachedClearDen]
 
-def qsign (O : SignOracle rel) (x : QV rel) : ℤ := O.sign (cachedClearDenBox x).down
+/-! ### One literal per vector
+A vector passed to a sign oracle is packed into a single natural number (zigzag digits in base
+`Σ digits + 1`) before the oracle reads it. Kernel `Nat` arithmetic is GMP-accelerated, so the
+literal is computed once and cached under its term; every coordinate read is then `/`, `%`, `^`
+on that literal instead of re-deriving the vector's closure chain. -/
+
+/-- Zigzag `ℤ → ℕ`. -/
+def zigZ (a : ℤ) : ℕ := if 0 ≤ a then 2 * a.toNat else 2 * (-a).toNat - 1
+
+def unzigZ (k : ℕ) : ℤ := if k % 2 = 0 then ((k / 2 : ℕ) : ℤ) else -(((k + 1) / 2 : ℕ) : ℤ)
+
+theorem unzigZ_zigZ (a : ℤ) : unzigZ (zigZ a) = a := by
+  unfold zigZ unzigZ
+  split_ifs with h1 h2 h2 <;> omega
+
+/-- A whole integer vector as one natural-number literal: digits `zigZ vᵢ` in base `M`. -/
+structure PackedZ (n : ℕ) where
+  base : ℕ
+  code : ℕ
+
+def packZ {n : ℕ} (v : Fin n → ℤ) : PackedZ n :=
+  let ds := List.ofFn fun i => zigZ (v i)
+  ⟨ds.sum + 1, Nat.ofDigits (ds.sum + 1) ds⟩
+
+def unpackZ {n : ℕ} (P : PackedZ n) : Fin n → ℤ :=
+  fun i => unzigZ ((P.code / P.base ^ (i : ℕ)) % P.base)
+
+theorem packZ_ofDigits_digit (M : ℕ) (L : List ℕ) (hL : ∀ x ∈ L, x < M) (i : ℕ) :
+    (Nat.ofDigits M L / M ^ i) % M = L.getD i 0 := by
+  induction L generalizing i with
+  | nil =>
+    simp [Nat.ofDigits]
+  | cons a L ih =>
+    have ha : a < M := hL a (by simp)
+    have hM : 0 < M := lteq_of_lt_of_le' ha
+    rw [Nat.ofDigits_cons]
+    cases i with
+    | zero => simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]
+    | succ i =>
+      rw [pow_succ', ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ hM, Nat.div_eq_of_lt ha,
+        zero_add]
+      simpa using ih (fun x hx => hL x (by simp [hx])) i
+where
+  lteq_of_lt_of_le' {a M : ℕ} (h : a < M) : 0 < M := Nat.lt_of_le_of_lt (Nat.zero_le a) h
+
+theorem unpackZ_packZ {n : ℕ} (v : Fin n → ℤ) : unpackZ (packZ v) = v := by
+  funext i
+  simp only [unpackZ, packZ]
+  set ds := List.ofFn fun i => zigZ (v i)
+  have hlt : ∀ x ∈ ds, x < ds.sum + 1 := fun x hx =>
+    Nat.lt_succ_of_le (List.le_sum_of_mem hx)
+  rw [packZ_ofDigits_digit _ ds hlt]
+  have : ds.getD i 0 = zigZ (v i) := by
+    simp [ds, List.getD_eq_getElem?_getD, List.getElem?_ofFn]
+  rw [this, unzigZ_zigZ]
+
+def qsign (O : SignOracle rel) (x : QV rel) : ℤ := O.sign (unpackZ (packZ (cachedClearDenBox x).down))
 
 theorem qsign_nonneg_iff (O : SignOracle rel) (D : GreedyMethodDomain rel) (hO : O.Correct D)
     (x : QV rel) : 0 ≤ qsign O x ↔ 0 ≤ qeval D.β x := by
   unfold qsign
-  rw [cachedClearDenBox_eq]
+  rw [unpackZ_packZ, cachedClearDenBox_eq]
   rw [hO, greedyRealEval_clearDen]
   have : (0 : ℝ) < denProd x := by exact_mod_cast denProd_pos x
   constructor

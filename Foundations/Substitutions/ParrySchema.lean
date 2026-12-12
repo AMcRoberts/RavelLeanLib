@@ -7,7 +7,7 @@ import Foundations.Substitutions.PerronDataCanonicalRoot
 /-!
 # The constructor over the Parry substitution of the greedy orbit
 
-The source parameter is a relation the irreducible Pisot law admits, so the
+The source parameter is a relation the internal method law admits, so the
 parameter type carries the law's proof content: the relation polynomial is
 irreducible with a root `β > 1`, whence `rel(0) ≠ 0` and the power-basis
 multiplication by `β` is invertible. No positivity or sign hypothesis on the

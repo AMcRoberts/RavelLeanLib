@@ -41,8 +41,9 @@ def nTargets (edges : List (NEdge rel N)) (v : NVert rel N) : List (NVert rel N)
 value, i.e. `±gammaNum d i > 2ρ P`. -/
 def emptyTest (O : SignOracle rel) (ρ : ℚ) (d : QV rel) : Bool :=
   (List.finRange rel.length).any fun i =>
-    posTest O (gammaNum rel d i - (2 * ρ) • derivq rel) ||
-    posTest O (-gammaNum rel d i - (2 * ρ) • derivq rel)
+    -- `γ d` is built once per coordinate and shared by both sign tests
+    let g := (materializeQVBox (gammaNum rel d i)).down
+    posTest O (g - (2 * ρ) • derivq rel) || posTest O (-g - (2 * ρ) • derivq rel)
 
 /-- All integer coordinate lists of length `n` with entries in `[-B, B]`. -/
 def intBox : ℕ → ℕ → List (List ℤ)
@@ -89,17 +90,6 @@ def startVerts (O : SignOracle rel) (ρ : ℚ) (B : ℕ) :
     else (List.finRange N).flatMap fun b => (List.finRange N).filterMap fun b' =>
       if d = 0 ∧ b = b' then none else some (d, b, b')
 
-/-- Breadth-first closure under targets, discarding certified-empty ones. -/
-def nbfsWithExtraEmpty (edges : List (NEdge rel N)) (O : SignOracle rel)
-    (ρ : ℚ) (extraEmpty : QV rel → Bool) :
-    ℕ → List (NVert rel N) → List (NVert rel N) → Option (List (NVert rel N))
-  | 0, _, _ => none
-  | _ + 1, Z, [] => some Z
-  | fuel + 1, Z, v :: rest =>
-    let new := ((nTargets edges v).filter fun t =>
-      !(Z.contains t) && !(emptyTest O ρ t.1 || extraEmpty t.1)).eraseDups
-    nbfsWithExtraEmpty edges O ρ extraEmpty fuel (Z ++ new) (rest ++ new)
-
 /-- Materialize a vertex's coordinates once.  `edgeTarget` returns a lazy function of its parent's
 coordinates, so un-materialized vertices nest closures one level per BFS step and every
 coordinate read re-evaluates the whole chain. -/
@@ -110,6 +100,19 @@ coordinate read re-evaluates the whole chain. -/
 theorem matVert_eq (v : NVert rel N) : matVert v = v := by
   obtain ⟨x, a, b⟩ := v
   simp [matVert, materializeQVBox_eq]
+
+/-- Breadth-first closure under targets, discarding certified-empty ones. -/
+def nbfsWithExtraEmpty (edges : List (NEdge rel N)) (O : SignOracle rel)
+    (ρ : ℚ) (extraEmpty : QV rel → Bool) :
+    ℕ → List (NVert rel N) → List (NVert rel N) → Option (List (NVert rel N))
+  | 0, _, _ => none
+  | _ + 1, Z, [] => some Z
+  | fuel + 1, Z, v :: rest =>
+    -- targets are materialized as soon as they are produced, so a vertex kept in `Z` holds its
+    -- coordinates, not the closure chain back to its start vertex
+    let new := (((nTargets edges v).map matVert).filter fun t =>
+      !(Z.contains t) && !(emptyTest O ρ t.1 || extraEmpty t.1)).eraseDups
+    nbfsWithExtraEmpty edges O ρ extraEmpty fuel (Z ++ new) (rest ++ new)
 
 /-- Hash key of a vertex: coordinates (numerator/denominator) and the two letters. -/
 def vertKey (v : NVert rel N) : List ℤ :=

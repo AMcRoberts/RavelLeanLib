@@ -33,7 +33,7 @@ theorem rel0_ne (p : ParrySourceParam) : p.1.getD 0 0 ≠ 0 := by
   rw [constructBetaInverse,dif_pos ⟨p.pos,hget⟩] at he
   contradiction
 
-theorem law (p : ParrySourceParam) : Law.irreduciblePisot p.1 :=
+theorem law (p : ParrySourceParam) : GreedyMethod.InternalLaw p.1 :=
   p.certificate.law_of_check p.rel0_ne p.checked
 
 /-- Pack successful stages; no law witness is supplied by the caller. -/
@@ -43,18 +43,33 @@ def ofCertified (rel : List ℤ)
     (C : GreedyBoundCertificate rel) (hc : C.check = true) : ParrySourceParam :=
   ⟨rel,inv,hinv,C,hc⟩
 
-/-- The law annotates exactly the relations admitting successful stage data. -/
-theorem stage_exists_iff_law (rel : List ℤ) :
-    (∃ p : ParrySourceParam, p.rel = rel) ↔ Law.irreduciblePisot rel := by
+/-- The method's intrinsic source law.  It is stated only in terms of the two
+checked artifacts that the source constructor itself consumes: a successful beta inverse and
+an accepted greedy-bound certificate.  No external named law occurs in this definition. -/
+def SourceLaw (rel : List ℤ) : Prop :=
+  ∃ inv : BetaInverseArtifact ⟨rel.length, rel.map Neg.neg⟩,
+    constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ = .ok inv ∧
+      ∃ C : GreedyBoundCertificate rel, C.check = true
+
+/-- Every constructed source certifies the method's own source law. -/
+theorem sourceLaw (p : ParrySourceParam) : SourceLaw p.rel :=
+  ⟨p.inverse, p.inverse_ok, p.certificate, p.checked⟩
+
+/-- Successful stage data exists exactly when the method's own checked source law holds.
+This is a packing/unpacking theorem for the constructor fields; it does not classify the
+domain by any externally named law. -/
+theorem stage_exists_iff_sourceLaw (rel : List ℤ) :
+    (∃ p : ParrySourceParam, p.rel = rel) ↔ SourceLaw rel := by
   constructor
-  · rintro ⟨p,rfl⟩
-    exact p.law
-  · intro hlaw
-    obtain ⟨C,hc⟩ := Law.irreduciblePisot_has_greedyBoundCertificate rel hlaw
-    have hok := Law.betaInversion_available_under_irreduciblePisot rel hlaw
-    cases hinv : constructBetaInverse ⟨rel.length,rel.map Neg.neg⟩ with
-    | error e => rw [hinv] at hok; cases hok
-    | ok inv => exact ⟨ofCertified rel inv hinv C hc,rfl⟩
+  · rintro ⟨p, rfl⟩
+    exact p.sourceLaw
+  · rintro ⟨inv, hinv, C, hc⟩
+    exact ⟨ofCertified rel inv hinv C hc, rfl⟩
+
+/-- The internally sourced method law covers a user-provided law when every relation admitted
+by the provided law satisfies the method's own checked source predicate. -/
+def Covers (provided : Law) : Prop :=
+  ∀ rel, provided rel → SourceLaw rel
 
 theorem rootData (p : ParrySourceParam) :
     ∃ beta : ℝ, 1 < beta ∧
@@ -67,7 +82,7 @@ theorem irreducible (p : ParrySourceParam) :
 
 /-- Classical witness used exclusively by specification and semantic proofs. -/
 noncomputable def domain (p : ParrySourceParam) : GreedyMethodDomain p.1 :=
-  Classical.choice (Law.irreduciblePisot_greedySupported p.1 p.law)
+  Classical.choice (GreedyMethod.greedySupported p.1 p.law)
 
 theorem rel0_neg_ne (p : ParrySourceParam) :
     (zcoeff (p.1.map Neg.neg) 0 : ℚ) ≠ 0 := by

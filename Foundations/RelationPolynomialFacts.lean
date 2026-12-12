@@ -4,7 +4,7 @@ import Foundations.RootIsolation
 # Facts about the relation polynomial
 
 `quotientRelationPolynomial rel` is the monic polynomial `X^n - Σ rel(i) X^i`
-(low-to-high integer coefficients). These facts are shared by the Pisot law
+(low-to-high integer coefficients). These facts are shared by the internal law
 and its consumers.
 -/
 

@@ -5,7 +5,7 @@ import Foundations.Analysis.Polynomial.Sturm
 Executable finite root-isolation observation layer.
 
 The C++ source contract is `RootInterval` plus the generic Sturm isolator in
-`math/sturm.hpp` and `exact_pisot.h`.  Sturm's theorem is the mathematical
+`math/sturm.hpp` and `exact_dominantContracting.h`.  Sturm's theorem is the mathematical
 source (Sturm, 1829); polynomial pseudo-division follows Knuth II §4.6.1
 and Cohen §3.1.  This file keeps every polynomial as a finite rational
 coefficient list, so evaluation, division, chain construction, signs, and

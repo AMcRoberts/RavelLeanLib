@@ -18,7 +18,7 @@ open Foundations.RauzyTiling
 open Foundations.RauzyBoundaryGraph
 open scoped Matrix
 
-namespace Foundations.Substitutions.Geometry.UnimodularSpecialization
+namespace Foundations.Substitutions.Geometry.AdelicRepresentation
 
 /-!
 ## Source map
@@ -233,4 +233,4 @@ namespace FlowSpectrum
 
 end FlowSpectrum
 
-end Foundations.Substitutions.Geometry.UnimodularSpecialization
+end Foundations.Substitutions.Geometry.AdelicRepresentation

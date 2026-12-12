@@ -1,4 +1,5 @@
 import Foundations.Substitutions.Geometry.ConstantDegree
+import Foundations.Substitutions.Geometry.StrictMassContraction
 
 /-!
 # The neighbor (contact) graph certificate
@@ -214,10 +215,7 @@ theorem NeighborCertificate.contact_null (C : S.NeighborCertificate) (μ : Measu
     have ht0 : 0 ≤ t := div_nonneg (hm0 _) (hupos v0 hv0).le
     have hs1 : (κ : ℝ) * (C.s : ℝ) < 1 := by
       have hκpos : (0 : ℝ) < κ := by exact_mod_cast pos_iff_ne_zero.2 hκ0
-      by_cases hs : (C.s : ℝ) ≤ 0
-      · nlinarith
-      · push Not at hs
-        nlinarith [C.s_lt]
+      exact scaled_drift_lt_one hκpos C.s_lt hκlam
     have hdr := C.drift v0 hv0
     have hdrR : (S.nbSum C.Z C.u v0 : ℝ) ≤ (C.s : ℝ) * (C.u v0 : ℝ) := by exact_mod_cast hdr
     have hcast : (S.nbSum C.Z C.u v0 : ℝ) =
@@ -245,10 +243,12 @@ theorem NeighborCertificate.contact_null (C : S.NeighborCertificate) (μ : Measu
         _ ≤ (κ : ℝ) * (t * (S.nbSum C.Z C.u v0 : ℝ)) := hbound
         _ ≤ _ := by gcongr
     have htz : t = 0 := by
-      by_contra hne
-      have htp : 0 < t := lt_of_le_of_ne ht0 (Ne.symm hne)
-      have hup := hupos v0 hv0
-      nlinarith [mul_pos htp hup]
+      have mass_bound : t * (C.u v0 : ℝ) ≤
+          ((κ : ℝ) * (C.s : ℝ)) * (t * (C.u v0 : ℝ)) :=
+        hfin2.trans_eq (by ring)
+      have zero := mass_eq_zero_of_strict_contraction
+        (mul_nonneg ht0 (hupos v0 hv0).le) hs1 mass_bound
+      exact (mul_eq_zero.mp zero).resolve_right (hupos v0 hv0).ne'
     intro w hw
     have h1 := hle w hw
     rw [htz, zero_mul] at h1

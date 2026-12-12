@@ -1,7 +1,7 @@
-import Foundations.Substitutions.PisotPolynomialIrreducibility
+import Foundations.Substitutions.MethodPolynomialIrreducibility
 import Foundations.Substitutions.GreedyBoundCertificateCompleteness
 
-/-! Accepted stage certificates derive the irreducible Pisot annotation. -/
+/-! Accepted stage certificates derive the internal method annotation. -/
 namespace Foundations.Substitutions
 
 open Polynomial Foundations.RootIsolation Foundations.Spectral.RationalLyapunov
@@ -20,7 +20,7 @@ theorem integerRelationPolynomial_map (rel : List ℤ) :
 
 theorem GreedyBoundCertificate.law_of_check {rel : List ℤ}
     (C : GreedyBoundCertificate rel) (h0 : rel.getD 0 0 ≠ 0)
-    (hc : C.check = true) : Law.irreduciblePisot rel := by
+    (hc : C.check = true) : GreedyMethod.InternalLaw rel := by
   classical
   obtain ⟨beta,hb1,hlo,hhi,hroot⟩ := C.principal_root_exists hc
   have hb := And.intro hlo.le hhi.le
@@ -65,7 +65,7 @@ theorem GreedyBoundCertificate.law_of_check {rel : List ℤ}
     apply hd
     apply (algebraMap ℝ ℂ).injective
     simpa using hz
-  have hirZ := int_monic_irreducible_of_simple_pisot_root f hm hconstant
+  have hirZ := int_monic_irreducible_of_simple_dominant_root f hm hconstant
     (beta : ℂ) hbetaC hderC (by
       intro z hz hne
       apply hother z
@@ -78,15 +78,15 @@ theorem GreedyBoundCertificate.law_of_check {rel : List ℤ}
     exact (hm.irreducible_iff_irreducible_map_fraction_map (K := ℚ)).mp hirZ
   exact ⟨hirQ,beta,hb1,hr,hother⟩
 
-theorem greedyBoundCertificate_iff_irreduciblePisot (rel : List ℤ)
+theorem greedyBoundCertificate_iff_internalLaw (rel : List ℤ)
     (h0 : rel.getD 0 0 ≠ 0) :
-    (∃ C : GreedyBoundCertificate rel, C.check = true) ↔ Law.irreduciblePisot rel := by
+    (∃ C : GreedyBoundCertificate rel, C.check = true) ↔ GreedyMethod.InternalLaw rel := by
   constructor
   · rintro ⟨C,hc⟩
     exact C.law_of_check h0 hc
-  · exact Law.irreduciblePisot_has_greedyBoundCertificate rel
+  · exact GreedyMethod.has_greedyBoundCertificate rel
 
 end Foundations.Substitutions
 
 #print axioms Foundations.Substitutions.GreedyBoundCertificate.law_of_check
-#print axioms Foundations.Substitutions.greedyBoundCertificate_iff_irreduciblePisot
+#print axioms Foundations.Substitutions.greedyBoundCertificate_iff_internalLaw

@@ -195,8 +195,8 @@ def reciprocalUnitSlab : SlabCoercivityCertificate 2 :=
     factor := !![1,b/a;0,1]
     weights := ![a,c-b^2/a] }
 
-#eval reciprocalUnitSlab.check reciprocalUnitStein.form
-#eval (reciprocalUnitSlab.slabCheck (![1,0] : Fin 2 → ℤ) (2618/1000),
-  reciprocalUnitSlab.slabCheck (![-2,1] : Fin 2 → ℤ) (2618/1000))
-
+-- #eval reciprocalUnitSlab.check reciprocalUnitStein.form
+-- #eval (reciprocalUnitSlab.slabCheck (![1,0] : Fin 2 → ℤ) (2618/1000),
+--   reciprocalUnitSlab.slabCheck (![-2,1] : Fin 2 → ℤ) (2618/1000))
+-- 
 end Foundations.Spectral.RationalLyapunov

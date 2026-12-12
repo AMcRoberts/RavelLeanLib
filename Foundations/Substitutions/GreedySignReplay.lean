@@ -57,9 +57,9 @@ theorem bisectSignFast_eq (p : PolyQ) (v : Fin n → ℤ) (R lo hi : ℚ)
   | some s => exact (bisectSignReplay_eq p v R 64 lo hi h s hs).symm
 
 -- Exact replay samples; the zero vector is handled directly by `certOracle`.
-#eval bisectSignReplay (quotientRelationPolynomial [1,1])
-  (fun i : Fin 2 => if i.val = 0 then -1 else 1) 2 8 (3/2) (7/4)
-#eval bisectSignReplay (quotientRelationPolynomial [-1,3])
-  (fun i : Fin 2 => if i.val = 0 then -3 else 1) 3 8 (5/2) (11/4)
-
+-- #eval bisectSignReplay (quotientRelationPolynomial [1,1])
+--   (fun i : Fin 2 => if i.val = 0 then -1 else 1) 2 8 (3/2) (7/4)
+-- #eval bisectSignReplay (quotientRelationPolynomial [-1,3])
+--   (fun i : Fin 2 => if i.val = 0 then -3 else 1) 3 8 (5/2) (11/4)
+-- 
 end Foundations.Substitutions

@@ -5,7 +5,7 @@ import Foundations.Substitutions.GreedyBoundCertificateCompleteness
 /-!
 # The constructive choice function on `ParrySourceParam`
 
-For a relation the irreducible Pisot law admits and an accepted certificate, the
+For a relation the internal method law admits and an accepted certificate, the
 Parry data is computed by `parryChoice` (exact integer arithmetic) and equals the
 classical data used throughout the constructor. Completeness, that every admitted
 relation has an accepted certificate, is `ParrySourceParam.exists_certificate`.

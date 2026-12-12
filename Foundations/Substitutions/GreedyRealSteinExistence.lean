@@ -48,7 +48,7 @@ theorem realPrincipalGram_energy {n : ℕ} (beta : ℝ) (v : Fin n → ℝ) :
 /-- The Law supplies an actual real symmetric Stein form with uniform
 positive defect and principal-slab margins. The slab coefficient can
 already be chosen rational. No rationalized form is assumed here. -/
-theorem Law.irreduciblePisot_real_stein_form (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) :
+theorem GreedyMethod.real_stein_form (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) :
     ∃ D : GreedyMethodDomain rel, ∃ H : Matrix (Fin rel.length) (Fin rel.length) ℝ,
       ∃ tau : ℚ, 0 < tau ∧ H.transpose = H ∧
       ∃ mu nu : ℝ, 0 < mu ∧ 0 < nu ∧
@@ -57,7 +57,7 @@ theorem Law.irreduciblePisot_real_stein_form (rel : List ℤ) (hlaw : Law.irredu
         (∀ v, nu*realSquareNorm v ≤ realMatrixEnergy
           (H+(tau : ℝ) • realPrincipalGram rel.length D.β) v) := by
   classical
-  obtain ⟨D⟩ := Law.irreduciblePisot_greedySupported rel hlaw
+  obtain ⟨D⟩ := GreedyMethod.greedySupported rel hlaw
   let f := D.embedding
   let L : Fin rel.length → (Fin rel.length → ℝ) → ℂ := fun i => complexPowerEvaluation (f i)
   let A : Matrix (Fin rel.length) (Fin rel.length) ℝ := fun i j => (greedyBoundMatrix rel i j : ℝ)

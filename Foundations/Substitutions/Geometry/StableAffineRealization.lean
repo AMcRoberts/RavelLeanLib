@@ -11,7 +11,7 @@ open scoped BigOperators Topology
 /-! Exact geometric realization from a stable affine action
 
 This file starts the geometric-realization leg independently of Condition F
-and CSY.  A Pisot substitution supplies a finite prefix--suffix edge system,
+and CSY.  A dominant-contracting substitution supplies a finite prefix--suffix edge system,
 an exact representation space (archimedean in the unit case and adelic in the
 non-unit case), and a strictly contractive multiplication action.  The first
 kernel-checked task is to turn every infinite address into the convergent
@@ -22,7 +22,7 @@ namespace Foundations.Substitutions.Geometry
 namespace StableAffineRealization
 
 /-! Mathematically, `StableAction` abstracts multiplication by the contracting
-conjugates of the Pisot number.  `EdgeSystem` supplies the prefix--suffix digits, and the
+conjugates of the dominant-contracting number.  `EdgeSystem` supplies the prefix--suffix digits, and the
 infinite address map is the convergent Rauzy/Arnoux--Ito affine series.  In the non-unit
 case the same series is evaluated in the product of the stable Archimedean and selected
 finite-place factors used by Minervino--Thuswaldner. -/

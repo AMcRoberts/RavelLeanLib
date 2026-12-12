@@ -1,4 +1,5 @@
 import Foundations.Substitutions.ParrySchema
+import Foundations.Substitutions.FinAlphabetTable
 import Foundations.Substitutions.ParryWeightTransport
 import Foundations.Substitutions.Geometry.ExactGamma
 
@@ -93,11 +94,6 @@ theorem qEval_rationalize_ofFn {n : ℕ} (R : ExactPowerBasisRing) (hR : R.rank 
   rw [qcoeff_inRange, rationalizeZVector_apply]
   simp [zcoeff_ofFn]
 
-/-- The alphabet table of a finite alphabet `Fin n`. -/
-def finAlphabetTable (n : ℕ) : AlphabetTable (Fin n) where
-  letters := List.finRange n
-  nodup := List.nodup_finRange n
-  complete := List.mem_finRange
 
 theorem ParrySourceParam.perronData_lam (o : parrySchema.Outer) (l : parrySchema.LawParam o)
     (p : ParrySourceParam) : (p.perronData o l).lam = p.domain.β := rfl

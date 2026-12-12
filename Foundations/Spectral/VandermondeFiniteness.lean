@@ -65,7 +65,7 @@ theorem norm_coeff_le_of_forall_eval_le
 /-- **The finiteness mechanism itself.** Bounded simultaneous evaluation at
 `n` distinct points forces finitely many integer vectors. This is the
 general fact that should replace "Property (F) is only known for unit
-Pisot numbers" -- it needs distinctness of the conjugates (automatic when the
+dominant-contracting numbers" -- it needs distinctness of the conjugates (automatic when the
 companion polynomial is irreducible) and boundedness at every one of them
 (already required data in `Boundary`), nothing else. -/
 theorem finite_of_injective_eval_bounded
@@ -206,7 +206,7 @@ theorem exists_injective_root_enum
 `finite_of_injective_eval_bounded` needs a bound `M j` at *every* root, but
 the constructor's own box condition (`exactGammaStates`) only bounds the
 evaluation at `β` itself. The bound at every *other* root `γ` (with
-`‖γ‖ < 1`, exactly the Pisot admissibility law) does not need the
+`‖γ‖ < 1`, exactly the dominant-contracting admissibility law) does not need the
 Vandermonde machinery at all: it is the plain fact that a bounded-digit
 Horner sum evaluated at a strictly-contracting point stays bounded by a
 geometric series, no matter how long the sum runs. This is the fact that
@@ -217,7 +217,7 @@ actually supplies the "stable coordinate is bounded" side of `Boundary`'s
 If every coefficient `v k` has `‖v k‖ ≤ D` and `‖γ‖ < 1`, then
 `Σ_{k<m} v k * γ^k` is bounded by `D / (1 - ‖γ‖)` for *every* length `m`, not
 merely in the limit. This is the elementary geometric-series estimate behind
-every Pisot "stable coordinate is bounded" argument; it needs nothing about
+every dominant-contracting "stable coordinate is bounded" argument; it needs nothing about
 the vector `v` beyond a uniform bound on its entries. -/
 theorem norm_horner_le_of_forall_le_of_norm_lt_one
     (γ : ℂ) (hγ : ‖γ‖ < 1) (D : ℝ) (hD : 0 ≤ D) (v : ℕ → ℂ)

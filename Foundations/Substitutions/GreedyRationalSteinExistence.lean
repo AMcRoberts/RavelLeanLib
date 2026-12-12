@@ -60,7 +60,7 @@ theorem rational_stein_slab_approximation {n : ℕ}
 /-- The Law now supplies a rational symmetric form retaining two uniform
 real margins. The only remaining certificate assembly is choosing the
 rational margins and a sufficiently narrow principal-root bracket. -/
-theorem Law.irreduciblePisot_rational_stein_form (rel : List ℤ) (hlaw : Law.irreduciblePisot rel) :
+theorem GreedyMethod.rational_stein_form (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) :
     ∃ D : GreedyMethodDomain rel, ∃ K : Matrix (Fin rel.length) (Fin rel.length) ℚ,
       ∃ tau : ℚ, 0 < tau ∧ K.transpose = K ∧
       ∃ mu nu : ℝ, 0 < mu ∧ 0 < nu ∧
@@ -68,7 +68,7 @@ theorem Law.irreduciblePisot_rational_stein_form (rel : List ℤ) (hlaw : Law.ir
           (rationalMatrixReal K-(realGreedyCompanion rel).transpose*rationalMatrixReal K*realGreedyCompanion rel) v) ∧
         (∀ v, nu*realSquareNorm v ≤ realMatrixEnergy
           (rationalMatrixReal K+(tau : ℝ) • realPrincipalGram rel.length D.β) v) := by
-  obtain ⟨D,H,tau,htau,hH,mu,nu,hmu,hnu,hdef,hslab⟩ := Law.irreduciblePisot_real_stein_form rel hlaw
+  obtain ⟨D,H,tau,htau,hH,mu,nu,hmu,hnu,hdef,hslab⟩ := GreedyMethod.real_stein_form rel hlaw
   obtain ⟨K,hK,hKd,hKs⟩ := rational_stein_slab_approximation
     (realGreedyCompanion rel) H D.β (tau : ℝ) mu nu hH hmu hnu hdef hslab
   exact ⟨D,K,tau,htau,hK,mu/2,nu/2,by positivity,by positivity,hKd,hKs⟩

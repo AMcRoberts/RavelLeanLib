@@ -13,7 +13,6 @@ noncomputable section
 open Foundations.Substitutions
 open Implementation.Substitutions
 open Foundations.Spectral
-open Foundations.Substitutions.Dynamics.BargeKwapiszCore
 open Foundations.FiniteAdelicCarrier
 open Foundations.Substitutions.Geometry.ExactGamma
 open Foundations.Substitutions.Geometry
@@ -779,12 +778,12 @@ theorem ConstructorSemanticCertificate.finalConclusions
 its validity certificates belong, because a `family` is one instance's own
 finite-place data.
 
-The Pisot conjecture is a workflow-1 statement: does a *law* -- a predicate
-singling out which `p` are admissible, e.g. "the Parry/Pisot condition on
+The dominant-contracting conjecture is a workflow-1 statement: does a *law* -- a predicate
+singling out which `p` are admissible, e.g. "the Parry/dominant-contracting condition on
 `rel`" -- force pure discrete spectrum for *every* `p` it admits. That
 question has to be settled before any particular `p`, hence any particular
 `family`, is ever chosen: many `p` satisfying only a schema's bare
-constructor domain are not Pisot at all, so a `family` built for one of
+constructor domain are not dominant-contracting at all, so a `family` built for one of
 those proves nothing about the law.
 
 `FinalConclusionImpl` is the law-level bridge. Its conclusion quantifies its
@@ -792,7 +791,7 @@ own internal realization certificate; neither a family nor a `ConstructorSemanti
 premise of the law theorem. -/
 
 /-- A law is a predicate on `S.SourceParam o l` singling out the admissible
-source parameters -- e.g. `Law.irreduciblePisot` on `rel` for `parrySchema`.
+source parameters -- e.g. `GreedyMethod.InternalLaw` on `rel` for `parrySchema`.
 It is deliberately *not* folded into `S.LawParam o` itself: the schema's own
 constructor domain stays maximally general, and the law is layered on top by
 whoever wants to state a law-level conclusion, without touching the

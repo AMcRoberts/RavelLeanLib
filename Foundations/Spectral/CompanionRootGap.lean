@@ -4,7 +4,7 @@ import Mathlib
 # Rational roots of companion polynomials
 
 The positive-coefficient spectral gap that used to live here was superseded: the gap
-now comes from the Pisot law's own separation clause. It is archived in
+now comes from the internal law's own separation clause. It is archived in
 `slop/OldCompanionRootGapPositive.lean`.
 -/
 
@@ -37,7 +37,7 @@ open Polynomial in
 /-- **The companion relation's only rational roots are integers.**
 `X^n - Σ rel(j) X^j` is monic over `ℤ`; by the classical integral root
 theorem (`Polynomial.exists_integer_of_is_root_of_monic`), any rational root
-of a monic integer polynomial is an integer. No Pisot theory, no analytic
+of a monic integer polynomial is an integer. No dominant-contracting theory, no analytic
 argument -- this is pure unique-factorization-domain algebra, and it holds
 for every relation in the family, not a hand-picked subset. -/
 theorem companion_rational_root_is_integer

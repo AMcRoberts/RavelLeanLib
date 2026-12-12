@@ -57,7 +57,7 @@ theorem exists_common_denominator (S : Finset ℕ) (hS : ∀ ℓ ∈ S, ℓ.Prim
       exact_mod_cast Finset.dvd_prod_of_mem (fun ℓ => ℓ ^ e ℓ) hl
     have hn := (padicNorm.dvd_iff_norm_le (p := ℓ)).1 hdvd
     have hn' : padicNorm ℓ ((∏ ℓ ∈ S, ℓ ^ e ℓ : ℕ) : ℚ) ≤ ((ℓ : ℚ) ^ e ℓ)⁻¹ := by
-      simpa [zpow_neg] using hn
+      simpa [_root_.zpow_neg] using hn
     have hpos : (0 : ℚ) < (ℓ : ℚ) ^ e ℓ := pow_pos (by exact_mod_cast hℓ.pos) _
     calc padicNorm ℓ ((∏ ℓ ∈ S, ℓ ^ e ℓ : ℕ) : ℚ) * padicNorm ℓ q
         ≤ ((ℓ : ℚ) ^ e ℓ)⁻¹ * c ℓ :=

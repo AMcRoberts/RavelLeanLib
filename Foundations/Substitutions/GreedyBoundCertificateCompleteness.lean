@@ -1,10 +1,10 @@
 import Foundations.Substitutions.GreedyCertificateCompletenessAux
-import Foundations.Substitutions.PisotPrincipalDerivative
+import Foundations.Substitutions.MethodPrincipalDerivative
 
 /-! # Completeness of the executable greedy bound certificate
 
 All certificate entries are rational. This classical existence theorem
-supplies the rational data from the irreducible Pisot law; no completeness
+supplies the rational data from the internal method law; no completeness
 claim is an assumption of the constructor or its executable checker.
 -/
 
@@ -13,12 +13,12 @@ namespace Foundations.Substitutions
 open Matrix Foundations.Spectral.RationalLyapunov Foundations.RootIsolation
 open scoped BigOperators
 
-theorem Law.irreduciblePisot_has_greedyBoundCertificate (rel : List ℤ)
-    (hlaw : Law.irreduciblePisot rel) :
+theorem GreedyMethod.has_greedyBoundCertificate (rel : List ℤ)
+    (hlaw : GreedyMethod.InternalLaw rel) :
     ∃ C : GreedyBoundCertificate rel, C.check = true := by
   classical
   obtain ⟨D,K,tau,htau,hK,mu,nu,hmu,hnu,hdef,hslab⟩ :=
-    Law.irreduciblePisot_rational_stein_form rel hlaw
+    GreedyMethod.rational_stein_form rel hlaw
   obtain ⟨epsilon,he0,he1⟩ := exists_rat_btwn hmu
   obtain ⟨eta,hn0,hn1⟩ := exists_rat_btwn (show 0 < nu/4 by positivity)
   have he : (0 : ℚ) < epsilon := by exact_mod_cast he0
@@ -55,7 +55,7 @@ theorem Law.irreduciblePisot_has_greedyBoundCertificate (rel : List ℤ)
     exact quotientRelationPolynomial_eval₂_zero_of_root rel D.β D.root
   obtain ⟨lo,hi,hlo,hlb,hbu,hwidth,hneg,hpos⟩ := exists_rational_greedy_root_bracket
     (quotientRelationPolynomial rel) D.β width D.one_lt hw hroot
-    (Law.irreduciblePisot_principal_derivative_pos rel hlaw D)
+    (GreedyMethod.principal_derivative_pos rel hlaw D)
   have horder : lo ≤ hi := by
     have h : (lo : ℝ) < (hi : ℝ) := hlb.trans hbu
     exact_mod_cast h.le
@@ -108,6 +108,6 @@ theorem Law.irreduciblePisot_has_greedyBoundCertificate (rel : List ℤ)
   exact greedyBoundCertificate_of_rational_data rel K epsilon lo hi tau eta
     D.pos hlo horder hK he htau.le heta hdefpsd hcenterpsd hwidthcheck hneg hpos
 
-#print axioms Law.irreduciblePisot_has_greedyBoundCertificate
+#print axioms GreedyMethod.has_greedyBoundCertificate
 
 end Foundations.Substitutions

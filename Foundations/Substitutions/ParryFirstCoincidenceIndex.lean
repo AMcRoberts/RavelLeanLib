@@ -549,9 +549,9 @@ theorem parry_wrap_zero_counterexample :
   · simpa [substituteIterate, substituteWord] using hh a
   · simpa [substituteIterate, substituteWord] using hh b
 
-#eval (parryFirstCoincidenceIndex [2] 1 none,
-  parryFirstCoincidenceIndex [1, 1] 2 none,
-  parryFirstCoincidenceIndex [1, 0, 0, 0, 1] 5 none,
-  parryFirstCoincidenceIndex [7, 6] 2 (some 1))
-
+-- #eval (parryFirstCoincidenceIndex [2] 1 none,
+--   parryFirstCoincidenceIndex [1, 1] 2 none,
+--   parryFirstCoincidenceIndex [1, 0, 0, 0, 1] 5 none,
+--   parryFirstCoincidenceIndex [7, 6] 2 (some 1))
+-- 
 end Foundations.Substitutions.ParryEndpoint

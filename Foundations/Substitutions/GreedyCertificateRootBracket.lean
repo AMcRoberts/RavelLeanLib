@@ -5,7 +5,7 @@ import Mathlib.Analysis.Calculus.DerivativeTest
 
 This classical existence lemma supplies the exact endpoint predicates of
 the bound checker. Positivity of the principal derivative must still be
-derived from the irreducible Pisot law in the final completeness proof.
+derived from the internal method law in the final completeness proof.
 -/
 
 namespace Foundations.Substitutions
