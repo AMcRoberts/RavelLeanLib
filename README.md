@@ -4,9 +4,17 @@
 
 The Lean spectral theorem states the standard tiling-flow formulation of the conjecture. In the irreducible Pisot setting, Clark and Sadun’s suspension theorem gives the equivalence with the symbolic-shift formulation. [Lean spectral theorem](Foundations/Substitutions/Dynamics/PisotResolution.lean#L161) · [*On the Pisot substitution conjecture*, §4](https://www.irif.fr/~berthe/Articles/AkiyamaBargeBertheLeeSiegel.pdf#page=20)
 
-## The proof monolith
+## Common-matrix S-adic systems · v0.3.0
 
-[Download `PisotMonolith.lean`](https://github.com/AMcRoberts/RavelLeanLib/releases/latest/download/PisotMonolith.lean) from GitHub Releases. It contains the project proof as one Lean file and imports only Mathlib. In a Lake workspace with Lean 4.33.0 and the pinned Mathlib, check it with `lake env lean -j 2 /path/to/PisotMonolith.lean`. The [single-file generator](scripts/PisotSingleFile.lean) rebuilds it from the recorded proof import closure.
+[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.3.0/AdelicSadicMonolith.lean) · [Proof note (PDF)](docs/AdelicSadic.pdf) · [Theorem guide](docs/AdelicSadic.md) · [Earlier S-adic release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.2.0)
+
+**Dan Rust** asked whether the common-matrix theorems extend to non-unimodular substitutions. For every directive sequence over a finite nonempty family sharing an irreducible Pisot incidence matrix on at least two letters, the extension proves an almost-everywhere tiling theorem and pure discrete spectrum for the two-sided shift. The internal space records both real positions and the compatible residues modulo every power of the incidence matrix. For unit determinant the residue coordinate disappears.
+
+The [bibliography](BIBLIOGRAPHY.md) credits the original manuscript. Run `bash scripts/adelic_sadic_monolith.sh` to generate and check the single file, or `bash scripts/build_adelic_sadic.sh` to build the modules and audit their theorems.
+
+## The original Pisot proof monolith
+
+[Download `PisotMonolith.lean`](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.1.1/PisotMonolith.lean) from GitHub Releases. It contains the project proof as one Lean file and imports only Mathlib. In a Lake workspace with Lean 4.33.0 and the pinned Mathlib, check it with `lake env lean -j 2 /path/to/PisotMonolith.lean`. The [single-file generator](scripts/PisotSingleFile.lean) rebuilds it from the recorded proof import closure.
 
 You’ll need Git, Bash, and Lean with Lake. With [Elan](https://github.com/leanprover/elan) installed, the `lean-toolchain` file selects Lean 4.33.0. The first build downloads the pinned Mathlib dependencies unless you supply an existing package cache. Run the [proof-only build](scripts/pisot_monolith.sh) from the repository root.
 

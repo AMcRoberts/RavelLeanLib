@@ -55,7 +55,8 @@ def main (args : List String) : IO Unit := do
   for group in chunks do
     for body in group do
       out.putStr body
-  out.putStrLn "\n#print axioms PisotSpec.main_theorem"
-  out.putStrLn "#print axioms PisotSpec.Resolution.irreduciblePisot_tiling_spectrum"
+  unless closurePath.endsWith "adelic_sadic_closure.txt" do
+    out.putStrLn "\n#print axioms PisotSpec.main_theorem"
+    out.putStrLn "#print axioms PisotSpec.Resolution.irreduciblePisot_tiling_spectrum"
   for x in extra do
     out.putStrLn s!"#print axioms {x}"

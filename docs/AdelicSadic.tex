@@ -1,0 +1,315 @@
+% Ravel Project, various models. Compile with plain pdfTeX.
+\pdfoutput=1
+\pdfpagewidth=8.5truein \pdfpageheight=11truein
+\hsize=6.23truein \vsize=8.60truein \hoffset=.14truein \voffset=.14truein
+\font\bbten=msbm10 \font\bbseven=msbm7 \font\bbfive=msbm5
+\newfam\bbfam
+\textfont\bbfam=\bbten \scriptfont\bbfam=\bbseven \scriptscriptfont\bbfam=\bbfive
+\def\bb{\fam\bbfam} \font\tit=cmbx12 scaled \magstep2
+\font\sec=cmbx12 \font\sml=cmr9 \font\sc=cmcsc10
+\font\code=cmtt9
+\parindent=0pt \parskip=5pt plus1pt \baselineskip=14pt
+\abovedisplayskip=6pt \belowdisplayskip=6pt
+\headline={\sml RAVEL PROJECT\hfil COMMON-MATRIX $S$-ADIC SYSTEMS}
+\footline={\sml Adelic extension of the common-matrix theorems\hfil\folio}
+\def\R{{\bb R}}\def\Z{{\bb Z}}\def\Q{{\bb Q}}\def\N{{\bb N}}
+\def\A{{\cal A}}\def\D{{\cal D}}\def\K{K_M}\def\G{G_M}
+\def\bs{{\bf s}}\def\bt{{\bf t}}\def\vol{\mathop{\rm vol}}
+\def\pr{\mathop{\rm pr}}\def\ab{\mathop{\rm ab}}
+\def\la{\langle}\def\ra{\rangle}\def\m{\lambda}
+\def\sect#1{\bigskip\noindent{\sec #1}\par\nobreak}
+\def\src#1{\par\medskip{\sml Lean modules}\quad{\code #1}\par}
+\def\pg{\vfill\eject}
+\emergencystretch=2em
+\pdfinfo{/Title (Common-matrix S-adic tilings beyond the unit case) /Author (Ravel Project, various models)}
+{\tit Common-matrix S-adic tilings}\par
+{\tit beyond the unit case}\par
+\medskip
+{\sc Ravel Project, various models}\par
+\medskip
+{\bf Abstract.} We answer the non-unimodular extension question in the
+common-matrix manuscript of Dan Rust and Claude [1]. The finite coordinate
+is the completion of the original letter lattice along powers of the incidence
+matrix. Its normalized Haar measure exactly compensates for the real
+determinant. The proof uses uniform overlap coincidence on finite products,
+a contraction of the total weighted measure of double covers, and a word
+complexity argument for the reverse direction of the coding map.
+
+\sect{1. Statement}
+Let $S$ be a finite nonempty family of substitutions on $d\ge2$ letters
+with common incidence matrix $M$. Assume its characteristic polynomial
+is irreducible over $\Q$ with a Pisot root $\beta>1$. Fix positive right
+and left Perron vectors $u,v$. Write $\psi(x)=\la v,x\ra$,
+$H=\ker\psi$, and $\pi x=x-\psi(x)u/\psi(u)$. Define
+$$
+ \K=\mathop{\rm lim}\limits_{\leftarrow n}\Z^d/M^n\Z^d,\quad
+ E=H\times\K,\quad [z]=(\pi z,(z\bmod M^n\Z^d)_n).
+$$
+For a directive $\bs=(s_0,s_1,\ldots)$ put $U_n(j)=s_0\cdots s_{n-1}(j)$,
+with the leftmost morphism acting last. The compact tile $R_\bs(i)$ is
+the limit of the sets of $[\ab p]$ for which $pi$ is a prefix of some
+$U_n(j)$. Here $pi$ denotes concatenating the word $p$ and letter $i$.
+Let $\m$ be Haar measure on $E$ in the prism normalization of Section 2.
+
+{\bf Theorem A.} For every directive and real $h$ the collection
+$$
+ \{[z]+R_\bs(i): z\in\Z^d,\quad h\le\psi(z)<h+v_i\}
+$$
+covers $E$, is locally finite and has multiplicity one almost everywhere.
+Every occurrence-indexed set equation is measure-disjoint.
+Each tile has null relative boundary and measure $u_i/\la v,u\ra>0$.
+Their union is a measurable fundamental domain for
+$\Lambda=\{[z]:\sum_i z_i=0\}$.
+
+{\bf Theorem B.} The two-sided shift is minimal, uniquely ergodic and
+measurably conjugate to translation by $[e_j]$ on $\G=E/\Lambda$ for
+any letter $j$. It has pure discrete spectrum. Every sequence is a natural
+coding and the projected subtiles are bounded remainder sets.
+
+No recurrence or frequency condition on the directive is used.
+For $|\det M|=1$ the finite coordinate is trivial. The general conclusion
+uses the compact group $\G$ in place of the real torus.
+\src{TheoremA, HorizontalTiling, TheoremB}
+\pg
+\sect{2. Residues, Haar measure and the prefix limit}
+Irreducibility and $d\ge2$ imply $\det M\ne0$. Put $D=|\det M|$.
+The image lattice $M^n\Z^d$ has index $D^n$. Compatible residues form a
+closed subgroup of a product of finite discrete groups, hence a compact
+group. The diagonal image of $\Z^d$ is dense by choosing representatives
+at successively greater depth. Multiplication by $M^n$ is injective on
+$\K$ and its image consists exactly of points with zero level-$n$ residue.
+Indeed, integer cancellation of $M^n$ identifies agreement at level $r$
+with agreement at $r+n$ after multiplication. For surjectivity onto this
+cylinder, take representatives at levels $r+n$ and divide by $M^n$.
+Compactness closes the image.
+
+The finite coordinate can be read prime by prime. For $A=M^n$, integer
+vectors $x,y$ have the same level-$n$ residue precisely when every
+coordinate of $\mathop{\rm adj}(A)(x-y)$ vanishes modulo
+$p^{\mathop{\rm ord}_p(D^n)}$ for every $p\mid D^n$. The adjugate identities
+prove both directions on the original lattice. This is the interface to
+the project's finite adelic snapshots. It avoids choosing a power basis
+of a maximal order.
+
+Let $m$ be Haar probability on $\K$. All $D^n$ cylinders have equal
+mass. Pulling $m$ back by $M^n$ on its image and using uniqueness of
+Haar measure gives $m(M^n B)=D^{-n}m(B)$. On $\R^d$ the factor is
+$D^n$. Thus $M^n$ preserves the product measure on images of sets in
+$\R^d\times\K$. Define $\m(B)$ by the volume of
+$$
+ \{(y,t):0\le\psi(y)<1,\quad (\pi y,t)\in B\}.
+$$
+This is Haar measure on $E$. Changing the prism height from $1$ to $b>0$
+multiplies the volume by $b$, by a linear shear along $u$. Hence
+$\m(M^nB)=\beta^{-n}\m(B)$. With conventional Euclidean area on $H$
+and probability $m$, the measure is $\|v\|_2\m$, which restores the
+factor $\|v\|_2$ in [1].
+
+The set equation is obtained by splitting a prefix of $U_{n+N}(j)$
+at its level-$n$ occurrence. With $T$ the directive shift, it reads
+$$
+ R_\bs(i)=\bigcup_{j,p:\ pi\ {\rm prefix\ of}\ U_n(j)}
+             \big([\ab p]+M^n R_{T^n\bs}(j)\big).
+$$
+First form the intersection of closed tails of the approximants. Uniform
+prefix bounds and compactness give nonempty compact sets. Finite branching
+and injectivity give the set equation. The common primitive matrix
+guarantees all letters occur in every sufficiently deep tail. Matching
+the same prefix branch in the limit and at depth $n+N$ gives agreement
+modulo $M^n$ and a real error at most $2B\nu^n$ in the adapted norm,
+where $0\le\nu<1$ and $B$ bounds the subtiles. This works both ways,
+uniformly in the directive.
+\src{MatrixCompletion, InternalAction, InternalHaar, PrimeReadback, Approximation}
+\pg
+\sect{3. Covering and the overlap loss}
+For a target $(z,t)\in E$, choose $r\in\Z^d$ representing $t$ at level $n$.
+Pull back $z-\pi r$ by the real inverse of $M^n$ on $H$. The uniform
+covering-radius estimate for the stepped surface supplies an integer
+face $(y,j)$ near this preimage at height $(h-\psi(r))/\beta^n$.
+The word $U_n(j)$ has length $\beta^n v_j$ in Perron units. A prefix $p$
+locates the face $x=r+M^ny-\ab p$ at height $h$. The approximating point
+$[x]+[\ab p]$ matches the required residue and its real error tends to
+zero. The bounded prefix and height conditions leave only finitely many
+possible faces, so one of them covers the limit. The same bounds give
+local finiteness.
+
+Consider contacts $o=(i,j,z)$ with $z\in\Z^d$. Define
+$$
+ J_\bs(o)=\{x\in R_\bs(i): x+[z]\in R_\bs(j)\},\qquad
+ w(o)=\big|[0,v_i)\cap[\psi(z),\psi(z)+v_j)\big|.
+$$
+Keep only $w(o)>0$, excluding $i=j,z=0$. Across all directives only
+finitely many such contacts can be nonempty. Indeed, both $\psi(z)$
+and $\pi z$ are bounded. The length functional is injective on integer
+vectors by the irreducible matrix argument.
+
+The no-trap proof uses the lattice form of the project's Pisot theorem
+[2]. Each nonempty word of substitutions has incidence $M^n$ with
+irreducible Pisot characteristic polynomial. The lattice placement
+argument excludes a closed noncoincident family even without a separate
+return witness. A finite pool is obtained by bounding the physical
+offset and the contracted coordinates of every child. Rust's subset
+automaton now supplies one block length $N$ for all possible contacts
+and every directive. Every row has at least one coincident descendant.
+
+Define the nonnegative quantity
+$$ D(\bs)=\sum_o w(o)\m(J_\bs(o)). $$
+A pair of child occurrences with prefixes $p,q$ in a common covering
+gives $z+\ab p-\ab q=M^N z'$ with $z'$ integral. Integrality follows
+from the common level-$N$ residue. The two lifted tiles form a parent
+contact. Coincident parents cannot yield a noncoincident overlapping
+child. Summing the set inclusions costs $\beta^{-N}$ per occurrence
+pair by Section 2. For each parent, the sum of all child overlap lengths
+is $\beta^N w(o)$, by interval subdivision. At least $\min_i v_i$ is
+lost to coincidence. Therefore $D(\bs)\le qD(T^N\bs)$ for a common
+$q<1$. All $D$ are uniformly bounded, so iteration gives $D=0$.
+
+Every relevant contact is null. Countably many lattice pairs suffice
+simultaneously for all heights. A uniquely covered point is interior
+to its tile in the relative topology by local finiteness. This proves
+the null-boundary statement as well.
+\src{Covering, Uniform, ContactLift, ContactLoss, ContactDecay, Tiling, Boundary}
+\pg
+\sect{4. Volumes and the fundamental domain}
+The translates of the prisms
+$$
+ \{(y,t):-v_i<\psi(y)\le0,\quad (\pi y,t)\in R_\bs(i)\}
+$$
+by diagonal integer vectors partition $\R^d\times\K$ almost everywhere,
+by applying the height tiling at $\psi(y)$. Cutting them against a
+unit cube times $\K$ and translating the pieces back gives
+$\sum_i v_i a_i(\bs)=1$, where $a_i(\bs)=\m(R_\bs(i))$.
+The set equation gives $a(\bs)\le\beta^{-n} M^n a(T^n\bs)$.
+Both sides have the same positive weighted sum, so equality holds in
+every coordinate. Equality of the union measure and the sum over
+occurrences gives pairwise null intersections at every depth.
+
+Put $\bar u=u/\psi(u)$. The vector $a(\bs)-\bar u$ lies in $H$ and is
+uniformly bounded. The recurrence gives
+$$
+ a(\bs)-\bar u=\beta^{-n}M^n\big(a(T^n\bs)-\bar u\big).
+$$
+The right-hand side converges to zero by the contracting norm.
+This proves the individual volumes and their positivity.
+
+Moving past a letter translates its subtile by $[e_i]$.
+At finite depth the only discrepancy between starting and ending
+positions is the pair of endpoints of the entire word. The first is
+zero and the second tends to zero in both coordinates. The translated
+pieces therefore have the same union as the original subtiles.
+
+For a fixed point of $E$, a representing pair $(z,i)$ means that the
+point belongs to $[z]+R_\bs(i)$. Put $r(z)=\sum z_i$. The exchange
+gives a walk in either direction among representing pairs. In one
+direction $z$ changes to $z-e_i$, decreasing rank by one and height
+by $v_i$. In the other direction it increases by a basis vector.
+This supplies representatives of every rank.
+
+At a regular point the intervals $(\psi(z)-v_i,\psi(z)]$ of all
+representing pairs partition the height line. Two given pairs can be
+compared by walking from the higher one until the lower height is
+reached. The positive lower bound on each step ensures termination.
+The rank is strictly decreasing at every step, so equal ranks force
+equal pairs. Rank zero gives a fundamental domain for $\Lambda$.
+Rank one gives disjointness almost everywhere of the translated pieces.
+The rank-zero lattice is discrete since a real linear change of
+coordinates recovers the integer vector from its projection on that
+subspace. Compactness of the fundamental domain gives compactness of
+the quotient.
+
+\src{Street, Mean, Sizes, Volumes, Exchange, Fundamental, Translation}
+\pg
+\sect{5. Why the symbolic coding has a continuous phase}
+Take the two-sided subshift whose language consists of factors of the
+$U_n(j)$. Common primitivity makes every allowed word occur in every
+sufficiently long block. The bounded real projection of letter counts
+gives uniform discrepancy from the frequencies $u_i/\sum_j u_j$.
+Periodicity would make all these frequencies rational, giving a rational
+Perron eigenvalue in contradiction to irreducibility for $d\ge2$.
+
+To construct the phase map, mark an occurrence by its position in $E$.
+For a word $\omega$, a path of points $x_t$ has
+$$ x_t\in R_\bs(\omega_t),\qquad x_{t+1}=x_t+[e_{\omega_t}]. $$
+Take limits of longer and longer centered words, retaining both the
+positions and the residue data. In particular suppose $L$ is at most
+the length in letters of every level-$n$ superword. The pair consisting
+of the next $L$ letters and the level-$n$ residue of the starting point
+is specified by a superword type, a starting index in it, and the next
+superword type. Whole preceding superwords contribute zero to the
+residue. This finite constraint is closed under limits.
+
+Choose a minimal nonempty closed shift-invariant subsystem of these
+marked paths. Its projection onto the words is onto by minimality of
+the word shift. Suppose two paths over one word have difference $b$.
+The difference is constant in time. Intersect the subsystem with its
+translate back by $b$. The intersection is nonempty, closed and
+invariant. Minimality therefore allows adding every nonnegative multiple
+of $b$ to every path. Boundedness forces the real component to vanish.
+
+The matrix completion is torsion-free. For any positive integer $l$ the
+kernels of powers of $M$ on $(\Z/l\Z)^d$ stabilize, say at $s$. If
+$lx=0$ in the completion, lift $x$ at depth $n+s$ to $z$. Write
+$lz=M^{n+s}y$. Stabilization gives $M^s y=lw$, hence $z=M^nw$.
+All depth-$n$ readings of $x$ vanish.
+
+If $b\ne0$, arbitrarily many multiples of $b$ can consequently be
+separated at some common residue depth $n$. Choose $L$ as the shortest
+level-$n$ superword length. The Perron length identity bounds the
+longest by a constant times $L$. There are at most $CL$ records of
+the kind above, for a fixed integer $C$. Aperiodicity gives at least
+$L+1$ distinct words of length $L$ by the two-sided complexity argument.
+Shifting the marked path and adding $C+1$ distinct residues gives
+at least $(L+1)(C+1)$ records, a contradiction. This proves injectivity
+of projection on the chosen subsystem and gives a continuous inverse
+by compactness.
+\src{Complexity, Records, Marked, Minimal, Separation, Factor, Torsion}
+\pg
+\sect{6. Conjugacy, spectrum and bounded remainders}
+Project the marked point at time zero to $\G$. All $[e_i]$ give the same
+element $\alpha$ modulo $\Lambda$. The resulting map $f$ from the
+subshift satisfies $f(\Sigma\omega)=f(\omega)+\alpha$. The covering
+approximation of Section 3 also gives density of $[\Z^d]$ in $E$, since
+each approximating point is a projected integer vector with its own
+finite coordinate. Its projection to $\G$ consists exactly of the
+integer multiples of $\alpha$. Every translation orbit is dense and
+$f$ is onto.
+
+A Haar-typical point of $\G$ has a unique subtile label at every integer
+time. To see the passage from the ambient measure, average the pullback
+of a null exceptional set over all translates in $\G$. Every translation
+has an ambient lift. Translation invariance and Fubini imply Haar
+nullity in the quotient. Countably many time shifts preserve this
+conclusion. Consequently a typical group point has exactly one
+two-sided itinerary. The inverse on that full-measure set is Borel by
+compactness, and it may be defined arbitrarily at the other points.
+
+Any probability invariant under translation by $\alpha$ is invariant
+under all translations. This follows by continuity of the translated
+integrals of continuous functions and density of the cyclic orbit.
+Haar uniqueness now gives the unique invariant probability on $\G$.
+Pullback through the almost-everywhere inverse gives the unique shift
+probability and the measurable conjugacy.
+
+In the formal proof the operator on the actual complex $L^2$ space
+acts by composition with the integer shifts. Continuous functions on
+the compact group have compact translation orbits in the uniform norm.
+The measure-preserving pullback is unitary, so vectors with totally
+bounded orbits span a dense subspace. The project's compact-orbit
+theorem gives a dense span of joint eigenfunctions. Finally, the
+uniform discrepancy of letter counts becomes a uniform discrepancy
+for visits to the projected subtiles along almost every orbit.
+Integrating identifies each Haar mass as $u_i/\sum_j u_j$.
+
+\src{PhaseLaw, Conjugacy, UniqueMeasure, Spectrum, Remainder, TheoremB}
+\sect{Sources and formal statements}
+[1] Claude Opus 5.5 directed by Dan Rust, {\it Pure discrete spectrum
+for every directive sequence of substitutions with a common Pisot
+matrix}, supplied manuscript. The question follows the common-matrix
+theorems in the final discussion.
+
+[2] Ravel Project, various models, {\it RavelLeanLib}, accompanying Lean
+sources. See {\code LatticeNoTrap.no\_pair\_family} and
+{\code SAdicCommonMatrix.uniform\_geometric\_coincidence}.
+The extension is in {\code PisotSpec.AdelicSadic}. Its entry points are
+{\code theorem\_A}, {\code theorem\_A\_haar} and {\code theorem\_B}.
+\bye
