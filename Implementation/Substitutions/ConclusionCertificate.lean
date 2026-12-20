@@ -8,7 +8,6 @@ namespace Substitutions
 open Foundations.WordSubstitution
 open Foundations.Spectral
 open Foundations.Substitutions.Dynamics
-open Foundations.Substitutions.Dynamics.BargeKwapiszCore
 open Foundations.FiniteAdelicCarrier.Executable
 open Foundations.Substitutions.Geometry
 open Foundations.Substitutions.Geometry.ExactGamma

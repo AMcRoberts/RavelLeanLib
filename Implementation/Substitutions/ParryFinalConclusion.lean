@@ -8,7 +8,7 @@ import Foundations.Substitutions.Semantics
 stated on.  For the Parry constructor the producer is the universal constructor itself and
 the consumer is the closed Boundary certificate `parryBoundaryClosed`, which depends on
 nothing but the relation (a `ParrySourceParam` is exactly a relation the irreducible
-Pisot law admits) and the selected prime place.
+internal law admits) and the selected prime place.
 -/
 
 namespace Implementation.Substitutions
@@ -36,9 +36,9 @@ noncomputable def parryConclusionWitness (p : ParrySourceParam) :
 
 /-- **The Parry producer surface.**  The producer is the universal constructor; the
 consumer succeeds with the closed Boundary conclusion.  The law annotates the execution
-and is the irreducible Pisot law, which every `ParrySourceParam` already satisfies. -/
+and is the internal method law, which every `ParrySourceParam` already satisfies. -/
 noncomputable def parryFinalConclusionImpl :
-    FinalConclusionImpl parrySchema () () (fun p => Law.irreduciblePisot p.1) parryCarrier :=
+    FinalConclusionImpl parrySchema () () (fun p => GreedyMethod.InternalLaw p.1) parryCarrier :=
   { producer := fun p => universalSourceConstructor parrySchema () () p
     consumer := fun p _ _ _ => .success (parryConclusionWitness p) }
 
@@ -55,6 +55,7 @@ theorem parry_finalConclusions (p : ParrySourceParam) :
         (parryConclusionWitness p).certificate.substitution ∧
       (∀ b, IsCompact ((parryConclusionWitness p).certificate.mtSubtile b)) :=
   ⟨(parryConclusionWitness p).final.1, (parryConclusionWitness p).final.2.2.1⟩
+
 
 #print axioms parry_lawConclusion
 

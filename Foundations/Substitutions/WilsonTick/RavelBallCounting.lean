@@ -20,6 +20,8 @@ open MeasureTheory Metric Module
 
 noncomputable section
 
+section Measured
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
@@ -134,6 +136,20 @@ theorem exists_counted_net {ρ ε : ℝ} (hε : 0 < ε) (hρ : 0 ≤ ρ) :
   exact card_ge_of_net μ hε hρ S fun x hx => by
     obtain ⟨s, hs, h⟩ := hnet x hx
     exact ⟨s, hs, h.le⟩
+
+end Measured
+
+/-- Choose the Borel Haar measure internally. The net and its two counts only
+depend on the norm and real vector-space dimension. -/
+theorem exists_finiteDimensional_counted_net
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {ρ ε : ℝ} (hε : 0 < ε) (hρ : 0 ≤ ρ) :
+    ∃ S : Finset E, (∀ s ∈ S, ‖s‖ ≤ ρ) ∧ Separated ε S ∧
+      (∀ x : E, ‖x‖ ≤ ρ → ∃ s ∈ S, ‖x - s‖ < ε) ∧
+      (ρ / ε) ^ finrank ℝ E ≤ S.card ∧ (S.card : ℝ) ≤ ((2 * ρ + ε) / ε) ^ finrank ℝ E := by
+  let : MeasurableSpace E := borel E
+  let : BorelSpace E := ⟨rfl⟩
+  exact exists_counted_net (E := E) Measure.addHaar hε hρ
 
 end
 

@@ -49,8 +49,7 @@ theorem integral_split (φ : (Cr → G) → ℂ) (hφ : Measurable φ) (C : ℝ)
 local notation "νPP" => Measure.prod (Measure.pi fun _ : Pl => μG) (Measure.pi fun _ : Pl => μG)
 local notation "νCC" => Measure.prod (Measure.pi fun _ : Cr => μG) (Measure.pi fun _ : Cr => μG)
 
-/-- **Reflection positivity (abstract Osterwalder–Seiler).** -/
-theorem reflection_positive_abstract
+theorem reflection_floor_abstract
     (γ : (Cr → G) → (Pl → G) → (Pl → G))
     (hγm : Measurable fun p : (Pl → G) × (Cr → G) => γ p.2 p.1)
     (hγp : ∀ W, MeasurePreserving (γ W) νP νP)
@@ -62,8 +61,9 @@ theorem reflection_positive_abstract
     (a : (Pl → G) → ι → ℝ) (ham : ∀ i, Measurable fun X => a X i) {Ba : ℝ}
     (hab : ∀ X i, |a X i| ≤ Ba) {c : ℝ} (hc : 0 ≤ c)
     (hcross : ∀ W W' X Y, Sc (γ W X) (γ W' Y) (W * W'⁻¹) = -(c * ∑ i, a X i * a Y i))
-    (F : (Pl → G) → ℂ) (hFm : Measurable F) {BF : ℝ} (hBF : 0 ≤ BF) (hFb : ∀ X, ‖F X‖ ≤ BF) :
-    0 ≤ (∫ X, ∫ Y, ∫ V, F X * starRingEnd ℂ (F Y) *
+    (F : (Pl → G) → ℂ) (hFm : Measurable F) {BF : ℝ} (hBF : 0 ≤ BF) (hFb : ∀ X, ‖F X‖ ≤ BF) (m : ℕ) :
+    c^m / m.factorial * featurePower νP a
+      (fun X => (∫ W, F (γ W X) ∂νC) * ((Real.exp (-Sp X) : ℝ) : ℂ)) m ≤ (∫ X, ∫ Y, ∫ V, F X * starRingEnd ℂ (F Y) *
       ((Real.exp (-(Sp X + Sp Y + Sc X Y V)) : ℝ) : ℂ) ∂νC ∂νP ∂νP).re := by
   set Φ : (Pl → G) → (Pl → G) → (Cr → G) → ℂ := fun X Y V =>
     F X * starRingEnd ℂ (F Y) * ((Real.exp (-(Sp X + Sp Y + Sc X Y V)) : ℝ) : ℂ)
@@ -218,16 +218,36 @@ theorem reflection_positive_abstract
                 _ ≤ Ba * Ba := mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)
                 _ = Ba ^ 2 := by ring
           _ = Fintype.card ι * Ba ^ 2 := by simp
-  change 0 ≤ (∫ X, ∫ Y, ∫ V, Φ X Y V ∂νC ∂νP ∂νP).re
+  change c^m / m.factorial * featurePower νP a ψ m ≤ (∫ X, ∫ Y, ∫ V, Φ X Y V ∂νC ∂νP ∂νP).re
   rw [hfinal]
-  exact kernel_exp_nonneg (μ := νP)
+  exact kernel_exp_floor (μ := νP)
     { v := a, f := ψ, v_meas := ham,
       f_meas := hAm.mul (Complex.measurable_ofReal.comp (Real.continuous_exp.measurable.comp hSpm.neg)),
       B := Ba, v_bound := hab, F := BF * Real.exp Bp, F_nonneg := by positivity,
       f_bound := fun X => by
         simp only [ψ, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
         exact mul_le_mul (hAb X) (Real.exp_le_exp.mpr (by linarith [neg_abs_le (Sp X), hSpb X]))
-          (Real.exp_pos _).le hBF } hc
+          (Real.exp_pos _).le hBF } hc m
+
+/-- **Reflection positivity (abstract Osterwalder–Seiler).** -/
+theorem reflection_positive_abstract
+    (γ : (Cr → G) → (Pl → G) → (Pl → G))
+    (hγm : Measurable fun p : (Pl → G) × (Cr → G) => γ p.2 p.1)
+    (hγp : ∀ W, MeasurePreserving (γ W) νP νP)
+    (Sp : (Pl → G) → ℝ) (hSpm : Measurable Sp) {Bp : ℝ} (hSpb : ∀ X, |Sp X| ≤ Bp)
+    (hSpγ : ∀ W X, Sp (γ W X) = Sp X)
+    (Sc : (Pl → G) → (Pl → G) → (Cr → G) → ℝ)
+    (hScm : Measurable fun p : ((Pl → G) × (Pl → G)) × (Cr → G) => Sc p.1.1 p.1.2 p.2)
+    {Bc : ℝ} (hScb : ∀ X Y V, |Sc X Y V| ≤ Bc)
+    (a : (Pl → G) → ι → ℝ) (ham : ∀ i, Measurable fun X => a X i) {Ba : ℝ}
+    (hab : ∀ X i, |a X i| ≤ Ba) {c : ℝ} (hc : 0 ≤ c)
+    (hcross : ∀ W W' X Y, Sc (γ W X) (γ W' Y) (W * W'⁻¹) = -(c * ∑ i, a X i * a Y i))
+    (F : (Pl → G) → ℂ) (hFm : Measurable F) {BF : ℝ} (hBF : 0 ≤ BF) (hFb : ∀ X, ‖F X‖ ≤ BF) :
+    0 ≤ (∫ X, ∫ Y, ∫ V, F X * starRingEnd ℂ (F Y) *
+      ((Real.exp (-(Sp X + Sp Y + Sc X Y V)) : ℝ) : ℂ) ∂νC ∂νP ∂νP).re := by
+  exact (mul_nonneg (by positivity) (featurePower_nonneg _ _ _ _)).trans
+    (reflection_floor_abstract (μG := μG) γ hγm hγp Sp hSpm hSpb hSpγ Sc hScm hScb
+      a ham hab hc hcross F hFm hBF hFb 0)
 
 end
 

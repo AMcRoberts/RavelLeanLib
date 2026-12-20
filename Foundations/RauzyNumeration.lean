@@ -14,7 +14,9 @@ import Foundations.RauzySubstitutionCombinatorics
 
 /-! # β-numeration and the Dumont–Thomas correspondence
 
-Following Siegel and Thuswaldner, *Topological properties of Rauzy fractals*.
+Parted out of `Sources/SiegelRauzyFractals.lean` (Siegel–Thuswaldner, Mém.
+SMF 118).  Faithful transcription of Siegel's own presentation — not routed
+through Queffélec, *Substitution Dynamical Systems – Spectral Analysis*
 -/
 
 namespace Foundations
@@ -158,6 +160,7 @@ def substitutionNumerationDigits {A : Type*} [DecidableEq A]
   fun n => decide (u n = letter)
 
 
+-- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 def proposition212Statement {B E : Type*} [LT B] [TopologicalSpace E]
     (integers : Set B) (embedding : B → E) (successor : B → B)

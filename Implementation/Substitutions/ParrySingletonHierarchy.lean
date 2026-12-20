@@ -1,11 +1,11 @@
-import Implementation.Substitutions.ParryTilingConfigurations
+import Implementation.Substitutions.SourceTilingConfigurations
 import Foundations.Spectral.CompanionSolenoidFourier
 import Foundations.Substitutions.Geometry.SpectralUnitaryTransfer
 
 /-! The physical configuration correspondence for a singleton Parry row.
 The inflation hierarchy is retained: the ordinary periodic configuration
 is only its level-zero projection, not the full solenoidal universe seed. -/
-namespace Implementation.Substitutions.ParryCoordinates
+namespace Implementation.Substitutions.SourceCoordinates
 set_option backward.isDefEq.respectTransparency false
 set_option backward.isDefEq.respectTransparency.types false
 open Foundations Foundations.Substitutions Foundations.WordSubstitution
@@ -266,4 +266,4 @@ theorem singleton_refinement_tiles (p : ParrySourceParam) (hN : p.scan.N = 1) (a
       nlinarith
     · rfl
 
-end Implementation.Substitutions.ParryCoordinates
+end Implementation.Substitutions.SourceCoordinates

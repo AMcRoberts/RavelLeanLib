@@ -19,39 +19,46 @@ namespace Foundations.CompanionCharpoly
 
 open Polynomial Matrix BigOperators
 
+/- Ravel Project, various models
+The determinant proof also applies to the local spin polynomial over
+an arbitrary coefficient ring. The integral ladder results below retain
+their original integer specialization. -/
+namespace RingModel
+variable {R : Type} [CommRing R]
+
 /-- Companion matrix of `X^n - Σ rel(j) X^j`: row 0 holds the coefficients
 (`M 0 j = rel(n-1-j)`), and the subdiagonal is all 1's (`M (j+1) j = 1`). -/
-def companion {n : ℕ} (rel : Fin n → ℤ) : Matrix (Fin n) (Fin n) ℤ :=
+def companion {n : ℕ} (rel : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j =>
     if i.val = 0 then rel ⟨n - 1 - j.1, by omega⟩
     else if i.val = j.val + 1 then 1 else 0
 
-/-- `xI - companion rel`, as an integer-coefficient polynomial matrix. Equal
+/-- `xI - companion rel`, as a polynomial matrix over the coefficient ring. Equal
 to `Matrix.charmatrix (companion rel)` by `rfl`; kept as its own definition so
 the induction below stays independent of the exact unfolding Mathlib chooses
 for `charmatrix`. -/
-noncomputable def companionCharMatrix {n : ℕ} (rel : Fin n → ℤ) :
-    Matrix (Fin n) (Fin n) (Polynomial ℤ) :=
+noncomputable def companionCharMatrix {n : ℕ} (rel : Fin n → R) :
+    Matrix (Fin n) (Fin n) (Polynomial R) :=
   Matrix.of fun i j => (if i = j then X else 0) - C (companion rel i j)
 
-theorem companionCharMatrix_eq_charmatrix {n : ℕ} (rel : Fin n → ℤ) :
+theorem companionCharMatrix_eq_charmatrix {n : ℕ} (rel : Fin n → R) :
     companionCharMatrix rel = Matrix.charmatrix (companion rel) := by
   funext i j
   simp [companionCharMatrix, Matrix.charmatrix_apply, Matrix.diagonal_apply]
 
-theorem companion_last_col {n : ℕ} (rel : Fin (n + 1) → ℤ) (i : Fin (n + 1)) :
+theorem companion_last_col {n : ℕ} (rel : Fin (n + 1) → R) (i : Fin (n + 1)) :
     companion rel i (Fin.last n) = if i.val = 0 then rel 0 else 0 := by
   unfold companion
   simp only [Matrix.of_apply, Fin.val_last]
   by_cases h : i.val = 0
   · simp only [h, if_true]
     have hz : n + 1 - 1 - n = 0 := by omega
-    simp [hz]
+    simp
   · simp only [h, if_false]
     have hne : i.val ≠ n + 1 := by omega
     simp [hne]
 
-theorem companionCharMatrix_last_col {n : ℕ} (rel : Fin (n + 1) → ℤ) (i : Fin (n + 1))
+theorem companionCharMatrix_last_col {n : ℕ} (rel : Fin (n + 1) → R) (i : Fin (n + 1))
     (hn : 0 < n) :
     companionCharMatrix rel i (Fin.last n) =
       if i.val = 0 then -C (rel 0) else if i = Fin.last n then X else 0 := by
@@ -66,14 +73,14 @@ theorem companionCharMatrix_last_col {n : ℕ} (rel : Fin (n + 1) → ℤ) (i : 
   · by_cases hl : i = Fin.last n
     · subst hl
       have : n ≠ 0 := hn.ne'
-      simp [h0, this]
+      simp [this]
     · simp [h0, hl]
 
 /-- The defining identity: the companion matrix of `rel` has its own
 characteristic polynomial equal to `X^n - Σ rel(j) X^j`, i.e. `rel` re-emerges
 exactly (up to the dropped leading monic coefficient). Proved by induction on
 `n` via Laplace expansion along the last column. -/
-theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
+theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → R) :
     (companionCharMatrix rel).det = X ^ n - ∑ j : Fin n, C (rel j) * X ^ (j : ℕ) := by
   induction n with
   | zero => simp [companionCharMatrix, Matrix.det_fin_zero]
@@ -82,7 +89,7 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
       · subst hn0
         rw [Matrix.det_fin_one]
         simp only [companionCharMatrix, companion, Matrix.of_apply]
-        simp [Fin.sum_univ_one]
+        simp
       · rw [Matrix.det_succ_column _ (Fin.last n)]
         set A := companionCharMatrix rel with hA
         have hne01 : (0 : Fin (n + 1)) ≠ Fin.last n := by
@@ -92,11 +99,11 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
           omega
         have hzero : ∀ i ∈ (Finset.univ : Finset (Fin (n + 1))),
             i ∉ ({0, Fin.last n} : Finset (Fin (n + 1))) →
-            (-1 : Polynomial ℤ) ^ ((i : ℕ) + (Fin.last n : ℕ)) * A i (Fin.last n) *
+            (-1 : Polynomial R) ^ ((i : ℕ) + (Fin.last n : ℕ)) * A i (Fin.last n) *
               (A.submatrix i.succAbove (Fin.last n).succAbove).det = 0 := by
           intro i _ hi
           simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-          push_neg at hi
+          push Not at hi
           rw [hA, companionCharMatrix_last_col rel i hnpos]
           have h0 : i.val ≠ 0 := fun h => hi.1 (Fin.ext h)
           simp [h0, hi.2]
@@ -113,7 +120,7 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
           funext i j
           have hcomp : companion rel i.castSucc j.castSucc =
               companion (rel ∘ Fin.succ) i j := by
-            simp only [companion, Matrix.of_apply, Fin.coe_castSucc]
+            simp only [companion, Matrix.of_apply, Fin.val_castSucc]
             have hkey : (⟨n + 1 - 1 - j.val, by omega⟩ : Fin (n + 1)) =
                 Fin.succ (⟨n - 1 - j.val, by omega⟩ : Fin n) := by
               apply Fin.ext
@@ -130,16 +137,16 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
         have hminorZero : A.submatrix (0 : Fin (n + 1)).succAbove
             (Fin.last n).succAbove =
             Matrix.of (fun i j : Fin n =>
-              (if i = j then (-1 : Polynomial ℤ) else 0) +
+              (if i = j then (-1 : Polynomial R) else 0) +
                 (if (j : ℕ) = i.val + 1 then X else 0)) := by
           funext i j
           simp only [Matrix.submatrix_apply, Fin.succAbove_zero_apply,
             Fin.succAbove_last_apply, hA, companionCharMatrix, Matrix.of_apply,
-            companion, Fin.val_succ, Fin.coe_castSucc]
+            companion, Fin.val_succ, Fin.val_castSucc]
           by_cases hij : i.succ = j.castSucc
           · have hval : j.val = i.val + 1 := by
               have := Fin.ext_iff.mp hij
-              simp only [Fin.val_succ, Fin.coe_castSucc] at this
+              simp only [Fin.val_succ, Fin.val_castSucc] at this
               omega
             have hne : i ≠ j := by
               intro h; rw [h] at hval; omega
@@ -149,20 +156,20 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
               have hnesucc : i.succ ≠ i.castSucc := by
                 intro h
                 have := Fin.ext_iff.mp h
-                simp only [Fin.val_succ, Fin.coe_castSucc] at this
+                simp only [Fin.val_succ, Fin.val_castSucc] at this
                 omega
               simp [hnesucc]
             · have hval : (j : ℕ) ≠ i.val + 1 := by
                 intro h
                 apply hij
-                exact Fin.ext (by simp [Fin.val_succ, Fin.coe_castSucc, h])
+                exact Fin.ext (by simp [Fin.val_succ, h])
               have hvalne : (i : ℕ) ≠ j := fun h => heq (Fin.ext h)
               simp [hij, hval, hvalne, heq]
         have hdetZero :
             (A.submatrix (0 : Fin (n + 1)).succAbove (Fin.last n).succAbove).det =
-              (-1 : Polynomial ℤ) ^ n := by
+              (-1 : Polynomial R) ^ n := by
           rw [hminorZero]
-          rw [Matrix.det_of_upperTriangular]
+          rw [Matrix.det_of_isUpperTriangular]
           · simp
           · intro i j hlt
             simp only [id] at hlt
@@ -174,17 +181,17 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
         have hval0 : ((0 : Fin (n + 1)) : ℕ) = 0 := rfl
         have hvallast : ((Fin.last n : Fin (n + 1)) : ℕ) = n := Fin.val_last n
         rw [hval0, hvallast, zero_add]
-        have hsq : (-1 : Polynomial ℤ) ^ n * (-1 : Polynomial ℤ) ^ n = 1 := by
+        have hsq : (-1 : Polynomial R) ^ n * (-1 : Polynomial R) ^ n = 1 := by
           rw [← mul_pow]; norm_num
-        have hterm1 : (-1 : Polynomial ℤ) ^ n * -C (rel 0) * (-1 : Polynomial ℤ) ^ n =
+        have hterm1 : (-1 : Polynomial R) ^ n * -C (rel 0) * (-1 : Polynomial R) ^ n =
             -C (rel 0) := by
-          calc (-1 : Polynomial ℤ) ^ n * -C (rel 0) * (-1 : Polynomial ℤ) ^ n
-              = ((-1 : Polynomial ℤ) ^ n * (-1 : Polynomial ℤ) ^ n) * -C (rel 0) := by ring
+          calc (-1 : Polynomial R) ^ n * -C (rel 0) * (-1 : Polynomial R) ^ n
+              = ((-1 : Polynomial R) ^ n * (-1 : Polynomial R) ^ n) * -C (rel 0) := by ring
             _ = -C (rel 0) := by rw [hsq]; ring
-        have hterm2 : (-1 : Polynomial ℤ) ^ (n + n) * X *
+        have hterm2 : (-1 : Polynomial R) ^ (n + n) * X *
             (X ^ n - ∑ j : Fin n, C ((rel ∘ Fin.succ) j) * X ^ (j : ℕ)) =
             X * (X ^ n - ∑ j : Fin n, C ((rel ∘ Fin.succ) j) * X ^ (j : ℕ)) := by
-          have : (-1 : Polynomial ℤ) ^ (n + n) = 1 := by rw [pow_add, hsq]
+          have : (-1 : Polynomial R) ^ (n + n) = 1 := by rw [pow_add, hsq]
           rw [this]; ring
         rw [hterm1, hterm2]
         have hsplit : ∑ j : Fin (n + 1), C (rel j) * X ^ (j : ℕ) =
@@ -210,10 +217,55 @@ theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
 
 /-- Same identity phrased through Mathlib's own `Matrix.charpoly`, so it can
 be used directly against any incidence matrix recognized as a `companion`. -/
-theorem companion_charpoly {n : ℕ} (rel : Fin n → ℤ) :
+theorem companion_charpoly {n : ℕ} (rel : Fin n → R) :
     (companion rel).charpoly = X ^ n - ∑ j : Fin n, C (rel j) * X ^ (j : ℕ) := by
   rw [Matrix.charpoly, ← companionCharMatrix_eq_charmatrix]
   exact companionCharMatrix_det rel
+
+end RingModel
+
+/-- Companion matrix of `X^n - Σ rel(j) X^j`: row 0 holds the coefficients
+(`M 0 j = rel(n-1-j)`), and the subdiagonal is all 1's (`M (j+1) j = 1`). -/
+def companion {n : ℕ} (rel : Fin n → ℤ) : Matrix (Fin n) (Fin n) ℤ :=
+  Matrix.of fun i j =>
+    if i.val = 0 then rel ⟨n - 1 - j.1, by omega⟩
+    else if i.val = j.val + 1 then 1 else 0
+
+/-- `xI - companion rel`, as an integer-coefficient polynomial matrix. Equal
+to `Matrix.charmatrix (companion rel)` by `rfl`; kept as its own definition so
+the induction below stays independent of the exact unfolding Mathlib chooses
+for `charmatrix`. -/
+noncomputable def companionCharMatrix {n : ℕ} (rel : Fin n → ℤ) :
+    Matrix (Fin n) (Fin n) (Polynomial ℤ) :=
+  Matrix.of fun i j => (if i = j then X else 0) - C (companion rel i j)
+
+theorem companionCharMatrix_eq_charmatrix {n : ℕ} (rel : Fin n → ℤ) :
+    companionCharMatrix rel = Matrix.charmatrix (companion rel) :=
+  RingModel.companionCharMatrix_eq_charmatrix rel
+
+theorem companion_last_col {n : ℕ} (rel : Fin (n + 1) → ℤ) (i : Fin (n + 1)) :
+    companion rel i (Fin.last n) = if i.val = 0 then rel 0 else 0 :=
+  RingModel.companion_last_col rel i
+
+theorem companionCharMatrix_last_col {n : ℕ} (rel : Fin (n + 1) → ℤ) (i : Fin (n + 1))
+    (hn : 0 < n) :
+    companionCharMatrix rel i (Fin.last n) =
+      if i.val = 0 then -C (rel 0) else if i = Fin.last n then X else 0 :=
+  RingModel.companionCharMatrix_last_col rel i hn
+
+/-- The defining identity: the companion matrix of `rel` has its own
+characteristic polynomial equal to `X^n - Σ rel(j) X^j`, i.e. `rel` re-emerges
+exactly (up to the dropped leading monic coefficient). Proved by induction on
+`n` via Laplace expansion along the last column. -/
+theorem companionCharMatrix_det {n : ℕ} (rel : Fin n → ℤ) :
+    (companionCharMatrix rel).det = X ^ n - ∑ j : Fin n, C (rel j) * X ^ (j : ℕ) := by
+  exact RingModel.companionCharMatrix_det rel
+
+/-- Same identity phrased through Mathlib's own `Matrix.charpoly`, so it can
+be used directly against any incidence matrix recognized as a `companion`. -/
+theorem companion_charpoly {n : ℕ} (rel : Fin n → ℤ) :
+    (companion rel).charpoly = X ^ n - ∑ j : Fin n, C (rel j) * X ^ (j : ℕ) :=
+  RingModel.companion_charpoly rel
 
 /-! ## The right Perron eigenvector polynomial has a closed form
 
@@ -647,7 +699,7 @@ theorem companion_det_eq {n : ℕ} (hn : 0 < n) (rel : Fin n → ℤ) :
   have hlhs : (X ^ n - ∑ j : Fin n, C (rel j) * X ^ (j : ℕ) : Polynomial ℤ).eval 0 =
       - rel ⟨0, hn⟩ := by
     simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C]
+      Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C]
     rw [zero_pow (Nat.pos_iff_ne_zero.mp hn)]
     have hsingle : (∑ j : Fin n, rel j * (0 : ℤ) ^ (j : ℕ)) = rel ⟨0, hn⟩ := by
       rw [Fintype.sum_eq_single (⟨0, hn⟩ : Fin n) (fun j hj => by
@@ -713,7 +765,7 @@ theorem companion_beta_sum
     ring
   rw [hsplit, companion_shift_sum n q z]
   conv_rhs => rw [Fin.sum_univ_castSucc]
-  simp [pow_succ]
+  simp
   have hz' : z ^ n * z + r 0 +
       ∑ x : Fin n, r x.succ * (z ^ (x : ℕ) * z) = 0 := by
     simpa [Fin.sum_univ_succ, pow_succ, add_assoc] using hz

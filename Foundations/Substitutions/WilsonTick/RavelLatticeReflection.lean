@@ -1071,14 +1071,26 @@ private lemma bdd_int {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsFin
     {f : Ω → ℂ} (hf : Measurable f) (C : ℝ) (hC : ∀ ω, ‖f ω‖ ≤ C) : Integrable f ν :=
   Integrable.mono' (integrable_const C) hf.aestronglyMeasurable (Eventually.of_forall hC)
 
-/-- **Reflection positivity of the Wilson lattice law** (Osterwalder–Seiler), for every compact
-gauge group, every coupling `β ≥ 0`, and every bounded measurable observable `F` of the
-positive-time half. The reflected observable is `F` of the mirrored links. -/
-theorem wilson_reflection_positive (hl : (l : ℕ) = 2 * h) (hh : 2 ≤ h) {β : ℝ} (hβ : 0 ≤ β)
+def boundaryFeatureRead (haar : Measure g.image) (β : ℝ)
+    (F : (PosLink (l := l) h → g.image) → ℂ) (X : PosLink (l := l) h → g.image) :=
+  (∫ W, F (gam W X) ∂(Measure.pi fun _ : CrossLink (l := l) h => haar)) *
+    ((Real.exp (-(β * posEnergy X)) : ℝ) : ℂ)
+
+def boundaryPower (haar : Measure g.image) (β : ℝ)
+    (F : (PosLink (l := l) h → g.image) → ℂ) (m : ℕ) :=
+  featurePower (Measure.pi fun _ : PosLink (l := l) h => haar) feat
+    (boundaryFeatureRead haar β F) m
+
+theorem boundaryPower_nonneg (haar : Measure g.image) (β : ℝ)
+    (F : (PosLink (l := l) h → g.image) → ℂ) (m : ℕ) : 0 ≤ boundaryPower haar β F m :=
+  featurePower_nonneg _ _ _ _
+
+theorem wilson_reflection_floor (hl : (l : ℕ) = 2 * h) (hh : 2 ≤ h) {β : ℝ} (hβ : 0 ≤ β)
     (haar : Measure g.image) [IsProbabilityMeasure haar] [haar.IsHaarMeasure]
     (F : (PosLink (l := l) h → g.image) → ℂ) (hFm : Measurable F) {BF : ℝ} (hBF : 0 ≤ BF)
-    (hFb : ∀ X, ‖F X‖ ≤ BF) :
-    0 ≤ (∫ U, F (posPart U) * starRingEnd ℂ (F (mirPart U)) ∂wilsonLaw g l β haar).re := by
+    (hFb : ∀ X, ‖F X‖ ≤ BF) (m : ℕ) :
+    Real.exp (-β * crossCount (l := l) h) / wilsonPartition l β haar *
+      ((β / ((g.n + 1 : ℕ) : ℝ))^m / m.factorial * boundaryPower haar β F m) ≤ (∫ U, F (posPart U) * starRingEnd ℂ (F (mirPart U)) ∂wilsonLaw g l β haar).re := by
   have hh0 : 0 < h := by omega
   have := compact_haar_rightInvariant haar
   have := compact_haar_invInvariant haar
@@ -1088,19 +1100,19 @@ theorem wilson_reflection_positive (hl : (l : ℕ) = 2 * h) (hh : 2 ≤ h) {β :
   set K := crossCount (l := l) h
   set mR : ℝ := ((g.n + 1 : ℕ) : ℝ)
   -- The abstract theorem.
-  have habs : 0 ≤ (∫ X, ∫ Y, ∫ V, F X * starRingEnd ℂ (F Y) *
+  have habs : (β/mR)^m / m.factorial * boundaryPower haar β F m ≤ (∫ X, ∫ Y, ∫ V, F X * starRingEnd ℂ (F Y) *
       ((Real.exp (-(β * posEnergy X + β * posEnergy Y + (β * crossEnergy X Y V - β * K))) : ℝ) : ℂ)
         ∂(Measure.pi fun _ : CrossLink (l := l) h => haar)
         ∂(Measure.pi fun _ : PosLink (l := l) h => haar)
         ∂(Measure.pi fun _ : PosLink (l := l) h => haar)).re := by
-    refine reflection_positive_abstract (μG := haar) (ι := FeatIdx l g) gam gam_continuous.measurable
+    refine reflection_floor_abstract (μG := haar) (ι := FeatIdx l g) gam gam_continuous.measurable
       (gam_measurePreserving haar) (fun X => β * posEnergy X)
       (continuous_const.mul posEnergy_continuous).measurable (Bp := β * (N * 2)) ?_ ?_
       (fun X Y V => β * crossEnergy X Y V - β * K)
       ((continuous_const.mul crossEnergy_continuous).sub continuous_const).measurable
       (Bc := β * (N * 2)) ?_ feat (fun i => (feat_continuous i).measurable) (Ba := 1) feat_bound
       (c := β / mR) (div_nonneg hβ (by positivity)) (fun W W' X Y => hcross_identity hl hh β W W' X Y)
-      F hFm hBF hFb
+      F hFm hBF hFb m
     · intro X
       obtain ⟨h0, h2⟩ := posEnergy_bounds X
       rw [abs_of_nonneg (mul_nonneg hβ h0)]
@@ -1178,7 +1190,20 @@ theorem wilson_reflection_positive (hl : (l : ℕ) = 2 * h) (hh : 2 ≤ h) {β :
       _ = _ := by
           simp_rw [hpt, integral_const_mul]
   rw [key, Complex.re_ofReal_mul]
-  exact mul_nonneg (div_pos (Real.exp_pos _) hZ).le habs
+  exact mul_le_mul_of_nonneg_left habs (div_pos (Real.exp_pos _) hZ).le
+
+/-- **Reflection positivity of the Wilson lattice law** (Osterwalder–Seiler), for every compact
+gauge group, every coupling `β ≥ 0`, and every bounded measurable observable `F` of the
+positive-time half. The reflected observable is `F` of the mirrored links. -/
+theorem wilson_reflection_positive (hl : (l : ℕ) = 2 * h) (hh : 2 ≤ h) {β : ℝ} (hβ : 0 ≤ β)
+    (haar : Measure g.image) [IsProbabilityMeasure haar] [haar.IsHaarMeasure]
+    (F : (PosLink (l := l) h → g.image) → ℂ) (hFm : Measurable F) {BF : ℝ} (hBF : 0 ≤ BF)
+    (hFb : ∀ X, ‖F X‖ ≤ BF) :
+    0 ≤ (∫ U, F (posPart U) * starRingEnd ℂ (F (mirPart U)) ∂wilsonLaw g l β haar).re := by
+  have hp := wilsonPartition_pos l β haar
+  exact (mul_nonneg (div_pos (Real.exp_pos _) hp).le
+    (mul_nonneg (by positivity) (boundaryPower_nonneg haar β F 0))).trans
+      (wilson_reflection_floor hl hh hβ haar F hFm hBF hFb 0)
 
 end Final
 

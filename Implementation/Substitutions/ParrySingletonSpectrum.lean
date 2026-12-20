@@ -1,11 +1,11 @@
 import Implementation.Substitutions.ParrySingletonSolenoidFactor
-import Implementation.Substitutions.ParryConfigurationSpectrum
+import Implementation.Substitutions.SourceConfigurationSpectrum
 
 /-! The integer-base (single-letter, degree-one) rows as one instance of the general
-`ParryConfigurationConjugacy`: the configuration hierarchies carry the pushforward of the solenoid's
+`SourceConfigurationConjugacy`: the configuration hierarchies carry the pushforward of the solenoid's
 Haar measure under the exact inverse.  All spectral conclusions are the general theorems of
 `ParryConfigurationSpectrum`, applied to this instance. -/
-namespace Implementation.Substitutions.ParryCoordinates
+namespace Implementation.Substitutions.SourceCoordinates
 open Foundations Foundations.Substitutions Foundations.Spectral
 open Foundations.Substitutions.Geometry MeasureTheory
 open Foundations.FiniteAdelicCarrier.Executable
@@ -28,7 +28,7 @@ theorem singleton_translation_invariant (p : ParrySourceParam) (hN : p.scan.N = 
 
 /-- The integer-base conjugacy: an exact homeomorphism of the hierarchy space with the solenoid. -/
 noncomputable def singletonConjugacy (p : ParrySourceParam) (hN : p.scan.N = 1) :
-    ParryConfigurationConjugacy p (SingletonTilingHierarchy p hN) where
+    SourceConfigurationConjugacy p (SingletonTilingHierarchy p hN) where
   realFlow := singletonHierarchyFlow p hN
   μ := singletonInvariantMeasure p hN
   probability := singletonInvariantMeasure_probability p hN
@@ -40,4 +40,4 @@ noncomputable def singletonConjugacy (p : ParrySourceParam) (hN : p.scan.N = 1) 
   factor_translation := singleton_factor_translation p hN
   translation_mp := singleton_translation_invariant p hN
 
-end Implementation.Substitutions.ParryCoordinates
+end Implementation.Substitutions.SourceCoordinates

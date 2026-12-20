@@ -1,0 +1,48 @@
+import Implementation.Substitutions.SourceNeighborRingAssembly
+import Implementation.Substitutions.ParryBoundaryWiring
+import Implementation.Substitutions.SourcePlaces
+import Implementation.Substitutions.SourceLocalFactor
+import Implementation.Substitutions.ParryBoundaryClosed
+import Implementation.Substitutions.ParryFinalConclusion
+import Implementation.Substitutions.SourceMTRealization
+import Implementation.Substitutions.SourceCoverage
+import Implementation.Substitutions.SourceArithmeticDensity
+import Implementation.Substitutions.SourcePositiveRepresentation
+import Implementation.Substitutions.SourceFiniteness
+import Implementation.Substitutions.SourceLocalFiniteness
+import Implementation.Substitutions.SourceRelativeDensity
+import Implementation.Substitutions.SourceTilingData
+import Implementation.Substitutions.SourceTilingInstance
+import Implementation.Substitutions.SourcePairReturnCarrier
+import Implementation.Substitutions.SourceTilingBlock
+import Implementation.Substitutions.ParryDegreeOne
+import Implementation.Substitutions.ParryHeadCoincidence
+import Implementation.Substitutions.SourceNeighborCertificate
+import Implementation.Substitutions.SourceNeighborExamples
+import Implementation.Substitutions.SourceNeighborCertifiedRows
+import Implementation.Substitutions.SourceNeighborRowAcceptance
+import Implementation.Substitutions.SourceQuotientPruning
+import Implementation.Substitutions.SourceNeighborNonUnitRows
+import Implementation.Substitutions.SourceNeighborNonUnitAcceptance
+import Implementation.Substitutions.SourceLocalContractionObstruction
+import Implementation.Substitutions.SourceArithmeticCarrier
+import Implementation.Substitutions.SourceUpgradeConjecture
+import Implementation.Substitutions.WorkedExamples
+import Implementation.Substitutions.SourceCoordinateArtifacts
+import Implementation.Substitutions.SourceTilingConfigurations
+import Foundations.Substitutions.Geometry.SpectralUnitaryTransfer
+import Implementation.Substitutions.ParrySingletonFactorExamples
+import Implementation.Substitutions.SourceLawSpectralBoundary
+import Implementation.Substitutions.SourceLawCapabilityAudit
+import Implementation.Substitutions.SourceBroadModelPhysicalBridge
+
+/-!
+# Substitution implementations
+
+This module is the implementation-facing entry point for the constructor
+sweeps, the Parry Boundary certificate (`parryBoundaryClosed`, depending only on the
+relation and the selected prime place), the law-level conclusion
+(`parry_lawConclusion`), and the worked examples. The general constructor itself
+lives in `Foundations.Substitutions.ParameterizedSubstitutionConstructor`
+and `Foundations.Substitutions.ParrySchema`.
+-/
