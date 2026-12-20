@@ -1,0 +1,82 @@
+import Foundations.Substitutions.PhysicalFields.ActualPoissonMass
+import Foundations.Substitutions.UniformSourceLanguage
+import Implementation.Substitutions.SourcePairReturnCarrier
+import Implementation.Substitutions.SourcePairReturnMeasure
+import Implementation.Substitutions.SourceHaarContactSystem
+import Implementation.Substitutions.SourceHaarPerronKernel
+import Implementation.Substitutions.SourceAddressInformation
+import Implementation.Substitutions.SourceReturnBlockInformation
+import Implementation.Substitutions.SourceOverlapIndexCapacity
+import Implementation.Substitutions.SourceOriginalHistoryCarrier
+import Implementation.Substitutions.SourceContactSignatureJet
+import Implementation.Substitutions.SourceHistoryMoments
+import Implementation.Substitutions.SourceCoverFibreCarrier
+import Implementation.Substitutions.SourceLocalComparison
+import Implementation.Substitutions.SourceContactCofinality
+import Implementation.Substitutions.SourceArithmeticSheetTransport
+import Implementation.Substitutions.SourceReturnHolonomy
+import Foundations.Substitutions.Model.PacketGeometry
+import Foundations.Substitutions.Model.PacketSwap
+import Foundations.Substitutions.Model.PacketParityUnitary
+import Foundations.Substitutions.Model.PacketParityEnergy
+import Foundations.Substitutions.Model.FiniteEscapeGap
+import Foundations.Substitutions.Model.PacketEscape
+import Foundations.Substitutions.Model.NeutralSpectrum
+import Foundations.Substitutions.Model.PacketHorizon
+import Foundations.Substitutions.Model.Refinement
+import Foundations.Substitutions.Model.PenalizedRefinement
+import Foundations.Substitutions.Model.InformationSpeed
+import Foundations.Substitutions.Model.TwistedEscape
+import Foundations.Substitutions.Model.TwistedClosedClass
+import Foundations.Substitutions.Model.Diamagnetic
+import Foundations.Substitutions.Model.SpectralQuadratic
+import Foundations.Substitutions.Model.GeometryField
+import Foundations.Substitutions.Model.MassGeometryResponse
+import Foundations.Substitutions.Model.TwoSheetGauge
+import Foundations.Substitutions.Model.WilsonDiamond
+import Foundations.Substitutions.Model.ParityAlgebra
+import Implementation.Substitutions.SourceCoverProbability
+import Implementation.Substitutions.SourcePeriodicOriginalLift
+import Implementation.Substitutions.SourcePeriodicWords
+import Implementation.Substitutions.SourceOriginalModularCopy
+import Implementation.Substitutions.SourceOverlapHilbert
+import Implementation.Substitutions.SourceOrderedHistoryCarrier
+import Implementation.Substitutions.SourceProbabilityReconstruction
+import Implementation.Substitutions.SourceRootHistoryCarrier
+import Implementation.Substitutions.SourceBalancedReturnBlocks
+import Implementation.Substitutions.SourceReturnCharge
+import Implementation.Substitutions.SourceReturnTransport
+import Implementation.Substitutions.SourceReturnCoercivity
+import Implementation.Substitutions.SourceRealizedSeams
+import Foundations.Substitutions.Dynamics.SharedChoiceDescent
+import Foundations.Substitutions.Dynamics.NativeOriginalLift
+import Foundations.Substitutions.Dynamics.NativeIntervalCharge
+import Foundations.Substitutions.Dynamics.NativeIntervalGraph
+import Foundations.Substitutions.Dynamics.NativeExchangeCarrier
+import Foundations.Substitutions.Dynamics.NativeWordRealization
+import Foundations.Substitutions.Dynamics.NativeIntegralCarrier
+import Foundations.Substitutions.Dynamics.NativeOrientationFlux
+import Foundations.Substitutions.Dynamics.NonunitConjugateProducts
+import Foundations.Substitutions.Dynamics.ScheduledEntryAccounting
+import Foundations.Substitutions.Dynamics.AffineGaugeField
+import Foundations.Substitutions.Dynamics.NaturalTraceResonance
+import Foundations.Substitutions.Dynamics.OrderedPairTransport
+import Foundations.Substitutions.Dynamics.OrderedSignatureTransport
+import Foundations.Substitutions.Dynamics.LieOrderTransport
+import Foundations.Substitutions.Dynamics.PisotExteriorExclusion
+import Foundations.Substitutions.Dynamics.LosslessObservableAlgebra
+import Foundations.Substitutions.Dynamics.FiniteInformationBalance
+import Foundations.Substitutions.Dynamics.FiniteAffineMomentFlow
+import Foundations.NumberTheory.AdelicInternalModulus
+import Implementation.Substitutions.SourceTilingBlock
+import Implementation.Substitutions.SourceDegreeOne
+
+/-!
+# Uniform adelic return-carrier entry point
+
+All geometric and paired dynamics consume `SourceData` directly. No source-family
+conversion, implicit source coercion or per-substitution implementation is required.
+The finite-language theorem derives the integral return lattice from ORIGINAL
+irreducibility and actual-source adjacency closure. It does not assert that a
+paired noncoincident class has a decreasing coincidence rank.
+-/

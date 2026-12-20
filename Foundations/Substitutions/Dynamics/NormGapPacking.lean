@@ -814,7 +814,7 @@ theorem typed_norm_budget_closes (sigma : Subst n) {beta : ℝ} {ell : Fin n →
   rw [add_sub_cancel_left] at h
   exact h
 
-/-- Uniform packing estimate using triples. -/
+/-- Repaired uniform rule: triples instead of single gaps. -/
 theorem triple_norm_budget_closes (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ}
     (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     (ω : Fin n → ℝ) (ωpos : ∀ a, 0 < ω a)

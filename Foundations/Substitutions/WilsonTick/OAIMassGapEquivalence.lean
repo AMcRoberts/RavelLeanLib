@@ -134,6 +134,13 @@ private lemma proj_zero_eq_zero (hW0 : theory.W0) (hW2 : theory.W2) (u : H.carri
     rw [← hcw, inner_smul_left, hcw, hΩw, mul_zero]
   exact inner_self_eq_zero.mp hww
 
+/-- Vacuum removal at momentum zero uses only uniqueness and the
+translation representation, before any mass-gap estimate. -/
+lemma oai_orthogonal_zero_atom (hW0 : theory.W0) (hW2 : theory.W2) (u : H.carrier)
+    (hu : inner ℂ theory.fields.vacuum.1 u = 0) : theory.energyMomentum.diagonal u {0} = 0 :=
+  diag_eq_zero_of_proj theory (measurableSet_singleton 0) u
+    (proj_zero_eq_zero theory hW0 hW2 u hu)
+
 end Spectral
 
 /-- A positive mass gap gives exponential decay of the connected Euclidean two-point function

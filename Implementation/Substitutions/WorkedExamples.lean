@@ -1,42 +1,27 @@
+import Implementation.Substitutions.WorkedExamples_LawAcceptance
 import Foundations.Substitutions.GreedyCertificateSearch
 import Implementation.Substitutions.ParryFinalConclusion
-import Implementation.Substitutions.ParrySpectralData
+import Implementation.Substitutions.SourceSpectralData
+import Implementation.Substitutions.SourceSpectralReport
 import Implementation.Substitutions.ParryBoundaryAudit
+import Implementation.Substitutions.SourceLawPureDiscreteSpectrum
+import Implementation.Substitutions.SourceLawPhysicalSpectrum
+import Implementation.Substitutions.SourceBroadCompactModel
 
-/-!
-# Worked examples: the executable head of the Parry pipeline
+/-! Worked examples with separate semantic law acceptance and row execution reports.
 
-Output order: (1) the final conclusion over the irreducible Pisot law, (2) the final
-conclusion over the permissive law, then one block per row, each defined and evaluated
-before the next.
-
-The law annotates; it never gates.  Each row is run through the stages, and each stage
-owns its precondition and fails with its own obstruction.  Every row prints two separate
-facts:
-
-* **law** -- whether `Law.irreduciblePisot` holds.  `HOLDS` means a stage source was
-  built, and the law is then a theorem about it (`ParrySourceParam.law`, from the
-  accepted certificate and `rel₀ ≠ 0`).  `FAILS` carries the β-inverse obstruction
-  (`rel₀ = 0`), a proof of `¬ Law.irreduciblePisot`.  `UNDECIDED` is budget exhaustion:
-  too far in to calculate under the candidate budget, nothing more.
-* **chain** -- how far the stages got: β-inverse, certificate, Parry data and
-  substitution, then the law-level geometric conclusion (`parry_lawConclusion`).
-
-Exact algebraic data printed per row (not a spectral claim): the weight module's HNF basis
-and index in the ring, and its trace-dual basis with Perron values.
-
-What is and is not emitted.  The endpoint of this development is the exact geometric
-conclusion (strong coincidence, gap-rank descent on the exact Γ carrier, compact MT subtiles,
-the completed graph-directed equations), not the spectrum itself: passing from those to
-pure discrete spectrum is the cited Minervino--Thuswaldner/Nakaishi step, and this
-methodology has no Pontryagin dual with which to state the eigenvalue group.  No row
-prints a spectrum.
+The law report is a proof-audit result for the supplied law object. It does not
+inspect rows or depend on candidate budgets. Rows independently report their source
+stage and produced artifacts; a settings limit is an execution observation.
 -/
 
 namespace Implementation
 namespace Substitutions
 
+#eval IO.println projectLawReport
+
 open Foundations.Substitutions
+open Foundations.Substitutions.Semantics
 open Foundations.FiniteAdelicCarrier.Executable
 
 /-- Candidate indices tried (generator levels and enumeration interleaved). -/
@@ -48,22 +33,22 @@ def substitutionWords (s : ScanResult) : List (List ℕ) :=
       (ParryEndpoint.parrySubstitution s.digits s.N s.wrap hn a).map Fin.val
   else []
 
-/-- One row: the law verdict and the chain depth, as separate lines. -/
+/-- One row: source-stage execution and produced artifacts. No supplied-law verdict. -/
 def rowReport (label : String) (rel : List ℤ) : String :=
   label ++ " " ++ reprStr rel ++ "\n" ++
     match hinv : constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ with
     | .error _ =>
-      "  law:   FAILS (beta is not invertible on the power basis: rel0 = 0; a proof of not-irreduciblePisot)\n" ++
+      "  source stage: METHOD LIMIT (PROVED: beta inversion impossible at any budget; spectrum undetermined)\n" ++
       "  chain: stopped at stage 0 (beta-inverse); every later stage fails outright"
     | .ok inv =>
-      match _hc : classifyRelation rel budget with
-      | .lawFails _ => "  law:   FAILS\n  chain: stopped at stage 0"
+      match _hc : classifyRelationFromInverse rel inv budget with
+      | .lawFails _ => "  source stage: METHOD LIMIT (certified source obstruction; spectrum undetermined)\n  chain: stopped at stage 0"
       | .budgetExhausted n =>
-        "  law:   UNDECIDED (no certificate within " ++ reprStr n ++ " candidates; too far in to calculate here)\n" ++
+        "  source stage: INCONCLUSIVE, COVERAGE NOT ESTABLISHED FOR THIS ROW (no certificate within " ++ reprStr n ++ " candidates; too far in to calculate here)\n" ++
         "  chain: beta-inverse ok; stopped at stage 1 (certificate: budget exhausted)"
       | .certified C hcheck =>
         let p : ParrySourceParam := ParrySourceParam.ofCertified rel inv hinv C hcheck
-        "  law:   HOLDS (derived: accepted certificate and rel0 <> 0 give irreducible Pisot)\n" ++
+        "  source stage: CHECKED (accepted source artifact)\n" ++
         "  chain: beta-inverse ok; certificate ok; Parry data ok: digits " ++ reprStr p.scan.digits ++
           ", N = " ++ reprStr p.scan.N ++ ", wrap " ++ reprStr p.scan.wrap ++ "\n" ++
         "         sigma = " ++ reprStr (substitutionWords p.scan) ++ "\n" ++
@@ -78,32 +63,116 @@ def rowReport (label : String) (rel : List ℤ) : String :=
           (match betaPrimes ⟨rel.length, rel.map Neg.neg⟩ with
             | [] => "none (beta is a unit)"
             | ps => reprStr ps) ++ "\n" ++
-        "         law-level conclusion: strong coincidence, gap-rank descent, compact MT subtiles, completed GIFS; tiling/PDS not claimed" ++ "\n" ++ boundaryAuditReport p
+        "         row geometric conclusion: strong coincidence, gap-rank descent, compact MT subtiles, completed GIFS" ++ "\n" ++
+        "         broad target: PT x R modulo the exact diagonal return lattice (non-unit capable)" ++ "\n" ++
+        boundaryAuditReport p {} multiplicityPending spectralReportLines
 
-/-! ## 1. Final conclusion over the irreducible Pisot law -/
+/-! ## 1. Final conclusion over a supplied covered law
 
-#eval IO.println "== 1. final conclusion over Law.irreduciblePisot =="
-#check @Law.irreduciblePisot_implies_pisot
--- the law-level conclusion: strong coincidence, gap-rank descent, compact MT subtiles, GIFS
-#check @parry_lawConclusion
-#check @parry_finalConclusions
-#print axioms parry_lawConclusion
--- the law is derived from the stage data, and conversely
-#check @ParrySourceParam.law
-#check @ParrySourceParam.stage_exists_iff_law
--- under the law, budget exhaustion is never final: a larger budget certifies
-#check @classifyRelation_certified_of_law
+These are proof-bearing conclusion blocks.  There is no runtime verdict here: if this file is
+green, Lean has checked the stated propositions.
+-/
 
-/-! ## 2. Final conclusion over the permissive law -/
+theorem worked_internalLaw_reflexive
+    (rel : List ℤ) (hlaw : GreedyMethod.InternalLaw rel) : GreedyMethod.InternalLaw rel :=
+  hlaw
 
-#eval IO.println "== 2. permissive law: no admission gate; every relation is run through the stages =="
--- a law failure is a proof of not-Law; budget exhaustion claims nothing; only relations
--- whose stages all succeed reach the law-level conclusion above
-#check @classifyRelation_lawFails_not_law
+theorem worked_source_has_lawConclusion (p : ParrySourceParam) :
+    LawConclusion parrySchema () () p (parryCarrier p) :=
+  parry_lawConclusion p
+
+theorem worked_source_has_finalGeometricConclusions (p : ParrySourceParam) :
+    Foundations.RauzySubstitutionCombinatorics.strongCoincidence
+        (parryConclusionWitness p).certificate.substitution ∧
+      (∀ b, IsCompact ((parryConclusionWitness p).certificate.mtSubtile b)) :=
+  parry_finalConclusions p
+
+/-- The geometric conclusion and canonical companion-solenoid spectrum share one source. -/
+theorem worked_source_has_finalConclusion_with_pureDiscrete (p : ParrySourceParam) :
+    LawConclusion parrySchema () () p (parryCarrier p) ∧
+      Foundations.Substitutions.Geometry.PureDiscreteSpectra
+        (SourceCoordinates.rowSpectralProfile p) :=
+  SourceCoordinates.source_finalConclusion_with_pureDiscrete p
+
+#print axioms worked_source_has_finalConclusion_with_pureDiscrete
+
+theorem worked_coveredLaw_eventually_certified
+    (provided : Law) (hcover : ParrySourceParam.Covers provided)
+    (rel : List ℤ) (hrel : provided rel) :
+    ∃ N, ∀ M, N ≤ M → ∃ (C : GreedyBoundCertificate rel) (hc : C.check = true),
+      classifyRelation rel M = .certified C hc :=
+  SourceCoordinates.sourceLaw_eventually_certified rel (hcover rel hrel)
+
+theorem worked_coveredLaw_eventually_broadCompactModel
+    (provided : Law) (hcover : ParrySourceParam.Covers provided)
+    (rel : List ℤ) (hrel : provided rel) :
+    ∃ N, ∀ M, N ≤ M →
+      ∃ (inv : BetaInverseArtifact ⟨rel.length, rel.map Neg.neg⟩)
+        (hinv : constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ = .ok inv)
+        (C : GreedyBoundCertificate rel) (hc : C.check = true),
+          classifyRelation rel M = .certified C hc ∧
+          let p := ParrySourceParam.ofCertified rel inv hinv C hc
+          Function.Injective (Foundations.Substitutions.Geometry.AdelicRepresentation.MinervinoThuswaldnerBridge.sourceDiagonal p) ∧
+          (∃ K : Set (Foundations.Substitutions.Geometry.AdelicRepresentation.MinervinoThuswaldnerBridge.SourceAmbient p), IsCompact K ∧
+            ∀ y, ∃ q, y - Foundations.Substitutions.Geometry.AdelicRepresentation.MinervinoThuswaldnerBridge.sourceDiagonal p q ∈ K) :=
+  SourceCoordinates.coveredLaw_eventually_broadCompactModel provided hcover rel hrel
+
+theorem worked_coveredLaw_eventually_pureDiscrete
+    (provided : Law) (hcover : ParrySourceParam.Covers provided)
+    (rel : List ℤ) (hrel : provided rel) :
+    ∃ N, ∀ M, N ≤ M →
+      ∃ (inv : BetaInverseArtifact ⟨rel.length, rel.map Neg.neg⟩)
+        (hinv : constructBetaInverse ⟨rel.length, rel.map Neg.neg⟩ = .ok inv)
+        (C : GreedyBoundCertificate rel) (hc : C.check = true),
+          classifyRelation rel M = .certified C hc ∧
+          let p := ParrySourceParam.ofCertified rel inv hinv C hc
+          Nonempty (SourceCoordinates.LawSpectralBoundaryData rel) ∧
+          Foundations.Substitutions.Geometry.PureDiscreteSpectra
+            (SourceCoordinates.rowSpectralProfile p) :=
+  SourceCoordinates.coveredLaw_eventually_pureDiscrete provided hcover rel hrel
+
+/-- Coverage composes from the exact methodology guarantees; runtime settings do not enter
+this law-level statement. The conclusion refers to physical translation. -/
+theorem worked_exactMethodologies_cover_finalConclusion
+    (provided : Law)
+    (methods : SourceCoordinates.CoveredExactPhysicalMethodologies provided) :
+    SourceCoordinates.FinalPhysicalMethodCovered provided := by
+  intro rel admitted
+  obtain ⟨settings, output, executed, semantic⟩ :=
+    methods.conclusionAvailableInFiniteTime rel admitted
+  exact semantic
+
+/-- The source method's positive law control guarantees eventual finite completion. -/
+theorem worked_internalLaw_source_eventuallyCovered :
+    checkedSourceMethod.EventuallyCovers GreedyMethod.InternalLaw :=
+  checkedSourceMethod_eventually_internalLaw
+
+/-- The permissive law is a semantic noncoverage control, independent of runtime settings. -/
+theorem worked_permissive_finalMethod_not_covered :
+    ¬ SourceCoordinates.FinalPhysicalMethodCovered Law.permissive :=
+  SourceCoordinates.finalPhysicalMethod_not_covered_permissive
+
+#check @SourceCoordinates.CoveredExactPhysicalMethodologies.conclusionAvailableInFiniteTime
+#print axioms worked_exactMethodologies_cover_finalConclusion
+#print axioms worked_permissive_finalMethod_not_covered
+
+/-! ## 2. Final conclusion over the permissive law
+
+The permissive coverage result is the semantic negative-control theorem above.
+Its report is independent of row execution. The following row rejection lemma is
+an execution-stage guarantee and is not used to calculate a law-level verdict.
+-/
+
+theorem worked_lawFailure_is_definitive
+    (rel : List ℤ) (levels : ℕ)
+    (o : BetaInverseObstruction ⟨rel.length, rel.map Neg.neg⟩)
+    (h : classifyRelation rel levels = .lawFails o) :
+    ¬ ParrySourceParam.SourceLaw rel :=
+  SourceCoordinates.classifyRelation_lawFails_not_sourceLaw rel levels o h
 
 /-! ## 3. Rows -/
 
-#eval IO.println "== 3. rows: law verdict and chain depth, each evaluated before the next =="
+#eval IO.println "== 3. rows: source-stage execution and chain depth, each evaluated before the next =="
 
 #eval IO.println (rowReport "golden" [1,1])
 

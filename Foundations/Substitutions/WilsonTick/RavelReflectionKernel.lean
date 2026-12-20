@@ -110,9 +110,15 @@ theorem kernel_pow_nonneg (D : KernelData X ι) (n : ℕ) :
   rw [Complex.mul_conj]
   exact Complex.normSq_nonneg _
 
-/-- **The exponential kernel is positive definite.** -/
-theorem kernel_exp_nonneg (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) :
-    0 ≤ (∫ x, ∫ y, D.f x * starRingEnd ℂ (D.f y) *
+def featurePower (μ : Measure X) (v : X → ι → ℝ) (f : X → ℂ) (n : ℕ) : ℝ :=
+  ∑ g : Fin n → ι, Complex.normSq (∫ x, f x * ((∏ k, v x (g k) : ℝ) : ℂ) ∂μ)
+
+theorem featurePower_nonneg (μ : Measure X) (v : X → ι → ℝ) (f : X → ℂ) (n : ℕ) :
+    0 ≤ featurePower μ v f n := Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+
+/-- Retain any chosen homogeneous degree in the reflection form. -/
+theorem kernel_exp_floor (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) (m : ℕ) :
+    c^m / m.factorial * featurePower μ D.v D.f m ≤ (∫ x, ∫ y, D.f x * starRingEnd ℂ (D.f y) *
       ((Real.exp (c * ∑ i, D.v x i * D.v y i) : ℝ) : ℂ) ∂μ ∂μ).re := by
   classical
   set s : X × X → ℝ := fun p => ∑ i, D.v p.1 i * D.v p.2 i
@@ -162,9 +168,8 @@ theorem kernel_exp_nonneg (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) :
   have hconv := tendsto_integral_of_dominated_convergence (μ := μ.prod μ)
     (fun _ => D.F * D.F * Real.exp (c * K)) (fun N => (hkm N).aestronglyMeasurable)
     (integrable_const _) hdom (Eventually.of_forall hlim)
-  -- each partial integral has nonnegative real part
-  have hpart : ∀ N, 0 ≤ (∫ p, k N p ∂(μ.prod μ)).re := by
-    intro N
+  have hpart : ∀ N, m < N → c^m / m.factorial * featurePower μ D.v D.f m ≤ (∫ p, k N p ∂(μ.prod μ)).re := by
+    intro N hm
     have hexp : ∀ p, k N p = ∑ n ∈ Finset.range N,
         ((c ^ n / n.factorial : ℝ) : ℂ) * (ff p * (((s p) ^ n : ℝ) : ℂ)) := by
       intro p
@@ -180,14 +185,20 @@ theorem kernel_exp_nonneg (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) :
             (by positivity) (by positivity))
     simp_rw [hexp]
     rw [integral_finsetSum _ fun n _ => (hint n).const_mul _, Complex.re_sum]
-    refine Finset.sum_nonneg fun n _ => ?_
-    rw [integral_const_mul, Complex.re_ofReal_mul]
-    refine mul_nonneg (by positivity) ?_
-    rw [integral_prod _ (hint n)]
-    exact kernel_pow_nonneg D n
+    refine le_trans ?_ (Finset.single_le_sum (s := Finset.range N) ?_ (Finset.mem_range.mpr hm))
+    · rw [integral_const_mul, Complex.re_ofReal_mul, integral_prod _ (hint m)]
+      change _ ≤ c^m / m.factorial * (∫ x, ∫ y, D.f x * starRingEnd ℂ (D.f y) *
+        (((∑ i, D.v x i * D.v y i) ^ m : ℝ) : ℂ) ∂μ ∂μ).re
+      rw [kernel_pow_eq,Complex.re_sum]
+      simp only [Complex.mul_conj,Complex.ofReal_re,featurePower,le_refl]
+    · intro n _
+      rw [integral_const_mul, Complex.re_ofReal_mul]
+      refine mul_nonneg (by positivity) ?_
+      rw [integral_prod _ (hint n)]
+      exact kernel_pow_nonneg D n
   have hre := (Complex.continuous_re.tendsto _).comp hconv
-  have h0 : 0 ≤ (∫ p, kinf p ∂(μ.prod μ)).re :=
-    ge_of_tendsto hre (Eventually.of_forall hpart)
+  have h0 : c^m / m.factorial * featurePower μ D.v D.f m ≤ (∫ p, kinf p ∂(μ.prod μ)).re :=
+    ge_of_tendsto hre ((eventually_gt_atTop m).mono hpart)
   have hkinf : Integrable kinf (μ.prod μ) :=
     Integrable.mono' (integrable_const (D.F * D.F * Real.exp (c * K)))
       (hffm.mul (Complex.measurable_ofReal.comp
@@ -200,6 +211,13 @@ theorem kernel_exp_nonneg (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) :
           _ ≤ c * K := mul_le_mul_of_nonneg_left (hsb p) hc)
   rw [integral_prod _ hkinf] at h0
   exact h0
+
+/-- **The exponential kernel is positive definite.** -/
+theorem kernel_exp_nonneg (D : KernelData X ι) {c : ℝ} (hc : 0 ≤ c) :
+    0 ≤ (∫ x, ∫ y, D.f x * starRingEnd ℂ (D.f y) *
+      ((Real.exp (c * ∑ i, D.v x i * D.v y i) : ℝ) : ℂ) ∂μ ∂μ).re := by
+  exact (mul_nonneg (by positivity) (featurePower_nonneg μ D.v D.f 0)).trans
+    (kernel_exp_floor D hc 0)
 
 end
 

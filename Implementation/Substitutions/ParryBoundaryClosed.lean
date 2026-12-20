@@ -1,10 +1,10 @@
 import Implementation.Substitutions.ParryBoundaryWiring
-import Implementation.Substitutions.ParryLocalFactor
+import Implementation.Substitutions.SourceLocalFactor
 import Foundations.Substitutions.Geometry.WeightedPowerBasisStable
 
 /-! # The Parry Boundary with law-derived beta-conjugate and local factors
 
-Only the relation admitted by the irreducible Pisot law and the selected
+Only the relation admitted by the internal method law and the selected
 prime-place data are inputs. The stable carrier is the relation's power
 basis, not the generally larger Parry letter space.
 -/

@@ -15,9 +15,11 @@ import Foundations.RauzyNumeration
 import Foundations.RauzyTiling
 import Foundations.RauzyBoundaryGraph
 
-/-! # Adelic arithmetic of the incidence polynomial
+/-! # adelic / non-unit arithmetic of the incidence polynomial
 
-Following Siegel and Thuswaldner, *Topological properties of Rauzy fractals*.
+Parted out of `Sources/SiegelRauzyFractals.lean` (Siegel–Thuswaldner, Mém.
+SMF 118).  Faithful transcription of Siegel's own presentation — not routed
+through Queffélec, *Substitution Dynamical Systems – Spectral Analysis*
 -/
 
 namespace Foundations
@@ -352,6 +354,7 @@ def polyZModP (p : ℕ) (coeffs : Array ℤ) : Array (ZMod p) :=
   coeffs.map (fun a => (Int.cast a : ZMod p))
 
 
+-- ── appended from Sources/SiegelRauzyFractals.lean (capstone-scaffolding split) ──
 
 /-- Bridge: the FLV coefficient
 array is the coefficient list of the `Polynomial ℤ` characteristic

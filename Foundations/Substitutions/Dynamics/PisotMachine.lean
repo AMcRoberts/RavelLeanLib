@@ -2,15 +2,18 @@ import Foundations.Substitutions.Dynamics.PisotAutomaton
 import Foundations.Substitutions.Dynamics.PisotCarrier
 
 /-!
-# The Pisot certificate automaton
+# The Pisot halting automaton
 
-`accepts k` decodes the certificate at index `k` and checks its validity.
-An accepted certificate would refute `PisotConjectureTrap`.
+`accepts k` decodes the `k`-th certificate and decides its validity exactly.
+The automaton halts at the first accepted `k`.
 
-`NeverHalts` says every index is rejected. `neverHalts_iff` gives its
-equivalence with the trap conjecture given certificate completeness,
-which `PisotComplete.lean` establishes. `Resolution.neverHalts` proves
-`NeverHalts` in `PisotResolution.lean`.
+* `NeverHalts : Prop := ∀ k, accepts k = false` — the new axiom (Π₁).
+* `halts_refutes`: `accepts k = true → ¬ PisotConjectureTrap` (soundness, proved).
+* `conjecture_neverHalts`: `PisotConjectureTrap → NeverHalts` (proved).
+* `LCP_neverHalts`: `LinearCarrierPrinciple → NeverHalts` (proved).
+* `Completeness : Prop` — every counterexample has a valid certificate; with it,
+  `NeverHalts ↔ PisotConjectureTrap`. (Open formal obligation: Stein-certificate
+  existence, bracket refinement, representability of the closure in `ℚ(β)`.)
 -/
 
 namespace PisotSpec
@@ -44,7 +47,7 @@ def accepts (k : ℕ) : Bool :=
   | some ⟨_, c⟩ => decide c.Valid
   | none => false
 
-/-- The automaton rejects every certificate index. -/
+/-- **The new axiom** (Π₁): the automaton never halts. -/
 def NeverHalts : Prop := ∀ k, accepts k = false
 
 theorem halts_refutes (k : ℕ) (h : accepts k = true) : ¬ PisotConjectureTrap := by

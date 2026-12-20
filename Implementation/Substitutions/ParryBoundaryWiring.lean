@@ -8,7 +8,7 @@ import Foundations.Substitutions.Semantics
 # Compatibility Boundary wiring with supplied legacy factors
 
 `ConstructorSemanticCertificate parrySchema` for every relation the irreducible
-Pisot law admits. Everything the constructor owns is built from the law: the
+internal law admits. Everything the constructor owns is built from the law: the
 alphabet table, the weights (integer greedy vectors), reachability, the expansion
 datum, the exact first-coincidence bound, the Γ-descent, and the place data.
 This legacy entry point retains supplied letter-space factors for callers

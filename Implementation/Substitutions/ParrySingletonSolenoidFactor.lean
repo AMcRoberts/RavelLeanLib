@@ -5,7 +5,7 @@ import Foundations.Substitutions.Geometry.StableIntegerSeparation
 Every coordinate is a genuine unindexed labelled interval configuration.
 The seed includes all inflation levels, rather than only its periodic
 level-zero configuration. -/
-namespace Implementation.Substitutions.ParryCoordinates
+namespace Implementation.Substitutions.SourceCoordinates
 open Foundations Foundations.Substitutions Foundations.Spectral
 open Foundations.Spectral.RationalLyapunov Foundations.Substitutions.Geometry
 open Foundations.FiniteAdelicCarrier.Executable
@@ -270,4 +270,4 @@ theorem singleton_seed_character (p : ParrySourceParam) (hN : p.scan.N = 1)
   rw [(singletonHierarchyEquiv p hN).apply_symm_apply]
   exact seed_character_value p s r
 
-end Implementation.Substitutions.ParryCoordinates
+end Implementation.Substitutions.SourceCoordinates

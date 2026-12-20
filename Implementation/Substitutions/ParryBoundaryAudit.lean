@@ -1,6 +1,6 @@
 import Implementation.Substitutions.ParryFinalConclusion
-import Implementation.Substitutions.ParryTilingBlock
-import Implementation.Substitutions.ParryNeighborExamples
+import Implementation.Substitutions.SourceTilingBlock
+import Implementation.Substitutions.SourceNeighborExamples
 
 /-!
 Per-row audit of the existing Boundary. Coverage proofs and execution results
@@ -10,7 +10,7 @@ Only claims actually present in the live Boundary/tiling chain are certified.
 namespace Implementation.Substitutions
 open Foundations.Substitutions Foundations.Substitutions.Semantics
 open Foundations.FiniteAdelicCarrier.Executable
-open Foundations.Substitutions.Geometry.UnimodularSpecialization.MinervinoThuswaldnerBridge
+open Foundations.Substitutions.Geometry.AdelicRepresentation.MinervinoThuswaldnerBridge
 
 inductive BoundaryComponent where
   | inverse | rootCertificate | greedyChoice | coincidence
@@ -55,15 +55,15 @@ theorem boundaryComponent_certified (p : ParrySourceParam) (c : BoundaryComponen
   | gammaDescent => exact (parryConclusionWitness p).final.2.1
   | compactSubtiles => exact (parryConclusionWitness p).final.2.2.1
   | completedGIFS => exact (parryConclusionWitness p).final.2.2.2
-  | multipleTiling => exact ⟨parryMultipleTilingBlock p⟩
+  | multipleTiling => exact ⟨sourceMultipleTilingBlock p⟩
 
 /-- Reuse the existing Boundary sufficiency at the actual relation. This
 statement remains available even if a bounded execution cannot construct its
 stage source within the requested settings. -/
-theorem boundary_component_coverage_under_law (rel : List ℤ)
-    (hlaw : Law.irreduciblePisot rel) :
+theorem boundary_component_coverage_under_sourceLaw (rel : List ℤ)
+    (hsource : ParrySourceParam.SourceLaw rel) :
     ∃ p : ParrySourceParam, p.rel = rel ∧ ∀ c : BoundaryComponent, c.Certified p := by
-  obtain ⟨p,hp⟩ := (ParrySourceParam.stage_exists_iff_law rel).2 hlaw
+  obtain ⟨p,hp⟩ := (ParrySourceParam.stage_exists_iff_sourceLaw rel).2 hsource
   exact ⟨p,hp,boundaryComponent_certified p⟩
 
 inductive ComponentExecution where
@@ -150,15 +150,17 @@ def boundaryComponentDiagnostics (p : ParrySourceParam) (settings : BoundaryAudi
       "compact subtile recipe: this row's ring, substitution, integer weights and exact images",
    mk .completedGIFS "LawConclusionWitness.final" .recipeAvailable
       "completed graph-directed equations for this row",
-   mk .multipleTiling "parry_multiple_tiling / parryMultipleTilingBlock" .recipeAvailable
+   mk .multipleTiling "source_multiple_tiling / sourceMultipleTilingBlock" .recipeAvailable
       "relative carrier is covered; constant positive degree off frontiers"]
 
 def multiplicityPending (_ : ParrySourceParam) : String :=
   "    multiplicity-one: per-row neighbor certificate required"
 
 def spectralPending (_ : ParrySourceParam) : String :=
-  "    eigenfunctions: no spectral profile bound to this row in the current Boundary\n" ++
-  "    spectral completeness: no pure-discrete-spectrum field in the current LawConclusionWitness"
+  "    eigenfunctions: downstream row/adelic/window spectral arguments are total once this source exists " ++
+  "(ParryLawCapabilityAudit)\n" ++
+  "    spectral boundary: source coverage supplies LawSpectralBoundaryData; the canonical companion " ++
+  "solenoid has Haar translation pure discrete spectrum (physical configuration conjugacy is separate)"
 
 /-- The multiplicity and spectral lines are supplied by the caller: the default prints that they
 are not computed here; `WorkedExamples_Cached` supplies the stored-witness verdict and the
