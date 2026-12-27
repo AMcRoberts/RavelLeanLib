@@ -1,3 +1,4 @@
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGProjections
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGSpectrum
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeTimeAction
 
@@ -150,7 +151,10 @@ theorem joint_from_record_data
   have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (cells bad))
   obtain ⟨i,fit,live,delay⟩ := signal words
   obtain ⟨P,Q,_,_⟩ := record_sector hg hs C
-  let Y : ATGPreparation C := ⟨P,i,fit,Waiting.ATG.exit_of_signal C hs live fit,delay⟩
+  have clear (d : ℕ) : ∃ r, ((Waiting.ATG.geometry C.law i d).capacity r).det ≠ 0 := by
+    obtain ⟨r,full⟩ := Waiting.ATG.closed_population C hs fit live d
+    exact ⟨r,by rw [(full r le_rfl).1,Matrix.det_one]; exact one_ne_zero⟩
+  let Y : ATGPreparation C := ⟨P,i,fit,clear,delay⟩
   exact ⟨q,hq,S,C,Y.assemble hg hs words (build P Q words)⟩
 
 end CrossTime

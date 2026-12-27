@@ -49,6 +49,24 @@ uses this action's temporal sector for the boundary limit.
 `closure_spectrum` proves the hierarchy properties, identification,
 moment and energy-line statements for the same closure.
 
+## The capacity spectrum on the Wilson record
+
+[ATGProjections](RavelCloverNativeATGProjections.lean) computes every
+entry of the operator on the population present at a given starting cut.
+A diagonal entry becomes one at its mark's first payment and stays one.
+The only possible eigenvalues are zero and one. Successive increments
+are pairwise orthogonal. Once a population clears, the increments sum
+to the identity on that population. The nonvanishing signal in
+`joint_from_record_data` supplies this clearance.
+
+`total_exits` proves summability of the final-edge charges across all
+cuts, including when some births persist. `previous_charges` reads the
+earlier waiting charges from the same projection with different weights.
+`interval_balance` gives the exact finite sum including the inventories
+at both endpoints. The operator acts on Wilson birth indices. Its
+eigenvalues describe payments, separately from the physical energy
+spectrum of the trace sector.
+
 ## Native marks as the carrier population
 
 [Waiting.ATG](RavelCloverNativeATG.lean) uses the original unpaid set
