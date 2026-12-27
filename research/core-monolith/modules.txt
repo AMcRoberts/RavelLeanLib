@@ -422,3 +422,5 @@ Foundations.NumberTheory.AbelianSurfaces.ATG.Reflection
 Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
 Foundations.Substitutions.SpectralBridge.PhysicalSymbolic
 Foundations.Substitutions.SpectralBridge.SharedHistory
+Foundations.Substitutions.SpectralBridge.SpectralIdentification
+Foundations.NumberTheory.AbelianSurfaces.ATG.Identification

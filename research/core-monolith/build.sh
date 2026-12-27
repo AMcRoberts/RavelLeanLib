@@ -170,7 +170,23 @@ file. The most direct entry points are every_trapped_overlap and every_singular_
    a Pisot polynomial and a positive eigenlength system, allowing singular matrices.
    original_three_way includes trap freedom in the invertible Pisot case.
 
-The later ATG chapters treat marked Hecke readings for abelian surfaces.
+8. Spectral identification (Ravel.History)
+   actual_flow constructs an edge observable with zero correlation on an
+   interval. No finite sum of eigenfunctions equals it. mode_eigen gives
+   continuous modes at every resonant frequency, orthogonal in L² for
+   distinct frequencies. integer_modes evaluates this for signed integers.
+   singular_sheet_spectrum carries the seam tiling through to an invariant
+   law on its orbit closure and the spectral conclusions for that law.
+   symbol_identification proves that a finite spectral sum for the letter
+   at the origin forces a common period almost everywhere and conversely.
+   This distinguishes finite sums from limits of finite sums.
+
+9. A common finite family of tests
+   spectral_identification detects all eigenlines in a finite-dimensional
+   space of observations by one finite selection of times.
+   ATG.identify_marked applies the same argument to the Hecke action.
+   ATG.surface_pigeonhole needs an analytic family with finite compatibility.
+   The construction of that family for every surface remains open.
 Monolith assembly (sources unchanged): modules placed after
 $(grep -v '^#' "$here/late.txt" | sed 's/^/  /')
 only when they import it; private renames:

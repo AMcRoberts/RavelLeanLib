@@ -2,7 +2,7 @@
 
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
-The [core monolith](research/core-monolith/CoreMonolith.v7.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
+The [core monolith](research/core-monolith/CoreMonolith.v8.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
 
 **Every positive choice of tile lengths.** The language admits a two-sided tiling exactly when the lengths of the substituted words are unbounded. This same test decides whether the physical translation flow admits an invariant probability measure. See [all_positive_placements](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L102).
 
@@ -24,6 +24,12 @@ For any finite complete overlap packet with unmatched states, [indexed_gap](Foun
 
 **Blind construction of the length sets.** Given the image arities, the coefficient box and the polynomial coefficients, [box_lengths](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L656) computes the exact family of sets compatible with the image equations. It uses the trap constructor's integral multiplication by β. Neither a source word nor an incidence matrix is input. The same assignment works at every depth, and [assembly_read](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L665) connects its prefixes to the clock calculation. The box specifies the finite search domain. The spectral tests below work independently of how the lengths were obtained.
 
+**A spectral conclusion for each singular sheet.** [singular_sheet_spectrum](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L706) gives an invariant probability supported on the orbit closure of the very same seam tiling. For every invariant probability on any physical hull, the indicator that an edge lies in a short open interval has [zero autocorrelation on a full interval of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L243). It is nonzero in L² and [cannot equal a finite sum of eigenfunctions](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L320). A limit of such sums is still possible.
+
+**Actual eigenfrequencies.** For every real r for which r times every tile width is integral, the [edge phase](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L114) gives a continuous eigenfunction of the flow, nonzero in L². Distinct such frequencies are [orthogonal](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L133). The same formula gives [all integer frequencies](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L683) for signed integral displacements. Additional eigenfrequencies can occur.
+
+**Symbolic spectrum.** For each invariant probability, [symbol_identification](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L586) proves that the letter at the origin is a finite sum of eigenfunctions exactly when one positive period works almost everywhere. In that case every L² observable is a finite sum. The proof uses a repeated block in a finite alphabet and propagates its equality through the spectral recurrence.
+
 **One history for every substitution and every signed length assignment.** The trap constructor already records prefixes before choosing a clock. At each depth [blind_exact](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L480) characterizes the finite set of paired differences using one source assignment for both prefixes. For integer lengths, [integral_exact](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L507) proves both directions of the resulting value set. Each [ordered child cut](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L401) retains its parent prefix and its position inside the parent.
 
 At any physical time, [clock_reading](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L987) uses a single integer vector. Summing its entries gives the shift index. Weighting by signed lengths gives directed displacement. Weighting by absolute lengths gives the boundary time relative to the starting boundary. The word and the offset recover the physical tiling.
@@ -42,22 +48,35 @@ The [comparison](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#
 
 For common width the proof [reads back every invariant shift probability](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L902) after spreading it over the interval. In the other direction the integer action transports the word and fixes the relative position. Continuous observables of both coordinates recover the full translation spectrum. The argument uses no assumption of unique ergodicity or outside suspension theorem.
 
-## Core monolith v7
+## Spectral machine results for the selected two-, three- and four-letter inputs
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v7.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+The project’s October classification run covers 13,368 substitutions in the selected table. Replay on one representative of each of the 1,054 classes under letter relabeling reproduced every verdict. The [machine](Foundations/Substitutions/Dynamics/SubstitutionSpectralMachine.lean#L3750) also reconstructs the substitution and seed for each completed representative.
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v7.sources.sha256) and check the single file from the repository root.
+| Spectrum reported by the machine | Rows | Relabeling classes |
+| --- | ---: | ---: |
+| Pure point | 6,564 | 506 |
+| Zero-frequency atom and singular continuous part | 6,036 | 469 |
+| Pure point and singular continuous parts, tagged NC | 720 | 75 |
+| Pure point and absolutely continuous parts | 48 | 4 |
+
+The NC group includes 524 constant-length rows, 52 unequal-length integer-expansion rows and 144 irrational Pisot rows. These are computational results for the selected inputs. The reconstruction check concerns the input data. Lean's spectral conclusions and their hypotheses are stated separately above.
+
+## Core monolith v8
+
+The [standalone Lean file](research/core-monolith/CoreMonolith.v8.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). [One finite set of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L812) detects all eigenlines in any fixed finite-dimensional space of observations. The space need not be invariant. [identify_marked](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L15) gives the corresponding finite selection of Hecke operators. [surface_pigeonhole](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L37) produces a single analytic eigensection if one finite-dimensional analytic space supplies a nonzero solution on every finite set of operators. Constructing that space and proving compatibility for every abelian surface over ℚ remain open.
+
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v8.sources.sha256) and check the single file from the repository root.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v7.sources.sha256
-(cd research/core-monolith && sha256sum --check CoreMonolith.v7.lean.sha256)
-lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v7.lean
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v8.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v8.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v8.lean
 ```
 
 To check the same development as separate modules, build its two entry points.
 
 ```sh
-lake build Foundations.Substitutions.SpectralBridge.SharedHistory Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
+lake build Foundations.NumberTheory.AbelianSurfaces.ATG.Identification
 ```
 
 The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.
