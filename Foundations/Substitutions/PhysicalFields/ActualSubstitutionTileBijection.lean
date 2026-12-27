@@ -105,9 +105,9 @@ theorem child_parent_owns (P : LabelledIntervalPartition A ell) (sigma : A → L
   dsimp [childPoint]
   constructor
   · apply (le_div_iff₀ hb).mpr
-    nlinarith
+    linear_combination h0
   · apply (div_lt_iff₀ hb).mpr
-    nlinarith
+    linear_combination h1
 
 theorem childPoint_injective (P : LabelledIntervalPartition A ell) (sigma : A → List A)
     (beta : ℝ) (hb : 0 < beta) (hlen : ∀ a, total ell (sigma a)=beta*ell a) :
@@ -144,11 +144,11 @@ theorem children_cover (P : LabelledIntervalPartition A ell) (sigma : A → List
   obtain ⟨t,ht,hl,hu⟩ := P.cover (x/beta)
   have hlow : 0 ≤ x-beta*t.1 := by
     have h := (le_div_iff₀ hb).mp hl
-    nlinarith
+    linear_combination h
   have hhigh : x-beta*t.1 < total ell (sigma t.2) := by
     rw [hlen]
     have h := (div_lt_iff₀ hb).mp hu
-    nlinarith
+    linear_combination h
   obtain ⟨j,hjlow,hjhigh⟩ := word_cover ell P.length_pos (sigma t.2) (x-beta*t.1) hlow hhigh
   refine ⟨⟨⟨t,ht⟩,j⟩,?_,?_⟩ <;> dsimp [childPoint] <;> linarith
 

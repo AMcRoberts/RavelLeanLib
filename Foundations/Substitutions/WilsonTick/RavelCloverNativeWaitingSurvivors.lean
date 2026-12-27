@@ -425,34 +425,6 @@ theorem no_access_of_bounded_slope (fit : radius i ≤ traceRadius) {B : ℝ}
   exact Real.not_summable_natCast_inv
     ((summable_nat_add_iff (f := fun n : ℕ => (n:ℝ)⁻¹) (i+b+1)).mp tail)
 
-open PisotSpec PisotSpec.ResetBranching in
-/-- Common descendants at every address, even with a single common
-depth over all horizons, do not force Wilson payment without the
-relation between the addresses and the native dynamics. The assertion
-quantifies over abstract laws only. -/
-theorem geometric_separation {n : ℕ} {σ : PisotSpec.Subst n} {β : ℝ} {ℓ : Fin n → ℝ}
-    (hn : 2 ≤ n) (pisot : PisotSpec.IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : σ.LengthVec β ℓ) {x y : Fin n} (ne : x ≠ y)
-    (fit : radius i ≤ traceRadius) :
-    ∃ d, (∀ k j, ∃ T, Below σ d (y,ReturnPair.site x y k j) T ∧
-      Below σ d (x,ReturnPair.site x y k j) T) ∧
-      ∀ E : ℝ, 0 < E → ∃ μ : History.Law,
-        (∀ j, size μ j = Real.exp (-radius j * E)) ∧
-        (∀ K, TileChains.Slow σ β (ReturnPair.sheet x y μ i K)) ∧
-        ¬ Summable (fun k => tick (i+k)*count μ i k) := by
-  obtain ⟨d,A,common⟩ := ReturnPair.all_sites hn pisot irr lengths ne
-  refine ⟨d,fun k j => ?_,fun E _ => ?_⟩
-  · obtain ⟨T,_,l,r⟩ := common k j
-    exact ⟨T,l,r⟩
-  · obtain ⟨μ,hμ⟩ := arbitrary_diagonal (fun j => Real.exp (-radius j * E))
-      (fun _ => (Real.exp_pos _).le)
-    refine ⟨μ,fun j => congrFun hμ j,ReturnPair.sheet_slow hn pisot irr lengths x y μ i,
-      no_access_of_bounded_slope (ν := μ) (B := E) fit ?_⟩
-    intro k
-    rw [hμ,← Real.exp_add,tick]
-    exact le_of_eq (congrArg Real.exp (by ring))
-
 /-- Exact spectral criterion for eventual removal. The first moment is
 that of the original energy measure before exponential tilting. -/
 theorem speed_iff (cut : HasEnergyCutoffs ρ) (hn : ρ (Iio 0) = 0) :

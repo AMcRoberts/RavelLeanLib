@@ -98,12 +98,11 @@ that survives true suffix sharing has exactly zero outgoing charge.
 No recurrence of a specific circuit is needed. -/
 theorem deep_address_circuits_zero (sigma : Subst n) (beta : ℝ)
     (ell : Fin n → ℝ)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (envelope : Finset (Fin n → ℤ)) :
+    (deep : NoDivisible sigma.mat) (envelope : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ {root : Address n} {phase : (Fin n → ℤ) × (Fin n → ℤ)},
       Route (SignedAddressEdge sigma beta ell k) root root phase →
       phase.2 ∈ envelope → phase.2 = 0 := by
-  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat irreducible nonunit envelope
+  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat deep envelope
   refine ⟨k,?_⟩
   intro root phase trace bounded
   exact (test _ bounded).1 ⟨phase.1,address_circuit_divisibility sigma beta ell k trace⟩

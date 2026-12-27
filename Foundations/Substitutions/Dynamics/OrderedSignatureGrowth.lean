@@ -149,14 +149,14 @@ theorem weighted_signature_eigenproduct {K : Type*} [Field K] [Algebra ℚ K]
 exact positive child-length conservation must obey the integer-power
 bound `|det M|^d ≤ β^n`. No reversal or boundedness hypothesis is used. -/
 theorem weighted_signature_degree_bound
-    (M : Matrix A A ℤ) {beta : ℝ} (pisot : PisotSpec.IsPisotPoly M.charpoly beta)
-    (irr : Irreducible (M.charpoly.map (Int.castRingHom ℚ))) (det : M.det ≠ 0)
+    (M : Matrix A A ℤ) {beta : ℝ} (pisot : PisotSpec.IsPisotPoly M.charpoly beta) (det : M.det ≠ 0)
     (C : Matrix V V ℤ) (mass : V → ℝ) (nonnegative : ∀ i j, 0 ≤ C i j)
     (positive : ∀ v, 0 < mass v)
     (balance : ∀ j, ∑ i, mass i * (C i j : ℝ) = beta * mass j)
     (d : ℕ) (H : Matrix (Fin d → A) V ℤ) (signal : H ≠ 0)
     (inter : wordTensor M d * H = H * C) :
     |(M.det : ℝ)| ^ d ≤ beta ^ Fintype.card A := by
+  have irr := PisotSpec.charpoly_irreducible_of_det pisot det
   classical
   let P := M.charpoly.map (Int.castRingHom ℚ)
   let K := P.SplittingField
@@ -166,7 +166,7 @@ theorem weighted_signature_degree_bound
   obtain ⟨W, r, basis, rows, inj, roots⟩ := left_eigenrows_of_irreducible_splitting M irr split
   have determinant := eigenrows_product_eq_incidence_det M W r basis rows
   obtain ⟨perron, _, fullRoots, _, contracting, normEq⟩ :=
-    pisot_splitting_root_data M pisot irr det split r inj roots determinant place
+    pisot_splitting_root_data M pisot det split r inj roots determinant place
   obtain ⟨u, _, _, _, tupleBound, _⟩ :=
     weighted_signature_eigenproduct M W r basis rows C mass beta nonnegative positive balance
       place d H signal inter
@@ -255,7 +255,6 @@ mass-conserving child transfer and every leading signature degree.
 It is built before choosing the family or the degree. -/
 theorem unit_incidence_signature_spectral_filter (M : Matrix A A ℤ) {beta : ℝ}
     (pisot : PisotSpec.IsPisotPoly M.charpoly beta)
-    (irr : Irreducible (M.charpoly.map (Int.castRingHom ℚ)))
     (unit : |M.det| = 1) :
     let K := (M.charpoly.map (Int.castRingHom ℚ)).SplittingField
     ∃ S : Finset K, ∀ (C : Matrix V V ℤ) (mass : V → ℝ),
@@ -272,6 +271,8 @@ theorem unit_incidence_signature_spectral_filter (M : Matrix A A ℤ) {beta : �
   let _ : Normal ℚ K := Polynomial.SplittingField.instNormal P
   let place : K →ₐ[ℚ] ℂ := IsAlgClosed.lift
   have split : (P.map (algebraMap ℚ K)).Splits := Polynomial.SplittingField.splits P
+  have irr := PisotSpec.charpoly_irreducible_of_det pisot
+    (fun h => by rw [h, abs_zero] at unit; exact zero_ne_one unit)
   obtain ⟨W, r, basis, rows, inj, roots⟩ := left_eigenrows_of_irreducible_splitting M irr split
   have det : M.det ≠ 0 := by
     intro zero
@@ -279,7 +280,7 @@ theorem unit_incidence_signature_spectral_filter (M : Matrix A A ℤ) {beta : �
     omega
   have determinant := eigenrows_product_eq_incidence_det M W r basis rows
   obtain ⟨perron, _, fullRoots, _, contracting, normEq⟩ :=
-    pisot_splitting_root_data M pisot irr det split r inj roots determinant place
+    pisot_splitting_root_data M pisot det split r inj roots determinant place
   have alg : IsAlgebraic ℚ (r perron) := Algebra.IsAlgebraic.isAlgebraic _
   have normOne : (∏ i, ‖place.toRingHom (r i)‖) = 1 := by
     change (∏ i, ‖place (r i)‖) = 1
@@ -306,7 +307,6 @@ theorem unit_incidence_signature_spectral_filter (M : Matrix A A ℤ) {beta : �
 reversing the sheets negates the actual signature. -/
 theorem unit_incidence_signature_odd_spectral_filter (M : Matrix A A ℤ) {beta : ℝ}
     (pisot : PisotSpec.IsPisotPoly M.charpoly beta)
-    (irr : Irreducible (M.charpoly.map (Int.castRingHom ℚ)))
     (unit : |M.det| = 1) :
     let K := (M.charpoly.map (Int.castRingHom ℚ)).SplittingField
     ∃ S : Finset K, ∀ (C : Matrix V V ℤ) (mass : V → ℝ),
@@ -318,7 +318,7 @@ theorem unit_incidence_signature_odd_spectral_filter (M : Matrix A A ℤ) {beta 
         ∃ lambda ∈ S, ∃ f : V → K, f ≠ 0 ∧
           f ᵥ* C.map (Int.castRingHom K) = lambda • f ∧
           ∀ v, f (swap v) = -f v := by
-  obtain ⟨S, filter⟩ := unit_incidence_signature_spectral_filter (V := V) M pisot irr unit
+  obtain ⟨S, filter⟩ := unit_incidence_signature_spectral_filter (V := V) M pisot unit
   refine ⟨S, fun C mass hC positive balance d H swap signal odd inter => ?_⟩
   obtain ⟨z, inS, f, survives, row, c, read⟩ :=
     filter C mass hC positive balance d H signal inter
@@ -414,7 +414,7 @@ theorem actual_pisot_balanced_family_first_degree_norm_bound {n : ℕ} (sigma : 
     balanced_family_signature_intertwines sigma.img x y children d
       (fun s => (actualBalancedChildren_reconstruct sigma.img T closed balanced s).1.symm)
       (fun s => (actualBalancedChildren_reconstruct sigma.img T closed balanced s).2.symm) lower
-  have bound := weighted_signature_degree_bound sigma.mat pisot irred det C mass
+  have bound := weighted_signature_degree_bound sigma.mat pisot det C mass
     (fun i j => Int.natCast_nonneg _) masses conservation d H Hnonzero inter
   refine ⟨d,hd,?_, fun s ps => lower ⟨s,ps⟩,a.val,a.property,q,len,signal⟩
   simpa only [Fintype.card_fin] using bound

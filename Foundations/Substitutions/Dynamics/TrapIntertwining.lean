@@ -9,7 +9,7 @@ through.
 
 If every trap offset lies in the `ℤ`-span of the letter lengths (true for descendants of real
 overlaps: offsets are differences of tile positions), each overlap length is an integer combination
-of letter lengths: `ovLen o = Σ_a ℓ_a c(o)_a`. For an irreducible Pisot substitution the lengths admit
+of letter lengths: `ovLen o = Σ_a ℓ_a c(o)_a`. For an invertible Pisot substitution the lengths admit
 no integer relation, so the overlap-length eigen-identity of the trap transfer `A` lifts to an exact
 integer identity
 
@@ -65,16 +65,16 @@ theorem trap_len_eigen_real (s : T) :
     push_cast; rw [← h]
   exact_mod_cast h'
 
-/-- **Integer intertwining.** For an irreducible Pisot substitution, if every trap offset has an
+/-- **Integer intertwining.** For an invertible Pisot substitution, if every trap offset has an
 integer coefficient vector `d`, then the overlap-length coefficient vectors `c(t) = ovCoeff ℓ t (d t)`
 satisfy `Σ_t A t s • c(t) = M c(s)` exactly over `ℤ`. -/
-theorem trap_intertwine (hσ : σ.IrredPisot) (hP : IsPisotPoly σ.mat.charpoly β)
+theorem trap_intertwine (hσ : σ.InvertiblePisot) (hP : IsPisotPoly σ.mat.charpoly β)
     (d : T → Fin n → ℤ) (hd : ∀ s : T, s.1.2.2 = ∑ a, ℓ a * (d s a : ℝ)) (s : T) :
     (∑ t : T, (trapMatZ hℓ hβ T hTo hT t s) • ovCoeff ℓ t.1 (d t)) =
       σ.mat.mulVec (ovCoeff ℓ s.1 (d s)) := by
   classical
   apply sub_eq_zero.mp
-  apply σ.lam_injective_of_irredPisot hσ hP hℓ
+  apply σ.lam_injective_of_invertiblePisot hσ hP hℓ
   -- pair both sides with ℓ
   have hL : ∑ a, ℓ a * (((∑ t : T, (trapMatZ hℓ hβ T hTo hT t s) • ovCoeff ℓ t.1 (d t)) a : ℤ) : ℝ)
       = β * ovLen ℓ s.1 := by

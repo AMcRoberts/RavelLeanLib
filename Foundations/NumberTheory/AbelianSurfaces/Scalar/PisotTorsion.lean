@@ -12,7 +12,7 @@ variable {p : ℕ} [Fact p.Prime]
 local notation "O" => ℤ_[p]
 local notation "K" => ℚ_[p]
 
-theorem fixed_precision (p : ℕ) [Fact p.Prime] (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem fixed_precision (p : ℕ) [Fact p.Prime] (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let T := placedIncidence σ e
     ∃ k, goodDigits p k (T.map (Int.castRingHom ℤ_[p]))
@@ -91,7 +91,7 @@ theorem pair_or_separation (sc : scalarEndomorphisms A) (k : ℕ) (T U : Four O)
   · intro m n lt e he
     exact hit ((hit_iff_uniform A d.basis k T U good).mpr (one_collision A d sc lt e))
 
-theorem pisot_tate_transfer (p : ℕ) [Fact p.Prime] (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem pisot_tate_transfer (p : ℕ) [Fact p.Prime] (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let M := placedIncidence σ e
     let T := M.map (Int.castRingHom ℤ_[p])

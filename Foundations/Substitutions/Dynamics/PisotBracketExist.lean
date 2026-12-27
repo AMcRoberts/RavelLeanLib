@@ -208,7 +208,7 @@ theorem bracket_exists (p : ℤ[X]) (β : ℝ) (hP : IsPisotPoly p β) (W : List
       have h2γ : 2 * γ ≤ 1 / B := by
         calc 2 * γ ≤ 2 * (1 / (2 * B)) := by linarith
           _ = 1 / B := by field_simp
-      have hBc : (B - 1) * (|realVal w β| / 2) ≤ B * (|realVal w β| / 2) := by nlinarith
+      have hBc : (B - 1) * (|realVal w β| / 2) ≤ B * (|realVal w β| / 2) := by linear_combination hcw
       have hBc0 : 0 ≤ (B - 1) * (|realVal w β| / 2) := mul_nonneg (by linarith) hcw.le
       calc ((hi : ℝ) - lo) * bndVec w (max |lo| |hi|) ≤ ((hi : ℝ) - lo) * bndVec w Rb :=
             mul_le_mul_of_nonneg_left hbnd hw0

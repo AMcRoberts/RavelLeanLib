@@ -125,20 +125,6 @@ variable {g : GaugeGroup} {slope : ℝ} {i : ℕ}
   {W : Recut.Tables} {row base : ℕ → History.Law} {rows : Bands.Rows}
   {P : Target} (F : Forest P) (b : Fin F.roots)
 
-/-- The original substitution supplies the contraction. The remaining
-estimate concerns the signed first entries on the two Wilson planes. -/
-theorem pisot_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (nc : ¬ coincident (F.seed b)) {D c : ℝ} (rate : c < 43/192)
-    (cap : ∀ L : List (ℕ × ℕ), Ordered L →
-      (∀ w ∈ L, window C.law i w.1 w.2 ∧ 8 ≤ w.2) →
-      ∃ᶠ a in nested, (block P).matched F b g slope (m a.2) (o a.1) i L ≤ D + c * bill i L) :
-    anchored g slope m o ∧ Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ x, S.Calibrated x) :=
-  (block P).signed_transfer F b hg hs C fit nc rate cap
-
 end GridProduct
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.WilsonConditioner

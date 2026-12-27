@@ -3,27 +3,25 @@ import Foundations.Substitutions.Dynamics.PisotIrreducible
 /-!
 # Specification: substitutions, real overlaps, traps, and the conjecture
 
-This file fixes the MEANING of the Pisot halting axiom. Nothing here is computational.
+The geometric specification used by the Pisot certificate automaton.
 
 * `Subst n`: images of `n` letters. `mat`: incidence matrix, `mat a b = #a in σ(b)`.
-* `IrredPisot`: `det ≠ 0` and `charpoly` Pisot (hence irreducible, `irreducible_of_pisot`;
-  primitive, `Subst.irredPisot_isPrimitive` in `PisotPrimitive.lean`).
+* `InvertiblePisot`: `det ≠ 0` and `charpoly` Pisot (hence irreducible, `irreducible_of_pisot`;
+  primitive, `Subst.invertiblePisot_isPrimitive` in `PisotPrimitive.lean`).
 * `LengthVec`: positive left eigenvector, `ℓ_b β = Σ_a ℓ_a M_ab` (natural tile lengths).
 * Overlap `(x, y, u)`: tile `x` on `[0, ℓ_x)`, tile `y` on `[u, u + ℓ_y)`, positive overlap.
-* `children`: subtile pairs of `σ(x)` and `σ(y)` placed at `β u` that still overlap.
+* `IsChild`: subtile pairs of `σ(x)` and `σ(y)` placed at `β u` that still overlap.
 * `coincident`: `x = y ∧ u = 0`.
 * `RealOverlap`: realised in a supertile `σᵏ(a)` against a same-type return vector
   (Solomyak's `Ξ`).
 * `HasRealTrap σ`: a finite set of overlaps containing a real overlap, closed under
-  `children`, with no coincidence.
+  `IsChild`, with no coincidence.
 
-`PisotConjectureTrap`: no irreducible Pisot substitution has a real trap.
+`PisotConjectureTrap`: no invertible Pisot substitution has a real trap.
 
-BRIDGE (cited, not formalised here): for Pisot substitution tilings of `ℝ`,
-`¬ HasRealTrap σ` is Solomyak's overlap coincidence (every real overlap leads to a
-coincidence: the finite descendant set of a non-leading overlap is a real trap and
-conversely), which is equivalent to pure discrete spectrum (Solomyak 1997). So
-`PisotConjectureTrap` is the Pisot conjecture for irreducible Pisot substitutions.
+`OverlapCoincidence.lean` derives overlap coincidence at a uniform depth
+from the no-trap theorem. `PisotSpectrum.lean` derives pure discrete
+spectrum of the physical tiling flow from the resulting patch estimates.
 -/
 
 open Polynomial
@@ -39,7 +37,7 @@ variable {n : ℕ} (σ : Subst n)
 
 def mat : Matrix (Fin n) (Fin n) ℤ := fun a b => ((σ.img b).count a : ℤ)
 
-def IrredPisot : Prop := σ.mat.det ≠ 0 ∧ ∃ β : ℝ, IsPisotPoly σ.mat.charpoly β
+def InvertiblePisot : Prop := σ.mat.det ≠ 0 ∧ ∃ β : ℝ, IsPisotPoly σ.mat.charpoly β
 
 /-- `σᵏ(a)` as a word. -/
 def iter : ℕ → Fin n → List (Fin n)
@@ -86,6 +84,6 @@ end Subst
 /-- The Pisot conjecture in trap form (equivalent to pure discrete spectrum by the cited
 bridge). -/
 def PisotConjectureTrap : Prop :=
-  ∀ (n : ℕ) (σ : Subst n), σ.IrredPisot → ¬ σ.HasRealTrap
+  ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot → ¬ σ.HasRealTrap
 
 end PisotSpec

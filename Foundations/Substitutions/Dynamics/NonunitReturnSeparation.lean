@@ -113,21 +113,38 @@ theorem zero_of_deep_divisibility (M : Matrix (Fin n) (Fin n) ℤ)
   rw [mul_one] at ge
   exact (not_lt_of_ge ge) small
 
-/-- For a fixed finite native displacement set, one modulus tests
-every possible displacement for exact alignment simultaneously. -/
-theorem finite_envelope_alignment (M : Matrix (Fin n) (Fin n) ℤ)
+/-- **No infinitely divisible vector.** The only integer vector lying in every lattice `Mᵏ ℤⁿ`
+is `0`. This is exactly what the deep congruence tests use. It holds for every irreducible nonunit
+matrix (`noDivisible_of_irreducible`), and for reducible matrices such as `2·I` as well. -/
+def NoDivisible (M : Matrix (Fin n) (Fin n) ℤ) : Prop :=
+  ∀ v : Fin n → ℤ, (∀ k : ℕ, ∃ u : Fin n → ℤ, (M ^ k) *ᵥ u = v) → v = 0
+
+/-- An irreducible nonunit matrix has no infinitely divisible vector (`zero_of_deep_divisibility`). -/
+theorem noDivisible_of_irreducible (M : Matrix (Fin n) (Fin n) ℤ)
     (irreducible : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |M.det|) (S : Finset (Fin n → ℤ)) :
+    (nonunit : 1 < |M.det|) : NoDivisible M := by
+  intro v div
+  obtain ⟨k,hk⟩ := pow_unbounded_of_one_lt ((|(orbitMatrix M v).det| : ℤ) : ℝ)
+    (show (1 : ℝ) < (↑|M.det| : ℝ) by exact_mod_cast nonunit)
+  exact zero_of_deep_divisibility M irreducible v k (by exact_mod_cast hk) (div k)
+
+/-- For a fixed finite native displacement set, one modulus tests
+every possible displacement for exact alignment simultaneously. The only input is that no nonzero
+vector is divisible by every power of `M`. -/
+theorem finite_envelope_alignment (M : Matrix (Fin n) (Fin n) ℤ)
+    (deep : NoDivisible M) (S : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ v ∈ S, (∃ u : Fin n → ℤ, (M ^ k) *ᵥ u = v) ↔ v = 0 := by
-  let C : ℤ := ∑ v ∈ S, |(orbitMatrix M v).det|
-  have large : ∃ k : ℕ, C < |M.det| ^ k := by
-    obtain ⟨k,hk⟩ := pow_unbounded_of_one_lt (C : ℝ)
-      (show (1 : ℝ) < (↑|M.det| : ℝ) by exact_mod_cast nonunit)
-    exact ⟨k,by exact_mod_cast hk⟩
-  obtain ⟨k,hk⟩ := large
-  refine ⟨k,fun v hv => ⟨?_,?_⟩⟩
-  · apply zero_of_deep_divisibility M irreducible v k
-    exact (Finset.single_le_sum (fun u _ => abs_nonneg (orbitMatrix M u).det) hv).trans_lt hk
+  classical
+  have each (v : Fin n → ℤ) : ∃ k : ℕ, (∃ u : Fin n → ℤ, (M ^ k) *ᵥ u = v) → v = 0 := by
+    by_cases h : ∀ k : ℕ, ∃ u : Fin n → ℤ, (M ^ k) *ᵥ u = v
+    · exact ⟨0,fun _ => deep v h⟩
+    · simp only [not_forall, not_exists] at h
+      obtain ⟨k,hk⟩ := h
+      exact ⟨k,fun ⟨u,hu⟩ => absurd hu (hk u)⟩
+  choose K hK using each
+  refine ⟨S.sup K,fun v hv => ⟨fun ⟨u,hu⟩ => hK v ⟨(M ^ (S.sup K - K v)) *ᵥ u,?_⟩,?_⟩⟩
+  · rw [Matrix.mulVec_mulVec, ← pow_add, Nat.add_sub_cancel' (Finset.le_sup hv)]
+    exact hu
   · rintro rfl
     exact ⟨0,Matrix.mulVec_zero _⟩
 
@@ -137,15 +154,14 @@ The initial phase disappears from the congruence. -/
 theorem finite_envelope_child_path_seam {sigma : Subst n} {beta : ℝ}
     {ell : Fin n → ℝ} (lengths : sigma.LengthVec beta ell)
     (faithful : ∀ D : Fin n → ℤ, (∑ a, ell a * (D a : ℝ)) = 0 → D = 0)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (S : Finset (Fin n → ℤ)) :
+    (deep : NoDivisible sigma.mat) (S : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ {o t : Subst.Overlap n} {C : Fin n → ℤ}
       (_ : sigma.ChildPath beta ell o t k C)
       {D E : Fin n → ℤ}
       (_ : (∑ a, ell a * (D a : ℝ)) = o.2.2)
       (_ : (∑ a, ell a * (E a : ℝ)) = t.2.2) (_ : E ∈ S),
       t.2.2 = 0 ↔ ∃ u : Fin n → ℤ, (sigma.mat ^ k) *ᵥ u = C := by
-  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat irreducible nonunit S
+  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat deep S
   refine ⟨k,?_⟩
   intro o t C path D E start finish member
   have arrives := Subst.path_lift lengths faithful path D E start finish
@@ -168,6 +184,41 @@ private theorem observedLength_sub (ell : Fin n → ℝ) (D E : Fin n → ℤ) :
     observedLength ell (D-E) = observedLength ell D - observedLength ell E := by
   simp only [observedLength, Pi.sub_apply, Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
 
+/-- Ghosts die: under a Pisot characteristic polynomial a vector of length zero is killed by
+`Mⁿ` (`lam_zero_imp_nilpotent`, no irreducibility). -/
+theorem ghosts_die {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    (D : Fin n → ℤ) (hD : observedLength ell D = 0) : (sigma.mat^n) *ᵥ D = 0 := by
+  have h := lam_zero_imp_nilpotent sigma.mat pisot ell lengths.1 lengths.2 (fun a => (D a : ℚ))
+    (by simpa [Lam, observedLength] using hD)
+  funext a
+  have e := RingHom.map_mulVec (Int.castRingHom ℚ) (sigma.mat ^ n) D a
+  have mapPower : (sigma.mat ^ n).map (Int.castRingHom ℚ) = (sigma.mat.map (Int.castRingHom ℚ)) ^ n :=
+    (Int.castRingHom ℚ).mapMatrix.map_pow sigma.mat n
+  rw [mapPower] at e
+  have ha := congrFun h a
+  have q : (((sigma.mat ^ n) *ᵥ D) a : ℚ) = 0 := by
+    change Int.castRingHom ℚ (((sigma.mat ^ n) *ᵥ D) a) = 0
+    rw [e]
+    exact ha
+  simpa using q
+
+/-- **A periodic ghost is zero**: a length-zero vector fixed by a positive power `Mᵏ` is killed by
+`Mⁿ` (`ghosts_die`), hence by `Mᵏⁿ`, which fixes it. -/
+theorem periodic_ghost_zero {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    {k : ℕ} (hk : 0 < k) {E : Fin n → ℤ} (fix : (sigma.mat^k) *ᵥ E = E)
+    (hE : observedLength ell E = 0) : E = 0 := by
+  have pw (j : ℕ) : (sigma.mat^(k*j)) *ᵥ E = E := by
+    induction j with
+    | zero => simp
+    | succ j ih => rw [Nat.mul_succ, pow_add, ← Matrix.mulVec_mulVec, fix, ih]
+  have le : n ≤ k*n := Nat.le_mul_of_pos_left n hk
+  calc E = (sigma.mat^(k*n)) *ᵥ E := (pw n).symm
+    _ = (sigma.mat^(k*n - n)) *ᵥ ((sigma.mat^n) *ᵥ E) := by
+        rw [Matrix.mulVec_mulVec, ← pow_add, Nat.sub_add_cancel le]
+    _ = 0 := by rw [ghosts_die pisot lengths E hE, Matrix.mulVec_zero]
+
 private theorem observedLength_inflate {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
     (lengths : sigma.LengthVec beta ell) (k : ℕ) (D : Fin n → ℤ) :
     observedLength ell ((sigma.mat ^ k) *ᵥ D) = beta ^ k * observedLength ell D := by
@@ -180,6 +231,41 @@ private theorem observedLength_inflate {sigma : Subst n} {beta : ℝ} {ell : Fin
     change beta * observedLength ell ((sigma.mat ^ k) *ᵥ D) = _
     rw [ih, pow_succ']
     ring
+
+/-- With an invertible matrix, ghosts are zero: lengths are faithful on `ℤⁿ`. -/
+theorem faithful_of_det {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    (det : sigma.mat.det ≠ 0) : ∀ D : Fin n → ℤ, observedLength ell D = 0 → D = 0 := fun D hD =>
+  Matrix.eq_zero_of_mulVec_eq_zero (by rw [Matrix.det_pow]; exact pow_ne_zero _ det)
+    (ghosts_die pisot lengths D hD)
+
+/-- Faithful lengths force an invertible matrix: an integer kernel vector has length zero. -/
+theorem det_ne_zero_of_faithful {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (hb : 0 < beta) (lengths : sigma.LengthVec beta ell)
+    (faithful : ∀ D : Fin n → ℤ, observedLength ell D = 0 → D = 0) : sigma.mat.det ≠ 0 := by
+  intro det
+  obtain ⟨D, D0, kern⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr det
+  apply D0
+  apply faithful
+  have l := observedLength_inflate lengths 1 D
+  rw [pow_one, pow_one, kern] at l
+  have z : observedLength ell 0 = 0 := by simp [observedLength]
+  rw [z] at l
+  exact (mul_eq_zero.mp l.symm).resolve_left hb.ne'
+
+/-- Faithful lengths make a Pisot characteristic polynomial irreducible over `ℚ`. -/
+theorem irreducible_of_faithful {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    (faithful : ∀ D : Fin n → ℤ, observedLength ell D = 0 → D = 0) :
+    Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly) := by
+  have det := det_ne_zero_of_faithful (zero_lt_one.trans pisot.2.1) lengths faithful
+  have h0 : sigma.mat.charpoly.coeff 0 ≠ 0 := by
+    intro h
+    apply det
+    rw [Matrix.det_eq_sign_charpoly_coeff, h, mul_zero]
+  rw [Matrix.charpoly_map]
+  exact (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).1
+    (irreducible_of_pisot pisot h0)
 
 /-- The saturation needed for the geometric residue test. A zero-length
 count difference is equivalent to zero before taking the finite modulus. -/
@@ -264,11 +350,10 @@ theorem geometricCongruence_iff_after_homogeneous_steps
 /-- With faithful lengths the saturation preserves the certified
 separation of every element of the finite native envelope. -/
 theorem finite_envelope_geometric_alignment (M : Matrix (Fin n) (Fin n) ℤ)
-    (irreducible : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |M.det|) (ell : Fin n → ℝ)
+    (deep : NoDivisible M) (ell : Fin n → ℝ)
     (faithful : ∀ D, observedLength ell D = 0 → D = 0) (S : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ D ∈ S, GeometricCongruence M ell k D ↔ observedLength ell D = 0 := by
-  obtain ⟨k,test⟩ := finite_envelope_alignment M irreducible nonunit S
+  obtain ⟨k,test⟩ := finite_envelope_alignment M deep S
   refine ⟨k,fun D hD => ?_⟩
   rw [geometricCongruence_iff_of_faithful M ell faithful, test D hD]
   exact ⟨by rintro rfl; simp [observedLength], faithful D⟩
@@ -432,8 +517,7 @@ theorem literal_consecutive_seams_coincide {ell : Fin n → ℝ}
 /-- A run of matching cut records identifies every intervening tile
 at the same certified modulus. -/
 theorem finite_envelope_run_coincidence (M : Matrix (Fin n) (Fin n) ℤ)
-    (irreducible : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |M.det|) (ell : Fin n → ℝ)
+    (deep : NoDivisible M) (ell : Fin n → ℝ)
     (faithful : ∀ D, observedLength ell D = 0 → D = 0) (S : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ (w : List (Fin n)) (start h width : ℕ) (R : Fin n → ℤ)
       (_ : start+h+width ≤ w.length),
@@ -443,7 +527,7 @@ theorem finite_envelope_run_coincidence (M : Matrix (Fin n) (Fin n) ℤ)
       ∀ j < width, ∃ (hi : start+j+h < w.length) (hj : start+j < w.length),
         observedLength ell (Subst.ab (Subst.sourceWindow w (start+j) h) - R) = 0 ∧
         w[start+j+h] = w[start+j] := by
-  obtain ⟨k,test⟩ := finite_envelope_geometric_alignment M irreducible nonunit ell faithful S
+  obtain ⟨k,test⟩ := finite_envelope_geometric_alignment M deep ell faithful S
   refine ⟨k,?_⟩
   intro w start h width R bound space equal j hj
   have valid : start+j+h < w.length := by omega
@@ -457,8 +541,7 @@ source comparison run whose residue match count exceeds the
 independent-slot capacity. All tested residuals use the same native
 finite envelope. -/
 theorem finite_envelope_two_cut_coincidence (M : Matrix (Fin n) (Fin n) ℤ)
-    (irreducible : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |M.det|) (ell : Fin n → ℝ)
+    (deep : NoDivisible M) (ell : Fin n → ℝ)
     (faithful : ∀ D, observedLength ell D = 0 → D = 0) (S : Finset (Fin n → ℤ)) :
     ∃ k : ℕ, ∀ (w : List (Fin n)) (start h N : ℕ) (R : Fin n → ℤ)
       (T : Finset ℕ), T ⊆ Finset.range N →
@@ -471,7 +554,7 @@ theorem finite_envelope_two_cut_coincidence (M : Matrix (Fin n) (Fin n) ℤ)
         ∃ (hi : start+j+h < w.length) (hj : start+j < w.length),
           observedLength ell (Subst.ab (Subst.sourceWindow w (start+j) h) - R) = 0 ∧
           w[start+j+h] = w[start+j] := by
-  obtain ⟨k,test⟩ := finite_envelope_geometric_alignment M irreducible nonunit ell faithful S
+  obtain ⟨k,test⟩ := finite_envelope_geometric_alignment M deep ell faithful S
   refine ⟨k,?_⟩
   intro w start h N R T inside bound space equal large
   obtain ⟨j,hj,adjacent⟩ := two_adjacent_of_card inside large

@@ -108,16 +108,5 @@ theorem occupied_starts (hg : g.IsSimple) (hs : 0 < slope)
     (zero_of_no_start C hs fit miss)
   norm_num at h
 
-/-- All three series follow in the recurrent-band case without a
-separate first-passage or clock growth input. -/
-theorem occupied_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (c : WilsonConditioner g slope m o i)
-    (bands : UV.Occupied g slope m o) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ d, S.Calibrated d) :=
-  (one_passage_iff hg hs C c).mp (occupied_starts hg hs C c.fit bands)
-
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.WilsonConditioner

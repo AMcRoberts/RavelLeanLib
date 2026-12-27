@@ -29,7 +29,7 @@ theorem trace_finite_iff {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsPr
           obtain ⟨m,hm⟩ := hits_of_mem A d.basis (principalFrame A d.basis) X (by rw [full]; trivial)
           exact (QuotientAddGroup.eq_zero_iff _).mpr ⟨_,hm n⟩
         exact Prod.ext (z T) (z U))
-theorem all_prime_growth (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem all_prime_growth (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     let Y := X + Matrix.single i j 1

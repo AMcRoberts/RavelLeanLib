@@ -39,10 +39,10 @@ The almost-everywhere assertions in A use one exceptional set for all heights. T
 
 ## Build
 
-Use the included Lean toolchain and Mathlib v4.33.0. In a fresh checkout, obtain the pinned Mathlib cache with `lake exe cache get`. Then run
+Use the included Lean toolchain and Mathlib v4.33.0. In a fresh extraction, fetch the pinned dependencies with `lake update` and obtain the Mathlib cache with `lake exe cache get`. Then run
 
 ```sh
 bash scripts/build_adelic_sadic.sh
 ```
 
-The script builds the public import and runs the declaration audit. Use `bash scripts/adelic_sadic_monolith.sh` to generate and check the single-file proof from its 244 modules. To check the release asset directly, run `lake env lean /path/to/AdelicSadicMonolith.lean` in this workspace. The construction uses classical mathematics in Lean. The finite residue interface supports exact arithmetic.
+The script builds the public import and runs the declaration audit. The archive contains project sources, a standalone Lake configuration, the toolchain pin, the proof note and the audit. It excludes compiled objects, Mathlib sources, other research projects and the private manuscript. The construction uses classical mathematics in Lean. The finite residue interface supports exact arithmetic.

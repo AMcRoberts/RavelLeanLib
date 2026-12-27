@@ -48,7 +48,7 @@ def correctedTransfer (f : P.Node → (V) → ℝ) (i : P.Node) (z : V) : ℝ :=
 theorem pullback_transfer (g : (V) → ℝ) (i : P.Node) (z : V) :
     P.correctedTransfer a (fun j u => g (P.offset j + u)) i z =
       g (F.mat *ᵥ (P.offset i + z)) := by
-  have den := mul_pos (zero_lt_one.trans (C).beta_gt_one) ((C).mass_positive i)
+  have den := mul_pos (zero_lt_one.trans_le (C).one_le_beta) ((C).mass_positive i)
   unfold correctedTransfer
   rw [div_eq_iff den.ne',mul_comm (g _),← (C).overlap_partition i,CompletePacket.targets,
     List.map_map,← List.sum_map_mul_right]

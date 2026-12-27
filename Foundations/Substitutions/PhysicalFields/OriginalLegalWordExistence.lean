@@ -72,8 +72,7 @@ theorem legalSpace_nonempty_of_long_words (sigma : A → List A) (a₀ : A)
     (cylinder_closed sigma 0).isCompact (cylinder_closed sigma)
   exact ⟨⟨u,all_windows_of_central sigma u (by simpa using hu)⟩⟩
 
-/-- Aggregate existence from ORIGINAL physical expansion. Primitivity is
-not needed for existence; it will be used for full-language recurrence. -/
+/-- Positive physical expansion gives a nonempty legal word space. -/
 theorem legalSpace_nonempty_of_expansion
     (sigma : A → List A) (ell : A → ℝ) (hell : ∀ a, 0 < ell a)
     (beta : ℝ) (hbeta : 1 < beta) (hlen : ∀ a, total ell (sigma a)=beta*ell a)

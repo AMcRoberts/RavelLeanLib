@@ -68,18 +68,5 @@ theorem expansion_child (ell : Fin n → ℝ) (X : Fin n → Lau n) (k : ℕ)
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
 
-theorem child_cap (len : sigma.LengthVec beta ell) (X : Fin n → Lau n) (k : ℕ)
-    (h : Fin n → (Pos) → ℝ) (bound : ∀ i v, |h i v| ≤ 1) :
-    |expansionRead sigma ell X k (fun _ _ => h)| ≤
-      (∑ c, ell c) * nrm (infl sigma k X) := by
-  rw [expansion_child,nrm,Finset.mul_sum]
-  apply le_trans (Finset.abs_sum_le_sum_abs _ _)
-  refine Finset.sum_le_sum fun c _ => ?_
-  rw [abs_mul,abs_of_pos (len.1 c)]
-  refine mul_le_mul (Finset.single_le_sum (f := ell) (fun i _ => (len.1 i).le)
-    (Finset.mem_univ c)) ?_ (abs_nonneg _) (Finset.sum_nonneg fun i _ => (len.1 i).le)
-  unfold wt ev
-  apply le_trans (Finset.abs_sum_le_sum_abs _ _)
-  exact Finset.sum_le_sum fun v _ => by rw [abs_mul]; exact mul_le_mul_of_nonneg_left (bound c v) (abs_nonneg _)
 end
 end Foundations.NumberTheory.AbelianSurfaces.Scalar.Surface

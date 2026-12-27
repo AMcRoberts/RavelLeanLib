@@ -36,18 +36,10 @@ theorem length_drift (len : sigma.LengthVec beta ell) :
   rw [h]
   ring
 
-theorem pisot_dual (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
+theorem pisot_dual (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (det : sigma.mat.det ≠ 0) (len : sigma.LengthVec beta ell)
-    (f : F) (kill : ∀ X, bd X = 0 → Slow sigma beta X → f (moment ell X) = 0) :
+    (f : F) (kill : ∀ X, bd X = 0 → Slow sigma ell X → f (moment ell X) = 0) :
     ∃ c : ℝ, f = c • physicalForm ell := by
-  have h0 : sigma.mat.charpoly.coeff 0 ≠ 0 := by
-    intro z
-    apply det
-    rw [Matrix.det_eq_sign_charpoly_coeff,z,mul_zero]
-  have irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly) := by
-    rw [Matrix.charpoly_map]
-    exact (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).mp
-      (irreducible_of_pisot pisot h0)
   let u := fun a => f (Pi.single a 1)
   have rep (y : V) : f y = ∑ a, u a * y a := by
     conv_lhs => rw [← Finset.univ_sum_single y]
@@ -56,7 +48,7 @@ theorem pisot_dual (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
     have t : (Pi.single a (y a) : V) = y a • Pi.single a 1 := by
       rw [← Pi.single_smul,smul_eq_mul,mul_one]
     rw [t,map_smul,smul_eq_mul,mul_comm]
-  obtain ⟨c,hc⟩ := NoRealTrap.only_length hn pisot irr len u
+  obtain ⟨c,hc⟩ := NoRealTrap.onlyLength_of_det pisot len det u
     (fun X closed slow => (rep _).symm.trans (kill X closed slow))
   refine ⟨c,LinearMap.ext fun y => ?_⟩
   rw [rep,hc,LinearMap.smul_apply,form_eval,smul_eq_mul,Finset.mul_sum]
@@ -64,13 +56,13 @@ theorem pisot_dual (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
 
 theorem error_annihilator (hn : 3 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (det : sigma.mat.det ≠ 0) (len : sigma.LengthVec beta ell) (f : F) :
-    (∀ X, bd X = 0 → Slow sigma beta X →
+    (∀ X, bd X = 0 → Slow sigma ell X →
       f (moment ell (infl sigma 1 X) - moment ell X) = 0) ↔
     ∃ c : ℝ, f = c • physicalForm ell := by
   constructor
   · intro kill
     let L := inflationOp sigma beta
-    obtain ⟨c,hc⟩ := pisot_dual (by omega) pisot det len (pullDifference L f)
+    obtain ⟨c,hc⟩ := pisot_dual pisot det len (pullDifference L f)
       (fun X cl s => by
         have e := kill X cl s
         rw [inflation_moment len 1 cl,pow_one,pow_one] at e

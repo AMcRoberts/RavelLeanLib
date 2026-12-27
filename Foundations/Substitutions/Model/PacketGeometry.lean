@@ -30,7 +30,7 @@ theorem stateMass_normalise (sys : SubstitutionData Label K) (s : PairState Labe
 structure CompletePacket (Label Node K : Type*) [DecidableEq Label] [Fintype Node] [DecidableEq Node]
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] where
   system : SubstitutionData Label K
-  beta_gt_one : 1<system.beta
+  one_le_beta : 1 ≤ system.beta
   length_positive : ∀ a, 0<system.length a
   substitution_length : ∀ a, wordLength system.length (system.word a)=system.beta*system.length a
   state : Node → PairState Label K
@@ -79,7 +79,7 @@ satisfy the packet's geometric certificate. -/
 theorem overlap_partition (i : Node) :
     ((C.targets i).map C.mass).sum=C.system.beta*C.mass i := by
   have equation := enumerated_child_mass C.system (fun a => (C.length_positive a).le)
-    (lt_trans zero_lt_one C.beta_gt_one).le C.substitution_length (C.state i)
+    (zero_lt_one.trans_le C.one_le_beta).le C.substitution_length (C.state i)
   rw [targets,List.map_map]
   calc
     _=((C.children i).map (fun e => stateMass C.system e.2)).sum := by
@@ -107,13 +107,13 @@ theorem full_normalized_row (i : Node) :
     (∑ j, survivalMatrix C.system.beta C.mass (fun x y => (C.countMatrix x y:K)) i j)=1 := by
   simp only [survivalMatrix,← Finset.sum_div]
   rw [C.complete_mass_row]
-  exact div_self (mul_pos (lt_trans zero_lt_one C.beta_gt_one) (C.mass_positive i)).ne'
+  exact div_self (mul_pos (zero_lt_one.trans_le C.one_le_beta) (C.mass_positive i)).ne'
 
 theorem ncCount_nonnegative (i j : C.NC) : 0≤C.ncCountMatrix i j := Nat.cast_nonneg _
 
 theorem survival_nonnegative (i j : C.NC) : 0≤C.neutralSurvival i j := by
   exact div_nonneg (mul_nonneg (C.ncCount_nonnegative i j) (C.mass_positive j.val).le)
-    (mul_pos (lt_trans zero_lt_one C.beta_gt_one) (C.mass_positive i.val)).le
+    (mul_pos (zero_lt_one.trans_le C.one_le_beta) (C.mass_positive i.val)).le
 
 def absorptionFraction (i : C.NC) : K :=
   ∑ j : C.Coin, survivalMatrix C.system.beta C.mass (fun x y => (C.countMatrix x y:K)) i.val j.val
@@ -121,7 +121,7 @@ def absorptionFraction (i : C.NC) : K :=
 theorem full_entry_nonnegative (i j : Node) :
     0 ≤ survivalMatrix C.system.beta C.mass (fun x y => (C.countMatrix x y:K)) i j :=
   div_nonneg (mul_nonneg (Nat.cast_nonneg _) (C.mass_positive j).le)
-    (mul_pos (lt_trans zero_lt_one C.beta_gt_one) (C.mass_positive i)).le
+    (mul_pos (zero_lt_one.trans_le C.one_le_beta) (C.mass_positive i)).le
 
 theorem absorptionFraction_nonnegative (i : C.NC) : 0≤C.absorptionFraction i :=
   Finset.sum_nonneg fun j _ => C.full_entry_nonnegative i.val j.val
@@ -154,7 +154,7 @@ NC child-count matrix is an exact positive-definiteness certificate. -/
 theorem CompletePacket.neutral_posDef_iff_charpoly_nonzero :
     C.neutralH.PosDef ↔ C.ncCountMatrix.charpoly.eval C.system.beta ≠ 0 := by
   classical
-  have beta : C.system.beta ≠ 0 := (lt_trans zero_lt_one C.beta_gt_one).ne'
+  have beta : C.system.beta ≠ 0 := (zero_lt_one.trans_le C.one_le_beta).ne'
   have lengths : ∀ i : C.NC, C.mass i.val ≠ 0 := fun i => (C.mass_positive i.val).ne'
   exact neutral_gap_certificate C.system.beta (fun i : C.NC => C.mass i.val)
     C.ncCountMatrix beta lengths

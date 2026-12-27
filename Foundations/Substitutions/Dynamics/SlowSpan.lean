@@ -123,73 +123,107 @@ theorem moment_len {X : Fin n → Lau n} (ell : Fin n → ℝ) (closed : bd X = 
   rw [Finset.sum_congr rfl fun a _ => e a, ← Finset.mul_sum] at h
   linarith
 
-/-- Evaluation at the real point `exp (t * length)`. -/
-noncomputable def evalAt (ell : Fin n → ℝ) (t : ℝ) : Lau n →+* ℝ :=
-  (AddMonoidAlgebra.lift ℤ ℝ (Fin n → ℤ)
-    { toFun := fun v => Real.exp (t * observedLength ell v.toAdd)
-      map_one' := by simp [observedLength]
+/-- The exponential series of the length: the ring map `mon v ↦ exp (ℓ(v) X)` into formal power
+series. Its constant term is the augmentation and its linear term is the first moment. -/
+noncomputable def expSeries (ell : Fin n → ℝ) : Lau n →+* PowerSeries ℝ :=
+  (AddMonoidAlgebra.lift ℤ (PowerSeries ℝ) (Fin n → ℤ)
+    { toFun := fun v => PowerSeries.rescale (observedLength ell v.toAdd) (PowerSeries.exp ℝ)
+      map_one' := by
+        rw [toAdd_one, show observedLength ell (0 : Fin n → ℤ) = 0 by simp [observedLength],
+          PowerSeries.rescale_zero]
+        simp
       map_mul' := fun u v => by
-        rw [toAdd_mul, length_add, mul_add, Real.exp_add] }).toRingHom
+        rw [toAdd_mul, length_add, ← PowerSeries.exp_mul_exp_eq_exp_add] }).toRingHom
 
-theorem evalAt_eq (ell : Fin n → ℝ) (t : ℝ) (f : Lau n) : evalAt ell t f = ev (fun v => Real.exp (t * observedLength ell v)) f := by
-  unfold evalAt
-  change AddMonoidAlgebra.lift ℤ ℝ (Fin n → ℤ) _ f = _
+theorem expSeries_eq (ell : Fin n → ℝ) (f : Lau n) :
+    expSeries ell f = ∑ v ∈ f.coeff.support,
+      (f.coeff v : ℝ) • PowerSeries.rescale (observedLength ell v) (PowerSeries.exp ℝ) := by
+  unfold expSeries
+  change AddMonoidAlgebra.lift ℤ (PowerSeries ℝ) (Fin n → ℤ) _ f = _
   rw [AddMonoidAlgebra.lift_apply]
-  unfold ev Finsupp.sum
+  unfold Finsupp.sum
   refine Finset.sum_congr rfl fun v _ => ?_
-  simp
+  rw [Int.cast_smul_eq_zsmul]
+  rfl
 
-theorem evalAt_deriv (ell : Fin n → ℝ) (f : Lau n) :
-    HasDerivAt (fun t => evalAt ell t f) (ev (observedLength ell) f) 0 := by
-  have e : (fun t => evalAt ell t f) = fun t => ∑ v ∈ f.coeff.support, (f.coeff v : ℝ) * Real.exp (t * observedLength ell v) := by
-    funext t; rw [evalAt_eq]; rfl
-  rw [e]
+theorem coeff_expSeries (ell : Fin n → ℝ) (m : ℕ) (f : Lau n) :
+    PowerSeries.coeff m (expSeries ell f) =
+      ev (fun v => observedLength ell v ^ m * (algebraMap ℚ ℝ (1 / m.factorial))) f := by
+  rw [expSeries_eq, map_sum]
   unfold ev
-  refine HasDerivAt.fun_sum fun v _ => ?_
-  have h : HasDerivAt (fun t : ℝ => Real.exp (t * observedLength ell v)) (Real.exp (0 * observedLength ell v) * (1 * observedLength ell v)) 0 :=
-    (((hasDerivAt_id (0:ℝ)).mul_const (observedLength ell v))).exp
-  have := h.const_mul (f.coeff v : ℝ)
-  simpa using this
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [map_smul, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, smul_eq_mul]
 
-theorem evalAt_zero (ell : Fin n → ℝ) (f : Lau n) : evalAt ell 0 f = ev (fun _ => 1) f := by
-  rw [evalAt_eq]; simp
+theorem constantCoeff_expSeries (ell : Fin n → ℝ) (f : Lau n) :
+    PowerSeries.coeff 0 (expSeries ell f) = ev (fun _ => 1) f := by
+  rw [coeff_expSeries]; simp
 
-/-- A minor with nonzero first moments is a nonzero polynomial. -/
+theorem coeff_one_expSeries (ell : Fin n → ℝ) (f : Lau n) :
+    PowerSeries.coeff 1 (expSeries ell f) = ev (observedLength ell) f := by
+  rw [coeff_expSeries]; simp
+
+/-- A minor with nonzero first moments is a nonzero polynomial: in the exponential series every
+entry is `X` times a series whose constant term is its first moment. -/
 theorem det_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι] (ell : Fin n → ℝ) (A : Matrix ι ι (Lau n))
     (zero : ∀ i j, ev (fun _ => 1) (A i j) = 0)
     (ne : (Matrix.of fun i j => ev (observedLength ell) (A i j)).det ≠ 0) : A.det ≠ 0 := by
   intro z
   apply ne
-  have lim : Filter.Tendsto (fun t : ℝ => (Matrix.of fun i j => t⁻¹ * evalAt ell t (A i j)).det)
-      (nhdsWithin 0 {0}ᶜ) (nhds (Matrix.of fun i j => ev (observedLength ell) (A i j)).det) := by
-    have entry : Filter.Tendsto (fun t : ℝ => (Matrix.of fun i j => t⁻¹ * evalAt ell t (A i j) : Matrix ι ι ℝ))
-        (nhdsWithin 0 {0}ᶜ) (nhds (Matrix.of fun i j => ev (observedLength ell) (A i j))) := by
-      refine tendsto_pi_nhds.mpr fun i => tendsto_pi_nhds.mpr fun j => ?_
-      have h := (hasDerivAt_iff_tendsto_slope_zero.mp (evalAt_deriv ell (A i j)))
-      simpa [evalAt_zero, zero i j] using h
-    exact (Continuous.matrix_det continuous_id).continuousAt.tendsto.comp entry
-  have const : ∀ t ∈ ({0}ᶜ : Set ℝ), (Matrix.of fun i j => t⁻¹ * evalAt ell t (A i j)).det = 0 := by
-    intro t _
-    have e : (Matrix.of fun i j => t⁻¹ * evalAt ell t (A i j)) = t⁻¹ • (A.map (evalAt ell t)) := by
-      ext i j; simp
-    rw [e, Matrix.det_smul]
-    have : (A.map (evalAt ell t)).det = evalAt ell t A.det := ((evalAt ell t).map_det A).symm
-    rw [this, z, map_zero, mul_zero]
-  refine tendsto_nhds_unique lim ?_
-  refine Filter.Tendsto.congr' ?_ tendsto_const_nhds
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  exact (const t ht).symm
+  let B : Matrix ι ι (PowerSeries ℝ) :=
+    Matrix.of fun i j => PowerSeries.mk fun m => PowerSeries.coeff (m+1) (expSeries ell (A i j))
+  have split : A.map (expSeries ell) = (PowerSeries.X : PowerSeries ℝ) • B := by
+    ext i j m
+    simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, B, Matrix.of_apply]
+    rcases m with _ | m
+    · rw [PowerSeries.coeff_zero_X_mul, constantCoeff_expSeries, zero i j]
+    · rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_mk]
+  have hdet : expSeries ell A.det = PowerSeries.X ^ Fintype.card ι * B.det := by
+    rw [RingHom.map_det, RingHom.mapMatrix_apply, split, Matrix.det_smul]
+  rw [z, map_zero] at hdet
+  have hB : B.det = 0 := (mul_eq_zero.mp hdet.symm).resolve_left (pow_ne_zero _ PowerSeries.X_ne_zero)
+  have cc := congrArg PowerSeries.constantCoeff hB
+  rw [map_zero, RingHom.map_det] at cc
+  convert cc using 2
+  ext i j
+  simp only [Matrix.of_apply, RingHom.mapMatrix_apply, Matrix.map_apply, B,
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_mk, zero_add, coeff_one_expSeries]
+
+section Inflation
+
+variable {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+
+theorem ev_mu_len (lengths : sigma.LengthVec beta ell) (k : ℕ) (f : Lau n) :
+    ev (observedLength ell) (mu sigma k f) = beta^k * ev (observedLength ell) f := by
+  conv_lhs => rw [expand f, map_sum, ev_sum]
+  simp only [mu_single, ev_single, length_pow lengths]
+  simp only [SlowSpan.ev]
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun v _ => by ring
+
+theorem ev_mu_one (k : ℕ) (f : Lau n) : ev (fun _ => 1) (mu sigma k f) = ev (fun _ => 1) f := by
+  conv_lhs => rw [expand f, map_sum, ev_sum]
+  simp only [mu_single, ev_single]
+  simp only [SlowSpan.ev]
+
+theorem mu_ne_zero_of_ev (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) (K : ℕ) {f : Lau n}
+    (h : ev (observedLength ell) f ≠ 0) : mu sigma K f ≠ 0 := by
+  intro z
+  have e := ev_mu_len lengths K f
+  rw [z, ev_zero] at e
+  exact h ((mul_eq_zero.mp e.symm).resolve_left (pow_pos hb K).ne')
+
+end Inflation
 
 section Span
 
 variable {p : ℕ} {sigma : Subst (p+1)} {beta : ℝ} {ell : Fin (p+1) → ℝ}
 
-/-- Cramer: enough slow closed chains with independent moments. -/
-theorem all_slow (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) (X : Fin p → Fin (p+1) → Lau (p+1))
-    (closed : ∀ j, bd (X j) = 0) (slow : ∀ j, Slow sigma beta (X j))
+/-- Cramer: enough slow closed chains with independent moments, ghosts dying after `K` steps. -/
+theorem all_slow (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) {K : ℕ}
+    (nil : ∀ D, observedLength ell D = 0 → (sigma.mat^K) *ᵥ D = 0) (X : Fin p → Fin (p+1) → Lau (p+1))
+    (closed : ∀ j, bd (X j) = 0) (slow : ∀ j, Slow sigma ell (X j))
     (indep : LinearIndependent ℝ (fun j => moment ell (X j))) (Z : Fin (p+1) → Lau (p+1)) (hZ : bd Z = 0) :
-    Slow sigma beta Z := by
+    Slow sigma ell Z := by
   classical
   let A : Matrix (Fin p) (Fin p) (Lau (p+1)) := Matrix.of fun i j => X j i.succ
   have real : (Matrix.of fun i j => ev (observedLength ell) (A i j)).det ≠ 0 := by
@@ -259,17 +293,37 @@ theorem all_slow (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     rw [e]
     refine Fin.cases first (fun i => ?_) a
     rw [rows i]
-  refine Slow.of_smul lengths hb faithful detA (Slow.of_smul lengths hb faithful w0 ?_)
+  have detK : mu sigma K A.det ≠ 0 := by
+    rw [RingHom.map_det]
+    refine det_ne_zero ell _ (fun i j => ?_) ?_
+    · simp only [RingHom.mapMatrix_apply, Matrix.map_apply]
+      rw [ev_mu_one]
+      exact aug_zero (closed j) i.succ
+    · have e : (Matrix.of fun i j => ev (observedLength ell) (((mu sigma K).mapMatrix A) i j)) =
+          beta^K • Matrix.of fun i j => ev (observedLength ell) (A i j) := by
+        ext i j
+        simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+        rw [ev_mu_len lengths]
+      rw [e, Matrix.det_smul]
+      exact mul_ne_zero (pow_ne_zero _ (pow_pos hb K).ne') real
+  have ew : ev (observedLength ell) w ≠ 0 := by
+    intro this
+    simp only [w] at this
+    rw [ev_sub, ev_mon, length_single, ← mon_zero, ev_mon] at this
+    simp only [observedLength, Pi.zero_apply, Int.cast_zero, mul_zero, Finset.sum_const_zero, sub_zero] at this
+    exact (lengths.1 0).ne' this
+  have wK : mu sigma K w ≠ 0 := mu_ne_zero_of_ev lengths hb K ew
+  refine Slow.of_smul lengths hb nil detK (Slow.of_smul lengths hb nil wK ?_)
   rw [whole]
-  exact Slow.sum hb _ _ fun j _ => (slow j).smul hb _
+  exact Slow.sum lengths hb.le _ _ fun j _ => (slow j).smul lengths hb.le _
 
 /-- It is enough that no functional besides the length kills all slow moments. -/
 theorem all_slow_of_annihilator (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
-    (only : ∀ φ : Fin (p+1) → ℝ, (∀ X, bd X = 0 → Slow sigma beta X → ∑ a, φ a * moment ell X a = 0) →
-      ∃ c : ℝ, φ = c • ell) (Z : Fin (p+1) → Lau (p+1)) (hZ : bd Z = 0) : Slow sigma beta Z := by
+    {K : ℕ} (nil : ∀ D, observedLength ell D = 0 → (sigma.mat^K) *ᵥ D = 0)
+    (only : ∀ φ : Fin (p+1) → ℝ, (∀ X, bd X = 0 → Slow sigma ell X → ∑ a, φ a * moment ell X a = 0) →
+      ∃ c : ℝ, φ = c • ell) (Z : Fin (p+1) → Lau (p+1)) (hZ : bd Z = 0) : Slow sigma ell Z := by
   classical
-  let S : Set (Fin (p+1) → ℝ) := {y | ∃ X, bd X = 0 ∧ Slow sigma beta X ∧ moment ell X = y}
+  let S : Set (Fin (p+1) → ℝ) := {y | ∃ X, bd X = 0 ∧ Slow sigma ell X ∧ moment ell X = y}
   have dim : p ≤ Module.finrank ℝ (Submodule.span ℝ S) := by
     by_contra! lt
     let V := Submodule.span ℝ S
@@ -319,13 +373,14 @@ theorem all_slow_of_annihilator (lengths : sigma.LengthVec beta ell) (hb : 0 < b
     have := tb (e j).2
     exact (Set.Finite.mem_toFinset fin).mp this
   choose X h₁ h₂ h₃ using fun j => bS (mem j)
-  refine all_slow lengths hb faithful X h₁ h₂ ?_ Z hZ
+  refine all_slow lengths hb nil X h₁ h₂ ?_ Z hZ
   have : (fun j => moment ell (X j)) = fun j => ((⟨_,mem j⟩ : b) : Fin (p+1) → ℝ) := by funext j; exact h₃ j
   rw [this]
   refine indep.comp (fun j => (⟨_,mem j⟩ : b)) ?_
   intro i j h
   have := congrArg Subtype.val h
   exact e.injective (Subtype.ext this)
+
 
 end Span
 

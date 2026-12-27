@@ -12,7 +12,7 @@ open ResetBranching
 variable {n : ℕ} {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
 
 theorem no_lattice_trap (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (only : PisotSpec.NoRealTrap.OnlyLength sigma beta ell)
     (lengths : sigma.LengthVec beta ell) {T : Finset (Overlap n)}
     (trap : sigma.IsTrapSet beta ell T) (o : Overlap n) (ho : o ∈ T)
     (lattice : ∃ z, observedLength ell z = o.2.2) : False := by
@@ -73,7 +73,7 @@ theorem no_lattice_trap (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly b
     have z : o.2.2 = 0 := by rw [← h] at lQ; linarith
     refine bad o ho z ?_
     rw [← P1, ← Q1, h]
-  apply LatticeNoTrap.no_pair_family hn pisot irr lengths
+  apply LatticeNoTrap.no_pair_family hn pisot only lengths
     (lo := max (lft ell P) (lft ell Q)) (hi := min (rgt ell P) (rgt ell Q)) ne
   have rP : rgt ell P = lft ell P + ell o.1 := by rw [← eP]; rfl
   have rQ : rgt ell Q = lft ell Q + ell o.2.1 := by rw [← eQ]; rfl

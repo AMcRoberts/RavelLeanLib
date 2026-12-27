@@ -384,9 +384,9 @@ theorem acc_len {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ} (lengths : 
     | succ j ih =>
       simp only [acc]
       rw [len_append, len_image lengths, pow_one, pow_succ]
-      have := mul_le_mul_of_nonneg_left ih hb.le
-      have := mul_le_mul_of_nonneg_left (h (a+j)) (show 0 ≤ beta-1 by linarith)
-      nlinarith
+      have t1 := mul_le_mul_of_nonneg_left ih hb.le
+      have t2 := mul_le_mul_of_nonneg_left (h (a+j)) (show 0 ≤ beta-1 by linarith)
+      linear_combination t1 + t2
 
 theorem acc_link {sigma : Subst n} {f : ℕ → Rec n} {u u' : ℕ → List (Fin n)}
     (h : ∀ k, LinkW sigma 1 (f k) (f (k+1)) (u k) (u' k)) (a j : ℕ) :
@@ -490,7 +490,7 @@ theorem past_free (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) {lo hi : 
   refine F.free X hX Y hY ne (m+k) _ _ tx ty ?_ ?_ eq trivial
   · rw [pos, pow_add]
     have := len_nonneg lengths.1 h
-    nlinarith
+    linear_combination h₁ + this
   · rw [pos]
     have := len_nonneg lengths.1 Z
     linarith
@@ -503,7 +503,7 @@ emitted words at every power, so every congruence below is licensed. No suffix o
 the advancing arm's past meets a suffix of the retained arm's past. -/
 theorem replay (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -528,9 +528,9 @@ theorem replay (hn : 2 ≤ n)
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
+  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 pisot lengths
   obtain ⟨C,d,root,i,j,r,s,P,Q,lo,hi,C0,same,hP,hQ,F,chain⟩ :=
-    fork_chain hn pisot irreducible lengths trap noSeam o ho real
+    fork_chain hn pisot irr split lengths trap noSeam o ho real
   let roof := ∑ a : Fin n, ell a
   have cap (a : Fin n) : ell a ≤ roof :=
     Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
@@ -713,7 +713,7 @@ theorem replay (hn : 2 ≤ n)
     · have h := congrArg (observedLength ell) eqn
       rw [length_sub ell _ ((g 0).y-(g 0).x), length_sub ell (ab U), length_pow lengths, ← len_ab, ← len_ab] at h
       have big := one_lt_pow₀ expands (show k ≠ 0 by omega)
-      nlinarith
+      linear_combination -h + mul_lt_mul_of_pos_left neg (sub_pos.mpr big)
     · intro Z Z' hZ hZ'
       have A0 := A 0
       have R0 := room 0
@@ -735,7 +735,7 @@ theorem replay (hn : 2 ≤ n)
     have e : (beta-1)*B ≥ C₂ + roof := by linarith
     have b := mul_le_mul_of_nonneg_left e (show 0 ≤ beta^k-1 by linarith)
     have c := mul_pos (show 0 < beta^k-1 by linarith) roof0
-    have : (beta-1)*len ell (acc sigma u p k) < (beta-1)*((beta^k-1)*B) := by nlinarith
+    have : (beta-1)*len ell (acc sigma u p k) < (beta-1)*((beta^k-1)*B) := by linear_combination a + b + c
     exact lt_of_mul_lt_mul_left this b1.le
   rcases (run p).1.1 with A | A
   · have all (N : ℕ) : Adv sigma ell (m+p+N*k) X Y X' Y' (f (p+N*k)) := by

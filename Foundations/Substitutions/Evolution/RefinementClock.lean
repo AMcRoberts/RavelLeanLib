@@ -102,7 +102,7 @@ theorem time_injective (det : σ.mat.det ≠ 0) (p : IsPisotPoly σ.mat.charpoly
     (hu : σ.LengthVec β u) : Function.Injective (observedLength u) := by
   intro a b eq
   apply sub_eq_zero.mp
-  apply σ.lam_injective_of_irredPisot ⟨det,β,p⟩ p hu
+  apply σ.lam_injective_of_invertiblePisot ⟨det,β,p⟩ p hu
   simpa [observedLength, mul_sub,Finset.sum_sub_distrib,sub_eq_zero] using sub_eq_zero.mpr eq
 
 /-- With common start dates the longest weighted arrival is unique. -/

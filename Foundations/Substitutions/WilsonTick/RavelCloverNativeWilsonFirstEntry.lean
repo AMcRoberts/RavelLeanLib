@@ -27,17 +27,6 @@ structure Block (P : Target) where
   lt : θ < 1
   shrink : ∀ (F : Forest P) (b : Fin F.roots) d, fraction F b (d*K) ≤ θ^d
 
-def block (P : Target) : Block P := by
-  let e := unmatched_decay P.pisot P.irreducible P.nonsingular P.lengths
-  let K := e.choose
-  let θ := e.choose_spec.choose
-  have h := e.choose_spec.choose_spec
-  refine ⟨K,θ,h.1,h.2.1,h.2.2.1,?_⟩
-  intro F b d
-  apply (div_le_iff₀ (F.root_pos b)).mpr
-  apply (div_le_iff₀ (pow_pos (zero_lt_one.trans P.pisot.2.1) (d*K))).mpr
-  exact (h.2.2.2 _ (F.realized b) d).trans_eq (by ring)
-
 namespace Block
 variable (B : Block P) (F : Forest P) (b : Fin F.roots)
 

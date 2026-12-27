@@ -46,7 +46,7 @@ theorem cyclic_strip_alternative (ne : a ≠ b) (hn : 3 ≤ n)
     (uniformFrames A d.basis ∧ ∀ x k, movingArea A d hm x k = 0) ∨
     (¬ uniformFrames A d.basis ∧ ∃ x : Index → Integral A p,
       let X := growingStrip a b A d hm x
-      (∀ k, bd (X k) = 0 ∧ Slow sigma beta (X k)) ∧
+      (∀ k, bd (X k) = 0 ∧ Slow sigma ell (X k)) ∧
       (∀ k, moment ell (X k) b = (k:ℝ) * ell a) ∧
       ∀ f : F, f (moment ell (squareAt a b 0)) ≠ 0 →
         ∃ i : ℕ, i < n ∧ ∀ B : ℝ, ∃ q : ℝ, ∀ k : ℕ, q ≤ k → ∀ c : ℝ,

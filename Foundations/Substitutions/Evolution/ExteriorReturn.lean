@@ -50,11 +50,12 @@ theorem pos_counts (ℓ : Fin n → ℝ) (w : List (Fin n)) (i : ℕ) : pos ℓ 
     simp [mul_add,Finset.sum_add_distrib]
     ring
 
-/-- At a coincidence the letter counts between the two places are those of the return. -/
-theorem coincident_counts (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+/-- At a coincidence the letter counts between the two places are those of the return, whenever the
+lengths are independent over `ℤ`. -/
+theorem coincident_counts (independent : ∀ δ : Fin n → ℤ, ∑ a, ℓ a * (δ a : ℝ) = 0 → δ = 0)
     (w : List (Fin n)) (i j r₁ r₂ : ℕ) (zero : pos ℓ w j - (pos ℓ w r₁ - pos ℓ w r₂) - pos ℓ w i = 0) (a : Fin n) :
     ((w.take j).count a : ℤ) - (w.take i).count a = (w.take r₁).count a - (w.take r₂).count a := by
-  have z := σ.lam_injective_of_irredPisot ⟨det,β,pisot⟩ pisot lengths
+  have z := independent
     (fun a => ((w.take j).count a : ℤ) - (w.take i).count a - ((w.take r₁).count a - (w.take r₂).count a)) (by
       simp only [pos_counts] at zero
       push_cast at zero ⊢
@@ -65,11 +66,11 @@ theorem coincident_counts (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat
   omega
 
 /-- The phase of an additive record is the same at every coincidence of one return. -/
-theorem coincident_charge (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+theorem coincident_charge (independent : ∀ δ : Fin n → ℤ, ∑ a, ℓ a * (δ a : ℝ) = 0 → δ = 0)
     {A : Type*} [AddCommGroup A] (x : Fin n → A) (w : List (Fin n)) (i j r₁ r₂ : ℕ)
     (zero : pos ℓ w j - (pos ℓ w r₁ - pos ℓ w r₂) - pos ℓ w i = 0) :
     ∑ a, (((w.take j).count a : ℤ) - (w.take i).count a) • x a = ∑ a, (((w.take r₁).count a : ℤ) - (w.take r₂).count a) • x a :=
-  Finset.sum_congr rfl fun a _ => by rw [coincident_counts pisot det lengths w i j r₁ r₂ zero a]
+  Finset.sum_congr rfl fun a _ => by rw [coincident_counts independent w i j r₁ r₂ zero a]
 
 /-- Weighted sum of a phase over a list of overlaps. -/
 noncomputable def phaseSum (ℓ : Fin n → ℝ) (ph : Overlap n → ℂ) (row : List (Overlap n)) : ℂ :=
@@ -100,15 +101,15 @@ theorem phaseSum_close (ph : Overlap n → ℂ) (c : ℂ) (unit : ∀ o, ‖ph o
     rw [e,List.map_cons,List.sum_cons,mul_add]
     exact (norm_add_le _ _).trans (add_le_add head t)
 
-/-- A phase that is constant at coincidences returns to full size, geometrically in the inflation level. -/
-theorem phase_returns (pisot : IsPisotPoly σ.mat.charpoly β) (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) : ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
+/-- A phase that is constant at coincidences returns to full size, geometrically in the inflation level,
+for every substitution whose realized overlaps are finite and trap free. -/
+theorem phase_returns (hb : 0 < β) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : PisotSpec.SplitSlow.TrapFree σ β ℓ) : ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
       ∀ o, σ.RealOverlap β ℓ o → ∀ (j : ℕ) (ph : Overlap n → ℂ) (c : ℂ), (∀ p, ‖ph p‖ ≤ 1) → ‖c‖ ≤ 1 →
         (∀ p ∈ wordIter (σ.trapSub β ℓ) (j*K) o, coincident p → ph p = c) →
         ‖phaseSum ℓ ph (wordIter (σ.trapSub β ℓ) (j*K) o) -
           c * (((wordIter (σ.trapSub β ℓ) (j*K) o).map (ovLen ℓ)).sum : ℝ)‖ ≤ 2*(θ^j*(β^(j*K)*ovLen ℓ o)) := by
-  obtain ⟨K,θ,hK,h0,h1,decay⟩ := unmatched_decay pisot irr det lengths
-  have hb := zero_lt_one.trans pisot.2.1
+  obtain ⟨K,θ,hK,h0,h1,decay⟩ := unmatched_decay hb lengths finite noTrap
   refine ⟨K,θ,hK,h0,h1,fun o real j ph c unit hc same => ?_⟩
   have actual : ∀ k, ∀ p ∈ wordIter (σ.trapSub β ℓ) k o, σ.RealOverlap β ℓ p := by
     intro k

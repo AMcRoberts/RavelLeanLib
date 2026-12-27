@@ -3,7 +3,7 @@ import Foundations.Substitutions.Dynamics.BoundaryConnectivity
 /-!
 # The straddler lemma: a cut-free second sheet cannot be read off the tiles
 
-Two tilings of the line by the tiles of an irreducible Pisot substitution: the first sheet has
+Two tilings of the line by the tiles of an invertible Pisot substitution: the first sheet has
 letters `t i` with cuts `c i` (tile `i` is `[c i, c (i+1))`), the second has letters `s j` with
 cuts `d j`.  They share no cut (cut-free).
 
@@ -38,7 +38,7 @@ theorem cut_sum {ℓ : Fin n → ℝ} {s : ℤ → Fin n} {d : ℤ → ℝ}
     ring
 
 /-- A block of tiles whose total length is one tile length `ℓ x` starts with `x`. -/
-theorem block_head_eq (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem block_head_eq (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (s : ℤ → Fin n) (j : ℤ)
     {m : ℕ} (hm : 0 < m) (x : Fin n)
     (hsum : ∑ r ∈ Finset.range m, ℓ (s (j + r)) = ℓ x) : s (j + 0) = x := by
@@ -50,7 +50,7 @@ theorem block_head_eq (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [Finset.sum_congr rfl (fun r hr => by rw [(Finset.mem_filter.1 hr).2]),
       Finset.sum_const, nsmul_eq_mul, mul_comm]
-  have hδ := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have hδ := σ.lam_injective_of_invertiblePisot hσ hP hℓ
     (fun a => (cnt a : ℤ) - if a = x then 1 else 0) (by
       simp only [Int.cast_sub, Int.cast_natCast, mul_sub, Finset.sum_sub_distrib, hcnt, hsum]
       simp)
@@ -61,9 +61,9 @@ theorem block_head_eq (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
   simp only [hne, if_false, sub_zero, Pi.zero_apply, Nat.cast_eq_zero] at this
   omega
 
-/-- **Straddler lemma.**  A cut-free second sheet over an irreducible Pisot tiling is never
+/-- **Straddler lemma.**  A cut-free second sheet over an invertible Pisot tiling is never
 boundary-readable. -/
-theorem no_readable_cutfree_sheet (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem no_readable_cutfree_sheet (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (hn : 1 < n)
     (t s : ℤ → Fin n) (c d : ℤ → ℝ)
     (hc : ∀ i, c (i + 1) = c i + ℓ (t i)) (hd : ∀ j, d (j + 1) = d j + ℓ (s j))
@@ -128,7 +128,7 @@ theorem cut_index_unique {ℓ : Fin n → ℝ} (hpos : ∀ a, 0 < ℓ a) {s : �
 is boundary data consistent across legal adjacencies, hence (boundary connectivity) the same at
 every cut: all cuts common forces a shared tile (`Λ`-injectivity); no cut common is the
 straddler lemma. -/
-theorem readable_sheet_shares_tile (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem readable_sheet_shares_tile (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (hn : 1 < n)
     (t s : ℤ → Fin n) (c d : ℤ → ℝ)
     (hc : ∀ i, c (i + 1) = c i + ℓ (t i)) (hd : ∀ j, d (j + 1) = d j + ℓ (s j))

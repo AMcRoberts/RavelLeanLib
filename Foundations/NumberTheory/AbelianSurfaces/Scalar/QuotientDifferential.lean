@@ -35,6 +35,8 @@ include cf in
 theorem period_continuous : Continuous (constantTerm ν f r) := by
   have c : Continuous (Function.uncurry (sample r f)) :=
     cf.comp (continuous_fst.smul ((embed_continuous F r).comp continuous_snd))
+  haveI : IsFiniteMeasureOnCompacts (ν r) :=
+    isFiniteMeasure_iff_isFiniteMeasureOnCompacts_of_compactSpace.mp inferInstance
   exact continuousOn_univ.mp (continuousOn_integral_of_compact_support
     (f := sample r f) (μ := ν r) isCompact_univ c.continuousOn
     (fun _ _ _ h => (h (Set.mem_univ _)).elim))

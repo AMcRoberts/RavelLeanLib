@@ -11,7 +11,7 @@ second-sheet tile covering the start of a first-sheet tile `x`, with its offset,
 * `o = (x, y, u) ∈ T` with `u ≤ 0` (`y` covers the start of `x`): `(y, -u) = Lf x`;
 * `o = (x, y, u) ∈ T` with `ℓ x ≤ u + ℓ y` (`y` covers the end of `x`): `(y, ℓ x - u) = Rf x`.
 
-`no_readable_trap`: an irreducible Pisot substitution (`n ≥ 2`) has no child-closed,
+`no_readable_trap`: an invertible Pisot substitution (`n ≥ 2`) has no child-closed,
 coincidence-free, boundary-readable set of overlaps containing an overlap.
 
 Proof.  The level-`m` descendants of an overlap `o` are all overlapping tile pairs of `σᵐ(x)`
@@ -38,13 +38,13 @@ def BoundaryReadable (ℓ : Fin n → ℝ) (T : Set (Overlap n)) (Lf Rf : Fin n 
   (∀ o ∈ T, ℓ o.1 ≤ o.2.2 + ℓ o.2.1 → (o.2.1, ℓ o.1 - o.2.2) = Rf o.1)
 
 /-- A block of tiles of a word whose total length is one tile length `ℓ x` starts with `x`. -/
-theorem list_block_head (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem list_block_head (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (Y : List (Fin n)) {k k' : ℕ}
     (hkk : k < k') (hk' : k' ≤ Y.length) (x : Fin n)
     (h : pos ℓ Y k' - pos ℓ Y k = ℓ x) : Y[k]'(by omega) = x := by
   classical
   have hsum : ∑ a, ℓ a * (((if a = x then 1 else 0 : ℤ)) : ℝ) = ℓ x := by simp
-  have hδ := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have hδ := σ.lam_injective_of_invertiblePisot hσ hP hℓ
     (fun a => ((Y.take k').count a : ℤ) - (Y.take k).count a - if a = x then 1 else 0) (by
       rw [pos_eq_count, pos_eq_count] at h
       simp only [Int.cast_sub, Int.cast_natCast, mul_sub, Finset.sum_sub_distrib]
@@ -208,7 +208,7 @@ theorem exists_deep_window {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec
   set B := β ^ max m₀ m₁
   have hB1 : β ^ m₁ ≤ B := pow_le_pow_right₀ hβ.le (le_max_right _ _)
   have hBg : |W| + 1 < B * g := by
-    rw [div_lt_iff₀ hg] at hm₁; nlinarith
+    rw [div_lt_iff₀ hg] at hm₁; exact hm₁.trans_le (mul_le_mul_of_nonneg_right hB1 hg.le)
   have hW := le_abs_self W
   have hBpos : 0 < B := by positivity
   have g1 : B * g ≤ B * ℓ o.1 :=
@@ -221,7 +221,9 @@ theorem exists_deep_window {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec
     mul_le_mul_of_nonneg_left ((min_le_right _ _).trans (min_le_right _ _)) hBpos.le
   rw [σ.len_iter hℓ, σ.len_iter hℓ]
   refine ⟨max 0 (B * o.2.2) + 1, by positivity, by linarith [le_max_right 0 (B * o.2.2)], ?_⟩
-  rcases max_choice 0 (B * o.2.2) with h | h <;> rw [h] <;> constructor <;> nlinarith
+  rcases max_choice 0 (B * o.2.2) with h | h <;> rw [h]
+  · exact ⟨by linear_combination g1 + hBg + hW, by linear_combination g2 + hBg + hW⟩
+  · exact ⟨by linear_combination g3 + hBg + hW, by linear_combination g4 + hBg + hW⟩
 
 /-- **Legal adjacencies occur at interior cuts** of deep descendant configurations. -/
 theorem realize_legal {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec β ℓ) (hβ : 1 < β)
@@ -257,7 +259,7 @@ theorem realize_legal {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec β �
   · rw [hp2]; linarith
 
 /-- **No readable traps.** -/
-theorem no_readable_trap (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem no_readable_trap (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (hn : 1 < n)
     (T : Set (Overlap n)) (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T)
     (hnc : ∀ o ∈ T, ¬ coincident o) (o : Overlap n) (ho : o ∈ T) (hov : IsOverlap ℓ o)
@@ -265,7 +267,7 @@ theorem no_readable_trap (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
   have hβ1 : 1 < β := hP.2.1
   have hβ : 0 < β := by linarith
   have hpos := hℓ.1
-  obtain ⟨p, hprim⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive hσ)
+  obtain ⟨p, hprim⟩ := σ.iter_mem_of_isPrimitive (σ.invertiblePisot_isPrimitive hσ)
   -- "the cut is common" is consistent across legal adjacencies
   have hC : ∀ a b, σ.Legal2 a b → ((Rf a).2 = ℓ (Rf a).1) = ((Lf b).2 = 0) := by
     intro a b hab
@@ -354,7 +356,7 @@ theorem no_readable_trap (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
 /-- **Real traps are not readable.**  The trap-form conjecture holds for every real trap whose
 boundary data is readable; what remains is a trap whose second-sheet boundary data is not a
 function of the first-sheet letter. -/
-theorem realTrap_not_readable (hσ : σ.IrredPisot) (hn : 1 < n) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem realTrap_not_readable (hσ : σ.InvertiblePisot) (hn : 1 < n) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hreal : ∃ o ∈ T, σ.RealOverlap β ℓ o) (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T) (Lf Rf : Fin n → Fin n × ℝ) :

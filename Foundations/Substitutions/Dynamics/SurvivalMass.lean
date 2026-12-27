@@ -177,7 +177,7 @@ theorem survival_selection_information_block (a : Act) (h : ℕ) (q : ℝ)
     (n : ℕ) (s : Node) (positive : 0 < K.survival a (n+h) s) :
     -Real.log q ≤ -Real.log (K.survival a (n+h) s) + Real.log (K.survival a n s) := by
   have hb := K.survival_future_block_le a h q block n s
-  have hn : 0 < K.survival a n s := by nlinarith
+  have hn : 0 < K.survival a n s := lt_of_mul_lt_mul_right (by linear_combination positive + hb : 0 * q < K.survival a n s * q) qpos.le
   have hr : K.survival a (n+h) s / K.survival a n s ≤ q :=
     (div_le_iff₀ hn).mpr hb
   have hl := Real.log_le_log (div_pos positive hn) hr

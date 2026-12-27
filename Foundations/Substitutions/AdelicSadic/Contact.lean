@@ -20,11 +20,11 @@ theorem geom_inj : Function.Injective (geom ctx.v) := by
   have hp : IsPisotPoly (F.subst s).mat.charpoly F.beta := by rw [F.same_mat]; exact F.pisot
   have hl : (F.subst s).LengthVec F.beta ctx.v :=
     ⟨ctx.hv_pos,fun j => by rw [F.same_mat,mul_comm,ctx.hv_left]⟩
-  have hi : (F.subst s).IrredPisot := ⟨by rw [F.same_mat]; exact F.nonsingular,F.beta,hp⟩
+  have hi : (F.subst s).InvertiblePisot := ⟨by rw [F.same_mat]; exact F.nonsingular,F.beta,hp⟩
   rintro ⟨i,j,x⟩ ⟨a,b,y⟩ e
   change (i,j,psi ctx.v x) = (a,b,psi ctx.v y) at e
   obtain ⟨rfl,rfl,t⟩ := Prod.mk.inj e |>.imp_right Prod.mk.inj
-  have xy : x = y := sub_eq_zero.mp ((F.subst s).lam_injective_of_irredPisot hi hp hl _
+  have xy : x = y := sub_eq_zero.mp ((F.subst s).lam_injective_of_invertiblePisot hi hp hl _
     (show psi ctx.v (x-y) = 0 by rw [psi_sub,t,sub_self]))
   rw [xy]
 

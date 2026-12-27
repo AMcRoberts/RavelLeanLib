@@ -567,7 +567,7 @@ lemma hproper (s : F.ι) (b : Fin d) (t : List (Fin d))
 omit [NeZero d] in
 lemma mat_isPrimitive : F.mat.IsPrimitive := by
   obtain ⟨s₀⟩ := F.nonemptyι
-  have h := Subst.irredPisot_isPrimitive (σ := F.subst s₀)
+  have h := Subst.invertiblePisot_isPrimitive (σ := F.subst s₀)
     ⟨by rw [F.same_mat s₀]; exact F.nonsingular,
      F.beta, by rw [F.same_mat s₀]; exact F.pisot⟩
   rwa [F.same_mat s₀] at h

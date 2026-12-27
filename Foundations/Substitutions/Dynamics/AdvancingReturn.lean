@@ -155,7 +155,6 @@ theorem retained_return {d : ℕ} {root : Fin n} {W : List (Fin n)} (hW : sigma.
 labelled tile they form a trap; without a common cut the trap is seam-free. -/
 theorem new_trap (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : sigma.LengthVec beta ell) (A C : Tile n)
     (ov : IsOverlap ell (A.1,C.1,observedLength ell (C.2-A.2)))
     (noLabel : ∀ j A' C', Below sigma j A A' → Below sigma j C C' → A'.2 = C'.2 → A'.1 ≠ C'.1) :
@@ -163,7 +162,7 @@ theorem new_trap (hn : 2 ≤ n)
       ((∀ j A' C', Below sigma j A A' → Below sigma j C C' → A'.2 ≠ C'.2) → ∀ a ∈ T, a.2.2 ≠ 0) := by
   classical
   have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,faithful⟩ := contracted_data sigma A.1 hn pisot irreducible lengths
+  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma A.1 pisot lengths
   let roof := ∑ a : Fin n, ell a
   have cap (a : Fin n) : ell a ≤ roof :=
     Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
@@ -175,6 +174,20 @@ theorem new_trap (hn : 2 ≤ n)
     · refine le_trans ?_ (le_max_right _ _)
       exact Finset.single_le_sum (f := fun j => ‖H ((sigma.mat^j) *ᵥ E)‖) (fun _ _ => norm_nonneg _)
         (Finset.mem_range.mpr (by omega))
+  -- a common start is a ghost difference, which the first depth-`n` descendants no longer see
+  have ne0 (a : Fin n) : 0 < (sigma.iter n a).length := by
+    by_contra! h
+    have l := sigma.len_iter lengths n a
+    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp h)] at l
+    simp only [len, List.map_nil, List.sum_nil] at l
+    linarith [mul_pos (pow_pos hb n) (lengths.1 a)]
+  have first (Z : Tile n) : Below sigma n Z ((sigma.iter n Z.1)[0]'(ne0 Z.1), (sigma.mat^n) *ᵥ Z.2) :=
+    ⟨0, ne0 Z.1, by simp [cut, ab_nil]⟩
+  have ghost (A' C' : Tile n) (z : observedLength ell (C'.2 - A'.2) = 0) :
+      (sigma.mat^n) *ᵥ A'.2 = (sigma.mat^n) *ᵥ C'.2 := by
+    have g := ghosts_die pisot lengths _ z
+    rw [Matrix.mulVec_sub, sub_eq_zero] at g
+    exact g.symm
   obtain ⟨bA,hA⟩ := bounded A.2
   obtain ⟨bC,hC⟩ := bounded C.2
   have size (Z : Tile n) (b : ℝ) (hZ : ∀ j, ‖H ((sigma.mat^j) *ᵥ Z.2)‖ ≤ b) (j : ℕ) (Z' : Tile n)
@@ -203,7 +216,11 @@ theorem new_trap (hn : 2 ≤ n)
   · intro o ho
     obtain ⟨j,A',C',a,c,rfl,_⟩ := (Set.Finite.mem_toFinset _).mp ho
     rintro ⟨l,z⟩
-    exact noLabel j A' C' a c (sub_eq_zero.mp (faithful _ z)).symm l
+    obtain ⟨a₁,v₁⟩ := A'
+    obtain ⟨c₁,w₁⟩ := C'
+    simp only at l z
+    subst l
+    exact noLabel (j+n) _ _ (below_trans a (first _)) (below_trans c (first _)) (ghost _ _ z) rfl
   · intro o ho c' hc
     obtain ⟨j,A',C',a,c,rfl,_⟩ := (Set.Finite.mem_toFinset _).mp ho
     obtain ⟨p,q,hp,hq,rfl,o'⟩ := hc
@@ -223,7 +240,7 @@ theorem new_trap (hn : 2 ≤ n)
   · exact (Set.Finite.mem_toFinset _).mpr ⟨0,A,C,below_refl sigma A,below_refl sigma C,rfl,ov⟩
   · intro noCut o ho z
     obtain ⟨j,A',C',a,c,rfl,_⟩ := (Set.Finite.mem_toFinset _).mp ho
-    exact noCut j A' C' a c (sub_eq_zero.mp (faithful _ z)).symm
+    exact noCut (j+n) _ _ (below_trans a (first A')) (below_trans c (first C')) (ghost A' C' z)
 
 /-- The prescribed tiles can be carried into a family that no branch extends. The
 relation `R` chooses common cuts or common labelled tiles. In that family every
@@ -231,30 +248,28 @@ branch meets the arm it replaces in every subinterval. Descendants of every
 prescribed tile remain in the family. -/
 theorem anchored_saturation (letter : Fin n) (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : sigma.LengthVec beta ell) {R : Fin n → Fin n → Prop} (refl : ∀ a, R a a)
     (symm : ∀ a b, R a b → R b a) {lo hi : ℝ} {S₀ : Finset (Tile n)}
     (F₀ : Family sigma beta ell R lo hi S₀) :
     ∃ (lo' hi' : ℝ) (S : Finset (Tile n)) (m₀ : ℕ), Family sigma beta ell R lo' hi' S ∧
       beta^m₀*lo ≤ lo' ∧ hi' ≤ beta^m₀*hi ∧ (∀ Z ∈ S₀, ∃ Z' ∈ S, Below sigma m₀ Z Z') ∧
       ∀ m e w v γ, Branch sigma beta ell lo' hi' S m e w v γ → ∀ u z, e ≤ u → u < z → z ≤ w →
-        ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧ Meet sigma beta ell R u z α γ := by
+        ∃ α ∈ cfg sigma ell S m e, lft ell α = lft ell γ ∧ α ≠ γ ∧ Meet sigma beta ell R u z α γ := by
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma letter hn pisot irreducible lengths
-  obtain ⟨K,bound⟩ := family_bound (R := R) letter hn pisot irreducible lengths refl
+  obtain ⟨K,bound⟩ := family_bound (R := R) letter pisot lengths refl
   have main (t : ℕ) : ∀ (lo' hi' : ℝ) (S : Finset (Tile n)) (m₀ : ℕ), Family sigma beta ell R lo' hi' S →
       beta^m₀*lo ≤ lo' → hi' ≤ beta^m₀*hi → (∀ Z ∈ S₀, ∃ Z' ∈ S, Below sigma m₀ Z Z') → K ≤ S.card + t →
       ∃ (lo' hi' : ℝ) (S : Finset (Tile n)) (m₀ : ℕ), Family sigma beta ell R lo' hi' S ∧
         beta^m₀*lo ≤ lo' ∧ hi' ≤ beta^m₀*hi ∧ (∀ Z ∈ S₀, ∃ Z' ∈ S, Below sigma m₀ Z Z') ∧
         ∀ m e w v γ, Branch sigma beta ell lo' hi' S m e w v γ → ∀ u z, e ≤ u → u < z → z ≤ w →
-          ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧ Meet sigma beta ell R u z α γ := by
+          ∃ α ∈ cfg sigma ell S m e, lft ell α = lft ell γ ∧ α ≠ γ ∧ Meet sigma beta ell R u z α γ := by
     induction t with
     | zero =>
       intro lo' hi' S m₀ F a b c le
       refine ⟨lo',hi',S,m₀,F,a,b,c,fun m e w v γ br u z eu uz zw => ?_⟩
-      rcases extend_or_meet lengths hb faithful symm F br eu uz zw with G | h
+      rcases extend_or_meet lengths hb symm F br eu uz zw with G | h
       · exfalso
         have g := bound _ _ _ G
         rw [Finset.card_insert_of_notMem br.fresh,
@@ -264,12 +279,12 @@ theorem anchored_saturation (letter : Fin n) (hn : 2 ≤ n)
     | succ t ih =>
       intro lo' hi' S m₀ F a b c le
       by_cases all : ∀ m e w v γ, Branch sigma beta ell lo' hi' S m e w v γ → ∀ u z, e ≤ u → u < z → z ≤ w →
-          ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧ Meet sigma beta ell R u z α γ
+          ∃ α ∈ cfg sigma ell S m e, lft ell α = lft ell γ ∧ α ≠ γ ∧ Meet sigma beta ell R u z α γ
       · exact ⟨lo',hi',S,m₀,F,a,b,c,all⟩
       · push Not at all
         obtain ⟨m,e,w,v,γ,br,u,z,eu,uz,zw,no⟩ := all
         have e₂ := br.room.trans_le br.top
-        have G := (extend_or_meet lengths hb faithful symm F br eu uz zw).resolve_right (by
+        have G := (extend_or_meet lengths hb symm F br eu uz zw).resolve_right (by
           rintro ⟨α,hα,x,y,M⟩
           exact no α hα x y M)
         have pm := (pow_pos hb m).le

@@ -165,7 +165,7 @@ theorem history_multiplication_iff (H : (V) →+ O) (l : ℕ) (v : V) (unit : H 
 
 /-- The two Pisot actions together descend exactly in the return case. -/
 theorem paired_history_iff (H : (V) →+ O) (l : ℕ) (v : V) (unit : H v = 1)
-    (σ : PisotSpec.Subst 4) (pisot : σ.IrredPisot) (e : Fin 4 ≃ Index) (i j : Index) :
+    (σ : PisotSpec.Subst 4) (pisot : σ.InvertiblePisot) (e : Fin 4 ≃ Index) (i j : Index) :
     let T := placedIncidence σ e
     let R := matrixHistory F A d H l
     uniformFrames A d.basis ↔ ∀ Z ∈ ({T,T + Matrix.single i j 1} : Set (Four ℤ)),

@@ -137,7 +137,7 @@ theorem no_trap_pc (w : List F.ι) (hw : w ≠ [])
         exact key m B' A' hB' hA' h2.symm h1.symm
       · rw [Finset.mem_singleton] at hR hR'; subst hR hR'; exact hRR' rfl
   exact PisotSpec.LatticeNoTrap.no_pair_family ctx.two_le_d (directiveSubst_pisot F w hw')
-    (directiveSubst_irreducible F w hw') (ctx.directiveSubst_lengths_v w hw') hne Fam
+    (PisotSpec.NoRealTrap.onlyLength_of_det (directiveSubst_pisot F w hw') (ctx.directiveSubst_lengths_v w hw') (directiveSubst_det_ne_zero F w hw')) (ctx.directiveSubst_lengths_v w hw') hne Fam
 
 /-! ## Theorems A and B with no premise
 

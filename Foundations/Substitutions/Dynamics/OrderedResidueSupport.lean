@@ -89,8 +89,7 @@ and the residue of their difference fixes the physical offset. -/
 theorem realized_residues (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ}
     (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     (faithful : ∀ D, observedLength ell D = 0 → D = 0)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|)
+    (deep : NoDivisible sigma.mat)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0) (N : ℕ) :
     ∃ k : ℕ, ∀ o ∈ T, sigma.RealOverlap beta ell o →
@@ -123,7 +122,7 @@ theorem realized_residues (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ}
     (offsets.finite_toSet.preimage inj.injOn : Set.Finite
       (observedLength ell ⁻¹' (offsets : Set ℝ))).toFinset
   have memS (D : Fin n → ℤ) : D ∈ S ↔ observedLength ell D ∈ offsets := by simp [S]
-  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat irreducible nonunit
+  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat deep
     ((S ∪ (S ×ˢ S).image fun x => x.1-x.2) ∪
       (S ×ˢ Finset.Icc (fun _ => -(N : ℤ)) (fun _ => (N : ℤ))).image fun x => x.1+x.2)
   refine ⟨k, fun o ho real => ?_⟩
@@ -216,12 +215,11 @@ theorem realized_residues (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ}
 /-- Same-residue cuts on one sheet are arbitrarily far apart at a deep
 enough modulus, independently of the source. -/
 theorem same_sheet_separation (sigma : Subst n)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (N : ℕ) :
+    (deep : NoDivisible sigma.mat) (N : ℕ) :
     ∃ k : ℕ, ∀ (W : List (Fin n)) (i j : ℕ), i < j → j ≤ W.length → j - i ≤ N →
       ¬ Cong sigma k (cut W j - cut W i) := by
   classical
-  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat irreducible nonunit
+  obtain ⟨k,test⟩ := finite_envelope_alignment sigma.mat deep
     (Finset.Icc 0 (fun _ => (N : ℤ)))
   refine ⟨k, fun W i j lt bound short match_ => ?_⟩
   let u := (W.drop i).take (j-i)
@@ -252,12 +250,11 @@ theorem same_sheet_separation (sigma : Subst n)
 /-- Cuts of one sheet sharing a residue are a vanishing fraction: at most one
 in each block of `N+1`. So no single residue can carry half of the cuts. -/
 theorem single_residue_sparse (sigma : Subst n)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (N : ℕ) :
+    (deep : NoDivisible sigma.mat) (N : ℕ) :
     ∃ k : ℕ, ∀ (W : List (Fin n)) (X : Finset ℕ), X ⊆ Finset.range (W.length+1) →
       (∀ i ∈ X, ∀ j ∈ X, Cong sigma k (cut W j - cut W i)) →
       X.card ≤ W.length/(N+1) + 1 := by
-  obtain ⟨k,apart⟩ := same_sheet_separation sigma irreducible nonunit N
+  obtain ⟨k,apart⟩ := same_sheet_separation sigma deep N
   refine ⟨k, fun W X inside same => ?_⟩
   rw [← Finset.card_range (W.length/(N+1)+1)]
   have close {i j : ℕ} (hi : i ∈ X) (hj : j ∈ X) (lt : i < j)

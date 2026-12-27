@@ -94,14 +94,14 @@ theorem window_contains_iter {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthV
   · have := pos_nonneg ℓ hℓ.1 (σ.iter p Z[i]) t₀
     have := hS Z[i]
     have : 0 ≤ β ^ q * pos ℓ (σ.iter p Z[i]) t₀ := by positivity
-    nlinarith [mul_le_mul_of_nonneg_left (hS Z[i]) hβp.le]
+    linear_combination hir' + mul_le_mul_of_nonneg_left (hS Z[i]) hβp.le + this - (rfl : t = P + β ^ (p + q) * S)
   · rw [σ.len_iter hℓ q, ← hta]
     have h3 : β ^ q * (pos ℓ (σ.iter p Z[i]) t₀ + ℓ (σ.iter p Z[i])[t₀]) ≤
         β ^ q * (β ^ p * ℓ Z[i]) :=
       mul_le_mul_of_nonneg_left (by linarith) (pow_pos hβ q).le
     have h4 : β ^ q * (β ^ p * ℓ Z[i]) = β ^ (p + q) * ℓ Z[i] := by rw [pow_add]; ring
     have h5 := mul_le_mul_of_nonneg_left (hS Z[i]) hβp.le
-    nlinarith
+    linear_combination hil' + h3 + h4 + h5 + (rfl : t = P + β ^ (p + q) * S)
   · rw [σ.iter_add r (p + q) x]
     intro c hc
     have hc' : c < (σ.iter q (σ.iter p Z[i])[t₀]).length := by rw [hta]; exact hc
@@ -283,19 +283,19 @@ theorem returns_absorb_charge {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.Length
     have hβm : W ≤ β ^ m * L := by
       have h1 : β ^ m₀ ≤ β ^ m := pow_le_pow_right₀ hβ.le (by omega)
       have h2 : W < β ^ m₀ * L := by rwa [div_lt_iff₀ hL0] at hm₀
-      nlinarith
+      linarith [mul_le_mul_of_nonneg_right h1 hL0.le]
     have hβm0 : 0 < β ^ m := pow_pos hβ0 m
     set P := β ^ m * max 0 u
     have hPX : P + W ≤ len ℓ (σ.iter m o₀.1) := by
       rw [σ.len_iter hℓ]
       have : L ≤ ℓ w[i] - max 0 u := by rw [hL]; linarith [min_le_left (ℓ w[i]) (u + ℓ w[j])]
       show β ^ m * max 0 u + W ≤ β ^ m * ℓ w[i]
-      nlinarith
+      linarith [mul_le_mul_of_nonneg_left this hβm0.le]
     have hPY : P + W ≤ β ^ m * u + len ℓ (σ.iter m o₀.2.1) := by
       rw [σ.len_iter hℓ]
       have : L ≤ u + ℓ w[j] - max 0 u := by rw [hL]; linarith [min_le_right (ℓ w[i]) (u + ℓ w[j])]
       show β ^ m * max 0 u + W ≤ β ^ m * u + β ^ m * ℓ w[j]
-      nlinarith
+      linarith [mul_le_mul_of_nonneg_left this hβm0.le]
     obtain ⟨B, hPB, hBW, htile⟩ := σ.window_contains_iter hℓ hβ0 hp k a (by omega) o₀.1 P
       (by positivity) hPX
     have hc0 : c < w.length := by omega
@@ -344,10 +344,10 @@ theorem returns_absorb_charge {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.Length
   rw [hDseed, map_sub, map_add, map_sub, c1, c2, c3, hret']
   abel
 
-/-- **Irreducible Pisot, cut-free branch: every abelian charge of a real trap vanishes.**
-`returns_absorb_charge` with `Λ`-injectivity and primitivity derived from `IrredPisot`. The
+/-- **Invertible Pisot, cut-free branch: every abelian charge of a real trap vanishes.**
+`returns_absorb_charge` with `Λ`-injectivity and primitivity derived from `InvertiblePisot`. The
 values may lie in any additive group `N` (finite quotients `ℤ[β]/I`, `ℤ/p`, …). -/
-theorem irredPisot_returns_absorb_charge (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem invertiblePisot_returns_absorb_charge (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ)
     (T : Set (Overlap n)) (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T)
     (hnoal : ∀ a b, (a, b, (0 : ℝ)) ∉ T)
@@ -365,8 +365,8 @@ theorem irredPisot_returns_absorb_charge (hσ : σ.IrredPisot) {β : ℝ} {ℓ :
     χ (D ((σ.iter k a)[i], (σ.iter k a)[j], pos ℓ (σ.iter k a) j -
       (pos ℓ (σ.iter k a) r₁ - pos ℓ (σ.iter k a) r₂) - pos ℓ (σ.iter k a) i)) +
       h (σ.iter k a)[i] - h (σ.iter k a)[j] = 0 :=
-  σ.returns_absorb_charge hℓ hP.2.1 (σ.lam_injective_of_irredPisot hσ hP hℓ)
-    (σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive hσ)) T hT hnoal χ h ζ D hD hQ
+  σ.returns_absorb_charge hℓ hP.2.1 (σ.lam_injective_of_invertiblePisot hσ hP hℓ)
+    (σ.iter_mem_of_isPrimitive (σ.invertiblePisot_isPrimitive hσ)) T hT hnoal χ h ζ D hD hQ
     k a i j r₁ r₂ hi hj hr₁ hr₂ hret hseed hov
 
 end Charge

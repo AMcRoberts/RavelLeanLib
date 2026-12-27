@@ -3,8 +3,8 @@ import Foundations.Substitutions.Dynamics.TrapJumpRegister
 /-!
 # Lifted child paths and balanced segments
 
-An overlap offset that is a lattice length `Σ ℓ_a D_a` has, for an irreducible Pisot substitution, a unique
-integer lift `D` (`lam_injective_of_irredPisot`). Along a child step `(x, y, u) → (σ(x)_j, σ(y)_k, u')` the
+An overlap offset that is a lattice length `Σ ℓ_a D_a` has, for an invertible Pisot substitution, a unique
+integer lift `D` (`lam_injective_of_invertiblePisot`). Along a child step `(x, y, u) → (σ(x)_j, σ(y)_k, u')` the
 offset becomes `β u + pos k − pos j`, so the lift becomes `M D + ab(σ(y)[<k]) − ab(σ(x)[<j])` (`lift_child`),
 and along a child path of length `p` it becomes `M^p D + C` (`path_lift`).
 
@@ -120,25 +120,25 @@ theorem path_lift {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec β ℓ)
       rw [child_lift hℓ o j k D₁ h₁, hc]
     rw [ih _ D₂ hDc h₂, mulVec_add, mulVec_mulVec, ← pow_succ, add_assoc]
 
-/-- **Balanced segments.** For an irreducible Pisot substitution, a child path from an aligned state to an
+/-- **Balanced segments.** For an invertible Pisot substitution, a child path from an aligned state to an
 aligned state has zero composite prefix defect: the contents between two common cuts are letter-balanced. -/
-theorem segment_balanced (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem segment_balanced (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ)
     {o e : Overlap n} {p : ℕ} {C : Fin n → ℤ} (h : σ.ChildPath β ℓ o e p C)
     (ho : o.2.2 = 0) (he : e.2.2 = 0) : C = 0 := by
-  have inj := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have inj := σ.lam_injective_of_invertiblePisot hσ hP hℓ
   have := path_lift hℓ inj h 0 0 (by simp [ho]) (by simp [he])
   simpa using this.symm
 
-/-- **Closed walks fix their lift.** For an irreducible Pisot substitution, a closed child walk
+/-- **Closed walks fix their lift.** For an invertible Pisot substitution, a closed child walk
 `o → … → o` of length `p` with composite `C` satisfies `D = M^p D + C` for the lift `D` of `o`. The drift
 certificates of the census's reducible traps exhibit closed walks with `field(M) C ≠ 0` while
 `field(M) (M^p − 1) = 0`, which this identity forbids. -/
-theorem closed_walk_fixed (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem closed_walk_fixed (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ)
     {o : Overlap n} {p : ℕ} {C : Fin n → ℤ} (h : σ.ChildPath β ℓ o o p C)
     (D : Fin n → ℤ) (hD : ∑ a, ℓ a * (D a : ℝ) = o.2.2) : D = (σ.mat ^ p) *ᵥ D + C :=
-  path_lift hℓ (σ.lam_injective_of_irredPisot hσ hP hℓ) h D D hD hD
+  path_lift hℓ (σ.lam_injective_of_invertiblePisot hσ hP hℓ) h D D hD hD
 
 end Subst
 

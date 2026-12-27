@@ -5,7 +5,7 @@ import Foundations.Substitutions.AdelicSadic.CommonPower
 import Foundations.Substitutions.AdelicSadic.LatticeClosure
 namespace PisotSpec.AdelicSadic.Family
 open Matrix Subst NonunitReturnSeparation OrderedResidueSupport ExposedPairExclusion
-open LevelBalance ResetBranching
+open DigitOccupancy LevelBalance ResetBranching
 noncomputable section
 variable {d : ℕ} (F : AdelicSadic.Family d)
 local notation "Z" => Fin d → ℤ
@@ -18,10 +18,12 @@ theorem no_product_trap (hd : 2 ≤ d) (w : List F.ι) (hw : w ≠ [])
     (cl : ∀ o ∈ T, ∀ c, (F.block w).IsChild (F.beta^w.length) F.ell o c → c ∈ T) : False := by
   let : NeZero d := ⟨by omega⟩
   obtain ⟨o,ho⟩ := ne
-  have irr : Irreducible (((F.block w).mat.map (Int.castRingHom ℚ)).charpoly) := by
-    rw [block_mat]
-    exact irreducible_mat_pow F (List.length_pos_of_ne_nil hw)
-  exact no_lattice_trap hd (F.block_pisot w hw) irr (F.block_length w)
+  have det : (F.block w).mat.det ≠ 0 := by
+    rw [block_mat, Matrix.det_pow]
+    exact pow_ne_zero _ F.nonsingular
+  exact no_lattice_trap hd (F.block_pisot w hw)
+    (PisotSpec.NoRealTrap.onlyLength_of_det (F.block_pisot w hw) (F.block_length w) det)
+    (F.block_length w)
     (T := T) ⟨fun o h => (ok o h).1,nc,cl⟩ o ho (ok o ho).2
 
 theorem uniform_pool (hd : 2 ≤ d) (P : Finset (Overlap d))
@@ -43,7 +45,7 @@ theorem common_contraction (hd : 2 ≤ d) :
   let i := Classical.arbitrary F.ι
   obtain ⟨I,fI,H,θ,θ0,θ1,shrink,split⟩ :=
     full_split (F.subst i) ⟨0,by omega⟩ (by rw [F.same_mat]; exact F.pisot)
-      (by rw [F.same_mat]; exact F.irreducible) (F.lengths i)
+      (F.lengths i)
   rw [F.same_mat] at shrink
   refine ⟨I,fI,H,θ,θ0,θ1,shrink,?_⟩
   have coord (a : Fin d) : ∃ (c W : ℝ) (φ : (Fin d → ℤ) →+ ℝ), 0 ≤ W ∧

@@ -38,7 +38,7 @@ structure Itin (sigma : Subst n) (beta : ℝ) (ell : Fin n → ℝ) (P Q : Tile 
 
 theorem itin_exists (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -52,7 +52,7 @@ theorem itin_exists (hn : 2 ≤ n)
         Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D := by
   classical
   obtain ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,hB,PQ,F,main⟩ :=
-    replay hn pisot irreducible lengths trap noSeam o ho real B₀
+    replay hn pisot irr split lengths trap noSeam o ho real B₀
   refine ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,hB,fun D₀ => ?_⟩
   obtain ⟨m,k,X,Y,X',Y',g,U,U',hm,k0,hXY,hXY',UU,sU,eqn,run⟩ := main D₀
   exact ⟨m,k,X,Y,X',Y',g,U,U',_,hm,⟨PQ,F,k0,hXY,hXY',eqn,UU.trans sU,fun N => (run N).1,fun N => (run N).2.1,

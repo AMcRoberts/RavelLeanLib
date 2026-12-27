@@ -17,6 +17,7 @@ import Foundations.NaturalExtensionDynamics
 import Foundations.RecognizabilityGeometry
 import Foundations.Spectral.RelationPowerBasis
 import Foundations.FiniteAdelicCarrier.UniversalBridge
+import Foundations.Pisot
 open Foundations
 open Foundations.WordSubstitution
 open Foundations.Substitutions.Dynamics

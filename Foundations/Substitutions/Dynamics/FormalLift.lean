@@ -10,7 +10,7 @@ at a child. Its real offset is the pairing of that vector with the letter length
 
 * `formalReach_offset`: the formal vector computes the offset.
 * `formalReach_unique`: for an irreducible Pisot substitution a state has at most one formal vector.
-* `ghost_not_irredPisot`: a ghost (one state reached with two different formal vectors) makes the
+* `ghost_not_invertiblePisot`: a ghost (one state reached with two different formal vectors) makes the
   source reducible-owned. Irrational `β` is allowed; nothing here is restricted to integer `β`.
 -/
 
@@ -62,24 +62,24 @@ theorem formalReach_offset {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec
   | seed a b _ => simp
   | step j k _ _ _ _ ih => exact σ.formalStep_offset hℓ _ _ j k ih
 
-/-- **Ghost-free rigidity.** For an irreducible Pisot substitution a state has at most one formal
+/-- **Ghost-free rigidity.** For an invertible Pisot substitution a state has at most one formal
 offset vector. -/
-theorem formalReach_unique (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem formalReach_unique (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) {o : Overlap n}
     {d d' : Fin n → ℤ} (h : σ.FormalReach β ℓ o d) (h' : σ.FormalReach β ℓ o d') : d = d' := by
   have e := σ.formalReach_offset hℓ h
   have e' := σ.formalReach_offset hℓ h'
   apply sub_eq_zero.mp
-  apply σ.lam_injective_of_irredPisot hσ hP hℓ
+  apply σ.lam_injective_of_invertiblePisot hσ hP hℓ
   simp only [Pi.sub_apply, Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
   rw [← e, ← e', sub_self]
 
 /-- **The ghost rule.** A state reached from aligned seeds with two different formal offset vectors
 forces the source to be reducible-owned. -/
-theorem ghost_not_irredPisot {β : ℝ} {ℓ : Fin n → ℝ} (hP : IsPisotPoly σ.mat.charpoly β)
+theorem ghost_not_invertiblePisot {β : ℝ} {ℓ : Fin n → ℝ} (hP : IsPisotPoly σ.mat.charpoly β)
     (hℓ : σ.LengthVec β ℓ) {o : Overlap n} {d d' : Fin n → ℤ}
     (h : σ.FormalReach β ℓ o d) (h' : σ.FormalReach β ℓ o d') (hne : d ≠ d') :
-    ¬ σ.IrredPisot :=
+    ¬ σ.InvertiblePisot :=
   fun hσ => hne (σ.formalReach_unique hσ hP hℓ h h')
 
 /-- Codex continuation: the actual nonzero ORIGINAL length relation from

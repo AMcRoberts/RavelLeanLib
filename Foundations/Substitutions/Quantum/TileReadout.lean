@@ -317,10 +317,10 @@ theorem compile_square (c : List (Gate n)) : ∀ g ∈ (compile c).1, lin g * li
 
 end Reverse
 
-/-- The base of the construction is an irreducible Pisot substitution with no real trap. -/
+/-- The base of the construction is an invertible Pisot substitution with no real trap. -/
 theorem base_no_trap (c : List (Gate n)) (h : 1 ≤ hadamards c) :
-    (bonacci (height c)).IrredPisot ∧ ¬ (bonacci (height c)).HasRealTrap := by
-  have p := bonacci_irredPisot (height c) (by rw [height_eq]; exact h)
+    (bonacci (height c)).InvertiblePisot ∧ ¬ (bonacci (height c)).HasRealTrap := by
+  have p := bonacci_invertiblePisot (height c) (by rw [height_eq]; exact h)
   exact ⟨p,Resolution.pisot_conjecture _ _ p⟩
 
 end Foundations.Substitutions.Quantum

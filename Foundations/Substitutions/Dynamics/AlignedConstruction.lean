@@ -11,7 +11,7 @@ distinct letters of equal length whose images have the same number of letters, w
 pairs of letters again in `S`.
 
 * `alignedPairs_trap`: then `{(a, b, 0) : (a, b) ∈ S}` is a non-coincident, child-closed overlap set.
-* `not_irredPisot_of_alignedPairs`: an irreducible Pisot substitution has no nonempty aligned pair
+* `not_invertiblePisot_of_alignedPairs`: an invertible Pisot substitution has no nonempty aligned pair
   system (distinct letters have distinct lengths).
 
 So every source carrying a nonempty aligned pair system is bad and reducible-owned. This is only the
@@ -105,13 +105,13 @@ theorem alignedPairs_trap (hℓ : σ.LengthVec β ℓ) (S : Finset (Fin n × Fin
 
 variable (σ)
 
-/-- **The aligned construction is reducible-owned.** No irreducible Pisot substitution has a nonempty
+/-- **The aligned construction is reducible-owned.** No invertible Pisot substitution has a nonempty
 aligned pair system. -/
-theorem not_irredPisot_of_alignedPairs (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ)
-    (S : Finset (Fin n × Fin n)) (hS : σ.AlignedPairs ℓ S) (hne : S.Nonempty) : ¬ σ.IrredPisot := by
+theorem not_invertiblePisot_of_alignedPairs (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ)
+    (S : Finset (Fin n × Fin n)) (hS : σ.AlignedPairs ℓ S) (hne : S.Nonempty) : ¬ σ.InvertiblePisot := by
   intro hσ
   obtain ⟨p, hp⟩ := hne
-  exact hS.ne p hp (σ.length_injective_of_irredPisot hσ hP hℓ (hS.len p hp))
+  exact hS.ne p hp (σ.length_injective_of_invertiblePisot hσ hP hℓ (hS.len p hp))
 
 end Subst
 

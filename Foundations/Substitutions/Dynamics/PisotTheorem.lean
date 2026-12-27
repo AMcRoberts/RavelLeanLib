@@ -1,7 +1,8 @@
 import Foundations.Substitutions.Dynamics.ConjectureEquivalents
+import Foundations.Substitutions.Dynamics.PisotResolution
 
 /-! The central statement of RavelLeanLib. The tiling-flow formulation
-is exported separately as `Resolution.irreduciblePisot_tiling_spectrum`. -/
+is exported separately as `Resolution.invertiblePisot_tiling_spectrum`. -/
 
 namespace PisotSpec
 

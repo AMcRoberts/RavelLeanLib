@@ -60,7 +60,7 @@ theorem changing_discrepancy (ne : a ≠ b) (hn : 3 ≤ n)
     let z := L v - v
     z ≠ 0 ∧ ∃ y : Index → Integral A p, ∀ k : ℕ,
       let X := growingStrip a b A d hm y
-      bd (X k) = 0 ∧ Slow sigma beta (X k) ∧
+      bd (X k) = 0 ∧ Slow sigma ell (X k) ∧
       moment ell (X k) = (k:ℝ) • v ∧
       moment ell (infl sigma 1 (X k)) - moment ell (X (k+1)) = (k:ℝ) • z - v ∧
       moment ell (infl sigma 1 (X (k+1))) - moment ell (X k) = (k:ℝ) • z + L v := by
@@ -84,7 +84,7 @@ theorem changing_discrepancy (ne : a ≠ b) (hn : 3 ≤ n)
     rw [← map_smul,← e,inflation_moment len 1 (cl i),pow_one,pow_one]
     rfl
   refine ⟨nz,y,fun k => ?_⟩
-  have s := cut_strip A d hm (M+k) k le_rfl a b ne (by omega) pisot det len
+  have s := cut_strip A d hm (M+k) k le_rfl a b ne pisot det len
     (movingPoint A d y (M+k) k)
   refine ⟨cl k,s.2.1,e k,?_,?_⟩
   · change moment ell (infl sigma 1 (X k)) - moment ell (X (k+1)) = _

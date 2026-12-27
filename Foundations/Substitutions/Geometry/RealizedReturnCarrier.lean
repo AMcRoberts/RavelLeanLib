@@ -87,7 +87,7 @@ inductive RealizedWithin (sys : SubstitutionData Label K) (R : K) : Label → La
         prefixOffset sys.length (sys.word A) j)
 
 /-- Every pair of tiles of one supertile within distance `R` is found by the bounded search. -/
-theorem supertile_pair_realized (sys : SubstitutionData Label K) (beta_gt_one : 1 < sys.beta)
+theorem supertile_pair_realized (sys : SubstitutionData Label K) (beta_pos : 0 < sys.beta)
     (c R : K) (offsets : ∀ A B a b j k, (sys.word A)[j]? = some a → (sys.word B)[k]? = some b →
       |prefixOffset sys.length (sys.word B) k - prefixOffset sys.length (sys.word A) j| ≤ c)
     (margin : c ≤ (sys.beta - 1) * R) (r : Label) :
@@ -106,7 +106,7 @@ theorem supertile_pair_realized (sys : SubstitutionData Label K) (beta_gt_one : 
     | child _ A _ X j hA pa =>
     cases hb with
     | child _ B _ Y j' hB pb =>
-    have bp : 0 < sys.beta := lt_trans zero_lt_one beta_gt_one
+    have bp : 0 < sys.beta := beta_pos
     have hoff := offsets A B a b j j' hA hB
     set δ := prefixOffset sys.length (sys.word B) j' - prefixOffset sys.length (sys.word A) j with hδ
     have split : sys.beta * Y + prefixOffset sys.length (sys.word B) j' -
@@ -121,7 +121,7 @@ theorem supertile_pair_realized (sys : SubstitutionData Label K) (beta_gt_one : 
           simpa using this
         rw [abs_mul, abs_of_pos bp] at h1
         linarith
-      nlinarith
+      exact le_of_mul_le_mul_left (by linear_combination tri + margin) bp
     have hp := ih pa pb parent
     have eq : sys.beta * (Y - X) + prefixOffset sys.length (sys.word B) j' -
         prefixOffset sys.length (sys.word A) j = sys.beta * (Y - X) + δ := by rw [hδ]; ring

@@ -35,7 +35,7 @@ theorem pos_nonneg_of {ℓ : Fin n → ℝ} (hpos : ∀ a, 0 < ℓ a) (w : List 
 
 theorem pos_add_le {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVec β ℓ) (b : Fin n) (j : ℕ)
     (hj : j < (σ.img b).length) : pos ℓ (σ.img b) j + ℓ (σ.img b)[j] ≤ β * ℓ b := by
-  rw [← pos_succ ℓ _ j hj, ← σ.img_length hℓ b, ← pos_length]
+  rw [← pos_succ ℓ _ j hj, ← σ.img_length hℓ b, ← PisotSpec.pos_length]
   exact pos_mono' hℓ.1 _ (by omega) le_rfl
 
 /-- **Crossed parents are overlaps.** -/

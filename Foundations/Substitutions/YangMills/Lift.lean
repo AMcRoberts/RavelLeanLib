@@ -120,11 +120,10 @@ theorem spectrum_place (f : K →+* L) (H : Matrix N N K) : (H.map f).charpoly =
 end Fields
 
 /-- Block lengths determine their letter counts, so the geometry lifts to the original counts. -/
-theorem length_counts {n : ℕ} (sigma : PisotSpec.Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ))) (beta : ℝ) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (u v : List (Fin n)) (same : (u.map ell).sum = (v.map ell).sum) :
+theorem length_counts {n : ℕ} {ell : Fin n → ℝ} (faithful : Function.Injective (PisotSpec.Lam ell))
+    (u v : List (Fin n)) (same : (u.map ell).sum = (v.map ell).sum) :
     PisotSpec.wordCounts u = PisotSpec.wordCounts v :=
-  PisotSpec.Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  faithful
     (by rw [PisotSpec.Lam_wordCounts,PisotSpec.Lam_wordCounts,same])
 
 end Foundations.Substitutions.YangMills

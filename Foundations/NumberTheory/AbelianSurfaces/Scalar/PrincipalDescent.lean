@@ -9,7 +9,7 @@ noncomputable section
 set_option backward.isDefEq.respectTransparency false
 set_option backward.defeqAttrib.useBackward true
 
-theorem principal_descent (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem principal_descent (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     let Y := X + Matrix.single i j 1

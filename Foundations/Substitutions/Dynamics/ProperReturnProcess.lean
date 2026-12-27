@@ -13,6 +13,7 @@ import Foundations.FiniteAdelicCarrier.ExecutableRuntime
 import Foundations.FiniteAdelicCarrier.ExecutableCompletionTowers
 import Foundations.FiniteDescent
 import Foundations.RauzySubstitutionCombinatorics
+
 open Foundations
 open Foundations.WordSubstitution
 open Foundations.Substitutions.Dynamics
@@ -3206,9 +3207,7 @@ theorem pairedToRootFirst_some_iff (I : Input A) (root : A × A)
     | nil => simp [hc] at hmem
     | cons v vs => exact ⟨v, by simp [hc]⟩
 
-/-- The finite root-search success flag expresses the mathematical
-bounded-reachability condition exactly.  There is no opaque reachability
-certificate or unproved completion assertion at this stage. -/
+/-- The root-search success flag is equivalent to bounded reachability. -/
 theorem pairedToRootFirst_isSome_iff (I : Input A) (root : A × A)
     (bound : ℕ) (s : A × A) :
     (pairedToRootFirst? I root bound s).isSome = true ↔
@@ -3820,9 +3819,8 @@ def IsReturnFactorization (I : Input A) (R : List (List A))
     (r : Fin R.length) (fs : List (Fin R.length)) : Prop :=
   fs.flatMap (R.get ·) = Foundations.WordSubstitution.substituteWord I.substitution (R.get r)
 
-/-- Bounded search uses the image length itself as a bound on nonempty factors.
-The candidate generator is intentionally a kitchen-sink-style exhaustive
-starting point; its result is checked by the defining word equality. -/
+/-- Bounded factorization search. Nonempty factors bound the search depth by
+the image length, and the candidate must satisfy the defining word equality. -/
 def factorCandidates (R : List (List A)) :
     ℕ → List (List (Fin R.length))
   | 0 => [[]]
@@ -6497,16 +6495,18 @@ theorem phaseEdgeAt?_of_edge (I : Input A) (R : List (List A))
   | mk source image image_eq position position_bound projected_letter =>
       unfold phaseEdgeAt?
       split
-      · simp_all
+      · rename_i heq
+        rw [image_eq] at heq
+        cases heq
       · rename_i es heq
         have hes : es = image :=
           Option.some.inj (heq.symm.trans image_eq)
         subst es
-        simp_all [position.isLt, position_bound, projected_letter]
-        change phaseLetter R (image.get position) =
-          (I.substitution (phaseLetter R source)).get
-            ⟨position.val, position_bound⟩
-        exact projected_letter
+        rw [dif_pos position.isLt, dif_pos position_bound]
+        split
+        · rfl
+        · rename_i hne
+          exact absurd projected_letter hne
 
 /-- The paired checker likewise reconstructs both actual occurrence edges.
 Its source equalities are proof fields, not an extra input. -/

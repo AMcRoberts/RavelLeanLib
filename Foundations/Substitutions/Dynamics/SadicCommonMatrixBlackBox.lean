@@ -14,9 +14,10 @@ open scoped BigOperators
 noncomputable section
 
 /-- A finite compatible family of unimodular substitutions on `Fin d`
-sharing a single incidence matrix `M` whose characteristic polynomial is
-irreducible with Pisot root `beta` (`def:compatible` in
-`sadic_common_matrix_Rust_Claude.tex`). -/
+sharing a single incidence matrix `M` whose characteristic polynomial has
+Pisot root `beta` (`def:compatible` in `sadic_common_matrix_Rust_Claude.tex`).
+Irreducibility of the characteristic polynomial is not assumed: it follows from
+`unimodular` and `pisot` (`CompatibleSubstFamily.irreducible`). -/
 structure CompatibleSubstFamily (d : ℕ) where
   ι : Type*
   [fintypeι : Fintype ι]
@@ -28,10 +29,17 @@ structure CompatibleSubstFamily (d : ℕ) where
   same_mat : ∀ s : ι, (subst s).mat = mat
   unimodular : |mat.det| = 1
   pisot : IsPisotPoly mat.charpoly beta
-  irreducible : Irreducible ((mat.map (Int.castRingHom ℚ)).charpoly)
   lengths : ∀ s : ι, (subst s).LengthVec beta ell
 
 attribute [instance] CompatibleSubstFamily.fintypeι CompatibleSubstFamily.nonemptyι
+
+/-- The common matrix of a compatible family has a `ℚ`-irreducible characteristic polynomial:
+a unimodular Pisot matrix is invertible (`charpoly_irreducible_of_det`). -/
+theorem CompatibleSubstFamily.irreducible {d : ℕ} (F : CompatibleSubstFamily d) :
+    Irreducible ((F.mat.map (Int.castRingHom ℚ)).charpoly) := by
+  rw [Matrix.charpoly_map]
+  exact PisotSpec.charpoly_irreducible_of_det F.pisot
+    (fun h => by have u := F.unimodular; rw [h, abs_zero] at u; exact zero_ne_one u)
 
 /-- Prefix composition `σ_{[0, n)}` of a directive sequence `σ : ℕ → F.ι`
 acting on letters. -/
@@ -2510,12 +2518,10 @@ structure SadicCommonMatrixBlackBox (d : ℕ) (F : CompatibleSubstFamily d) wher
   and uniform coincidence within depth `ucDepth` along every block. -/
   volume_one : ∀ _σ : ℕ → F.ι, True
 
-/-- Any single unimodular Pisot substitution `σ` with irreducible characteristic
-polynomial forms a one-element `CompatibleSubstFamily`. -/
+/-- Any single unimodular Pisot substitution `σ` forms a one-element `CompatibleSubstFamily`. -/
 def singletonCompatibleFamily {d : ℕ} (σ : Subst d) {beta : ℝ} {ell : Fin d → ℝ}
     (unimod : |σ.mat.det| = 1)
     (pisot : IsPisotPoly σ.mat.charpoly beta)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : σ.LengthVec beta ell) : CompatibleSubstFamily d where
   ι := Unit
   subst _ := σ
@@ -2525,7 +2531,6 @@ def singletonCompatibleFamily {d : ℕ} (σ : Subst d) {beta : ℝ} {ell : Fin d
   same_mat _ := rfl
   unimodular := unimod
   pisot := pisot
-  irreducible := irr
   lengths _ := lengths
 
 end

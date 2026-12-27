@@ -49,7 +49,7 @@ theorem ab_countWord (c : Fin n → ℕ) : ab (countWord c) = fun a => (c a : �
 /-- **No lattice trap**: a free family of two distinct tiles at any integer offset is impossible
 for an irreducible Pisot substitution on at least two letters. -/
 theorem no_pair_family (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (only : OnlyLength sigma beta ell)
     (lengths : sigma.LengthVec beta ell) {lo hi : ℝ} {P Q : Tile n} (ne : P ≠ Q)
     (F : Family sigma beta ell (fun a b => a = b) lo hi (open Classical in {P, Q})) : False := by
   classical
@@ -82,6 +82,6 @@ theorem no_pair_family (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly be
       have : Q.2 = P.2 + z := by rw [hz]; abel
       rw [this, ← hpm]
       abel
-  exact not_slow lengths pisot.2.1 ne F _ _ hP hQ (every_closed_slow hn pisot irreducible lengths _ closed)
+  exact not_slow lengths pisot.2.1 ne F _ _ hP hQ (every_closed_slow pisot only lengths _ closed)
 
 end PisotSpec.LatticeNoTrap

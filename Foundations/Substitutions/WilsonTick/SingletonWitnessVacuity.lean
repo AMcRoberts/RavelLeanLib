@@ -17,9 +17,8 @@ temporal neighbour `(t + 1, e)` would be two times for one tile.
 
 Hence (`quiet_two_layers_target_empty`) two quiet layers force `Target = ∅`. Every column witness
 has at least two layers, so a column witness over a frame support always has an empty target
-(`Sadic4DSingletonColumnWitness.target_eq_empty`), and the covariance clause of
-`sadic_4d_singleton_column_packet_gap_and_covariance_bound` only ever applies to observables `g`
-whose target support is empty. The same holds for chain witnesses with at least two caps.
+(`Sadic4DSingletonColumnWitness.target_eq_empty`). The same holds for chain witnesses with at
+least two caps.
 -/
 
 namespace Foundations.Substitutions.WilsonTick

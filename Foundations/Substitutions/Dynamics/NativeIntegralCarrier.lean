@@ -46,12 +46,11 @@ theorem realOverlap_has_integral_lift (sigma : Subst n) (beta : ℝ)
     ring
 
 theorem realized_original_state_integral (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (beta : ℝ) (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell))
     (v : OriginalOverlap n) (realized : sigma.RealOverlap beta ell (originalProjection ell v)) :
     v.2.2∈originalIntegerImage n := by
   obtain ⟨D,integral,lift⟩ := realOverlap_has_integral_lift sigma beta ell (originalProjection ell v) realized
-  have same : D=v.2.2 := Lam_injective_of_irreducible sigma irreducible beta ell lengths lift
+  have same : D=v.2.2 := faithful lift
   exact same ▸ integral
 
 theorem maxLift_mem_originalIntegerImage (ell : Fin n → ℝ) (D E : Fin n → ℚ)
@@ -118,12 +117,13 @@ theorem native_trap_fully_integral_graph (sigma : Subst n)
         (letI : Fintype W := finite.fintype;
           sigma.mat.charpoly.map (Int.castRingHom ℚ) ∣
             (originalGraphMatrix sigma ell W closedW).charpoly.map (Int.castRingHom ℚ)) := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   obtain ⟨W,finite,closedW,nonempty,lift,legalW,exchange,budget,spectrum⟩ :=
     native_trap_fully_realized_graph sigma irreducible beta positive_beta ell lengths T seed root realized legal closed
   refine ⟨W,finite,closedW,nonempty,lift,?_,exchange,budget,spectrum⟩
   intro v hv
   have h := legalW v hv
-  have integral := realized_original_state_integral sigma irreducible beta ell lengths v h.2.2
+  have integral := realized_original_state_integral sigma beta ell faithful v h.2.2
   exact ⟨h.1,h.2.1,h.2.2,integral,original_interval_integral ell v integral⟩
 
 end PisotSpec

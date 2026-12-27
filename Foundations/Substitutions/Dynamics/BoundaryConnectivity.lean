@@ -3,14 +3,14 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 
 /-!
-# Boundary connectivity: the legal two-word graph of an irreducible Pisot substitution
+# Boundary connectivity: the legal two-word graph of an invertible Pisot substitution
 
 Give each letter `a` a start vertex `a⁺` and an end vertex `a⁻`, and join `a⁻` to `b⁺` whenever
 `ab` is a legal two-letter word.  Data attached to tile boundaries that is consistent across
 every legal adjacency is a pair `L, R : Fin n → α` with `R a = L b` for legal `ab` (`L` at the
 start of a tile, `R` at its end).
 
-`legal_boundary_eq`: for an irreducible Pisot substitution every such pair has `L = R`, and
+`legal_boundary_eq`: for an invertible Pisot substitution every such pair has `L = R`, and
 `legal_boundary_const`: `R` is constant.  So the bipartite legal two-word graph is connected.
 
 Proof (dual form of `∂ M = F_* ∂`): the boundary vector `w a = N a - P a` of an edge-consistent
@@ -195,13 +195,13 @@ theorem bdry_cyclotomic (hne : ∀ a, σ.img a ≠ []) (hocc : ∀ a, ∃ k c, a
   rw [Matrix.vecMul_vecMul, ← pow_add, Nat.add_sub_cancel' hij.le,
     σ.bdry_vecMul_pow hne hocc P N hPN, σ.bdry_vecMul_pow hne hocc P N hPN, heq.1, heq.2]
 
-/-- **Boundary vectors vanish.**  For an irreducible Pisot substitution, an edge-consistent pair
+/-- **Boundary vectors vanish.**  For an invertible Pisot substitution, an edge-consistent pair
 of boundary functions has `N = P`. -/
-theorem bdry_eq_zero (hσ : σ.IrredPisot) (P N : Fin n → ℂ)
+theorem bdry_eq_zero (hσ : σ.InvertiblePisot) (P N : Fin n → ℂ)
     (hPN : ∀ a b, σ.Legal2 a b → N a = P b) : ∀ a, N a = P a := by
   classical
   obtain ⟨hdet, β, hP⟩ := hσ
-  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive ⟨hdet, β, hP⟩)
+  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.invertiblePisot_isPrimitive ⟨hdet, β, hP⟩)
   have hocc : ∀ a, ∃ k c, a ∈ σ.iter k c := fun a => ⟨p, a, hp a a⟩
   set MC := σ.mat.map (Int.castRingHom ℂ)
   have hmem : ∀ m : ℕ, (fun m => (σ.firstL^[m], σ.lastL^[m])) m ∈ (Set.univ :
@@ -226,7 +226,7 @@ theorem bdry_eq_zero (hσ : σ.IrredPisot) (P N : Fin n → ℂ)
   exact sub_eq_zero.1 this
 
 /-- **Start and end of every letter lie in one boundary component.** -/
-theorem legal_boundary_eq (hσ : σ.IrredPisot) {α : Type*} (L R : Fin n → α)
+theorem legal_boundary_eq (hσ : σ.InvertiblePisot) {α : Type*} (L R : Fin n → α)
     (h : ∀ a b, σ.Legal2 a b → R a = L b) : ∀ a, L a = R a := by
   classical
   intro a
@@ -246,12 +246,12 @@ theorem allLegal_const {α : Type*} (f : Fin n → α) (hf : ∀ a b, σ.Legal2 
     · rw [allLegal_const f hf z l h.2 y hy, hz]
 
 /-- **The legal two-word graph is connected**: edge-consistent boundary data is constant. -/
-theorem legal_boundary_const (hσ : σ.IrredPisot) {α : Type*} (L R : Fin n → α)
+theorem legal_boundary_const (hσ : σ.InvertiblePisot) {α : Type*} (L R : Fin n → α)
     (h : ∀ a b, σ.Legal2 a b → R a = L b) : ∀ a b, R a = R b := by
   have hLR := σ.legal_boundary_eq hσ L R h
   have hRR : ∀ a b, σ.Legal2 a b → R a = R b := fun a b hab => (h a b hab).trans (hLR b)
   obtain ⟨hdet, β, hP⟩ := hσ
-  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive ⟨hdet, β, hP⟩)
+  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.invertiblePisot_isPrimitive ⟨hdet, β, hP⟩)
   intro a b
   have hne : σ.iter p a ≠ [] := by
     intro h0; have := hp a a; simp [h0] at this

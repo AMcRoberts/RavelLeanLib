@@ -71,16 +71,14 @@ theorem continuous_physical_history_realization (σ : Substitution A) (length : 
     Continuous (fun p : CofinalHistory σ × ℝ => realizeHistoryPhysical p.1 length positive p.2) :=
   continuous_quot_mk.comp (continuous_history_realization σ length positive)
 
-/-- Measurability is supplied by the producer's proved continuity and its
-natural Borel spaces, rather than being an unproved physical contract field. -/
+/-- Continuity in the natural Borel spaces gives measurability of the producer. -/
 theorem measurable_physical_history_realization (σ : Substitution A) (length : A → ℝ)
     (positive : ∀ a, 0 < length a) :
     Measurable (fun p : CofinalHistory σ × ℝ => realizeHistoryPhysical p.1 length positive p.2) :=
   (continuous_physical_history_realization σ length positive).measurable
 
-/-- Any proved measurable phase-to-seed producer now automatically supplies
-the physical realization's measurability leg. Its existence and translation
-compatibility remain genuine independent coverage obligations. -/
+/-- Composing a measurable phase-to-seed map with the physical producer
+gives a measurable phase-to-tiling map. -/
 theorem measurable_of_phase_history_producer {X : Type*} [MeasurableSpace X]
     (σ : Substitution A) (length : A → ℝ) (positive : ∀ a, 0 < length a)
     (produce : X → CofinalHistory σ × ℝ) (measurable : Measurable produce) :

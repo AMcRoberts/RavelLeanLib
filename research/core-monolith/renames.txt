@@ -1,0 +1,10 @@
+# module old new: monolith-local renames of private declarations whose names collide in one file
+# (sources unchanged; qualified/dot occurrences and `name :=` field assignments are left alone)
+Foundations.Substitutions.Dynamics.BalanceSpectrum projLau_supp_fixed projLau_supp_fixed_spectrum
+Foundations.Substitutions.Dynamics.DigitOccupancy len_iter len_iter_digit
+Foundations.Substitutions.Dynamics.SkewRigidity mem_support_mu_exists mem_support_mu_exists_skew
+Foundations.Substitutions.Dynamics.SkewRigidity observedLength_proj_eq observedLength_proj_eq_skew
+Foundations.Substitutions.Dynamics.WedgeRigidity observedLength_proj_eq observedLength_proj_eq_wedge
+Foundations.Substitutions.Model.SourcePacket target target_source
+Foundations.Substitutions.Dynamics.IntrinsicTiling stable stable_intrinsic
+Foundations.Substitutions.Dynamics.OrderedSourceRefinement row row_ordered

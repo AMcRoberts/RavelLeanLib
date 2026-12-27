@@ -41,7 +41,7 @@ theorem total_le_length_max (ell : A → ℝ) (L : ℝ) (hmax : ∀ a, ell a ≤
   | cons a w ih =>
     change ell a+total ell w ≤ ((w.length+1:ℕ):ℝ)*L
     push_cast
-    nlinarith [hmax a]
+    linear_combination ih + hmax a
 
 /-- One ORIGINAL root letter suffices for arbitrarily long actual words.
 No cofinal history or bi-infinite word is assumed to exist beforehand. -/
@@ -60,7 +60,7 @@ theorem iterate_lengths_unbounded [Fintype A]
   obtain ⟨n,hn⟩ := ((tendsto_atTop.mp hg) ((N:ℝ)*L)).exists
   have ht := total_le_length_max ell L hmax (substituteIterate sigma n a₀)
   rw [total_iterate sigma ell beta hlen] at ht
-  have hh : (N:ℝ) ≤ ((substituteIterate sigma n a₀).length:ℝ) := by nlinarith
+  have hh : (N:ℝ) ≤ ((substituteIterate sigma n a₀).length:ℝ) := le_of_mul_le_mul_right (hn.trans ht) hL
   exact ⟨n,by exact_mod_cast hh⟩
 
 #print axioms total_substitute

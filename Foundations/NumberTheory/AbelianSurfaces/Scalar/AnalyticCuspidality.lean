@@ -49,6 +49,7 @@ theorem analytic_cuspidal {K : Subgroup (FinitePart F)} (f : analyticSections K)
   · simp [h,constantTerm]
   have : IsLocallyFiniteMeasure m := finite_near (G := Global F) m φ
     (reading_continuous f op φ η cη lift) hf h
+  have : IsFiniteMeasureOnCompacts m := isFiniteMeasureOnCompacts_of_isLocallyFiniteMeasure
   have : SecondCountableTopology (radical F r) :=
     TopologicalSpace.Subtype.secondCountableTopology (radical F r : Set (Global F))
   have : SecondCountableTopology (Orbit F r) :=

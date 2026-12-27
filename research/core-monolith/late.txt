@@ -1,0 +1,4 @@
+# Modules whose root-level `Foundations.*` names duplicate `Foundations.WordSubstitution.*`.
+# Every module that does not import one of these is placed before it (stable, import order kept).
+Foundations.Dynamics.RecurrenceWordArithmetic
+Foundations.WordSubstitution.FiniteSubstitution

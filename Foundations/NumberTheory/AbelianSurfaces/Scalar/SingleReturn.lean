@@ -59,9 +59,15 @@ theorem one_layer_full (m : ℕ)
   apply Submodule.sum_mem; intro j _
   simpa [Matrix.smul_single] using (spinSpan A b H).smul_mem (X i j) (unit i j)
 
+/-- One return forces the whole span as soon as the geometric maps on points are scalar;
+nothing about the scheme endomorphisms is used beyond that. -/
+theorem one_return_full_of_geometry (sg : scalarGeometry A) {n m : ℕ} (lt : m < n)
+    (r : geometricReturn A b H n m) : spinSpan A b H = ⊤ :=
+  one_layer_full A b H m (return_at_depth A b H sg r lt le_rfl)
+
 theorem one_return_full (sc : scalarEndomorphisms A) {n m : ℕ} (lt : m < n)
     (r : geometricReturn A b H n m) : spinSpan A b H = ⊤ :=
-  one_layer_full A b H m (return_at_depth A b H (scalar_on_points A sc) r lt le_rfl)
+  one_return_full_of_geometry A b H (scalar_on_points A sc) lt r
 
 variable (d : FirstLevel A p)
 abbrev principalOrbit (n : ℕ) := closedOrbit A d (principalFrame A d.basis) n

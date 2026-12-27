@@ -52,14 +52,15 @@ theorem exists_indexed_row (positive : ∀ a, 0 < ℓ a) (x y : List (Fin n)) (u
 
 /-- Placing the two legal patches at a shared same-label anchor puts every
 positively overlapping pair inside the real overlap population. -/
-theorem shared_anchor_real (pisot : IsPisotPoly σ.mat.charpoly β)
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+theorem shared_anchor_real (primitive : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
     {x y : List (Fin n)} (hx : σ.LegalWord x) (hy : σ.LegalWord y)
     (a : Fin x.length) (b : Fin y.length) (same : x.get a = y.get b)
     (p : Legal x y ℓ (pos ℓ x a - pos ℓ y b)) :
     σ.RealOverlap β ℓ (read ℓ (pos ℓ x a - pos ℓ y b) p.val) := by
-  have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨_, primitive⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive ⟨det, β, pisot⟩)
+  have hb : 0 < β := by
+    obtain ⟨_, c, _⟩ := hx
+    exact zero_lt_one.trans_le (lengths.one_le_of_isPrimitive primitive c)
+  obtain ⟨_, primitive⟩ := σ.iter_mem_of_isPrimitive primitive
   apply (σ.realOverlap_iff_patches (native_image_nonempty σ β hb ℓ lengths)
     primitive β ℓ _).mpr
   refine ⟨x,y,p.val.1.val,a.val,p.val.2.val,b.val,p.val.1.isLt,a.isLt,p.val.2.isLt,b.isLt,
@@ -112,9 +113,8 @@ theorem inflate_indexed_row (lengths : σ.LengthVec β ℓ) (hb : 0 < β)
 
 /-- Geometric decay on the full indexed comparison of two legal patches,
 uniformly in the patch sizes and the choice of return anchor. -/
-theorem inflated_patch_decay (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) :
+theorem inflated_patch_decay (primitive : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : SplitSlow.TrapFree σ β ℓ) :
     ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
       ∀ (x y : List (Fin n)), σ.LegalWord x → σ.LegalWord y →
       ∀ (a : Fin x.length) (b : Fin y.length), x.get a = y.get b → ∀ j : ℕ,
@@ -128,12 +128,15 @@ theorem inflated_patch_decay (pisot : IsPisotPoly σ.mat.charpoly β)
           fine.Pairwise (fun p q => rank p.val < rank q.val) ∧
           (fine.map (fun p => unmatchedWeight ℓ (read ℓ v p.val))).sum ≤
             θ^j * β^(j*K) * (row.map (fun p => ovLen ℓ (read ℓ u p.val))).sum := by
-  obtain ⟨K,θ,hK,θ0,θ1,decay⟩ := unmatched_decay pisot irr det lengths
+  rcases isEmpty_or_nonempty (Fin n) with none | ⟨⟨a₀⟩⟩
+  · exact ⟨1, 0, one_pos, le_rfl, zero_lt_one, fun x y hx => by obtain ⟨_, c, _⟩ := hx; exact isEmptyElim c⟩
+  have hb := zero_lt_one.trans_le (lengths.one_le_of_isPrimitive primitive a₀)
+  obtain ⟨K,θ,hK,θ0,θ1,decay⟩ := unmatched_decay hb lengths finite noTrap
   refine ⟨K,θ,hK,θ0,θ1,fun x y hx hy a b same j => ?_⟩
   let u := pos ℓ x a - pos ℓ y b
   obtain ⟨row,complete,ordered⟩ := exists_indexed_row lengths.1 x y u
   obtain ⟨fine,completeFine,orderedFine,reads⟩ :=
-    inflate_indexed_row lengths (zero_lt_one.trans pisot.2.1) row complete ordered (j*K)
+    inflate_indexed_row lengths hb row complete ordered (j*K)
   refine ⟨row,fine,complete,completeFine,ordered,orderedFine,?_⟩
   change (fine.map (fun p => unmatchedWeight ℓ (read ℓ (β^(j*K)*u) p.val))).sum ≤ _
   have marked :
@@ -153,7 +156,7 @@ theorem inflated_patch_decay (pisot : IsPisotPoly σ.mat.charpoly β)
       simp only [List.flatMap_cons,List.map_append,List.sum_append,List.map_cons,List.sum_cons,
         mul_add]
       apply add_le_add _ ih
-      have h := decay _ (shared_anchor_real pisot det lengths hx hy a b same p) j
+      have h := decay _ (shared_anchor_real primitive lengths hx hy a b same p) j
       unfold unmatchedWidth at h
       rw [mul_assoc]
       exact h
@@ -314,9 +317,8 @@ theorem complete_cells (positive : ∀ a, 0 < ℓ a)
 /-- Actual Lebesgue measure of the mismatched part of two inflated legal patches.
 The bound uses the common physical support, and counts repeated labels by their
 literal positions. -/
-theorem patch_mismatch_volume (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) :
+theorem patch_mismatch_volume (primitive : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : SplitSlow.TrapFree σ β ℓ) :
     ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
       ∀ (x y : List (Fin n)), σ.LegalWord x → σ.LegalWord y →
       ∀ (a : Fin x.length) (b : Fin y.length), x.get a = y.get b → ∀ j : ℕ,
@@ -328,7 +330,7 @@ theorem patch_mismatch_volume (pisot : IsPisotPoly σ.mat.charpoly β)
           {t ∈ cell ℓ v p.val | ¬ coincident (read ℓ v p.val)}) ≤
           θ^j * β^(j*K) * volume.real (Ico 0 (len ℓ x) ∩ Ico u (u + len ℓ y)) := by
   classical
-  obtain ⟨K,θ,hK,θ0,θ1,applyDecay⟩ := inflated_patch_decay pisot irr det lengths
+  obtain ⟨K,θ,hK,θ0,θ1,applyDecay⟩ := inflated_patch_decay primitive lengths finite noTrap
   refine ⟨K,θ,hK,θ0,θ1,fun x y hx hy a b same j => ?_⟩
   obtain ⟨row,fine,complete,completeFine,ordered,orderedFine,bound⟩ := applyDecay x y hx hy a b same j
   let u := pos ℓ x a - pos ℓ y b

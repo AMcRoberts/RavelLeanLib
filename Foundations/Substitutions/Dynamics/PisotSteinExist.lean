@@ -52,7 +52,7 @@ lemma sq_le_card_norm (x : Fin n → ℝ) : x ⬝ᵥ x ≤ n * ‖x‖ ^ 2 := by
   have : ∀ i, x i * x i ≤ ‖x‖ ^ 2 := fun i => by
     have h := norm_le_pi_norm x i
     rw [Real.norm_eq_abs] at h
-    nlinarith [abs_nonneg (x i), abs_mul_abs_self (x i)]
+    rw [← abs_mul_abs_self, sq]; exact mul_self_le_mul_self (abs_nonneg _) h
   calc x ⬝ᵥ x = ∑ i, x i * x i := rfl
     _ ≤ ∑ _i : Fin n, ‖x‖ ^ 2 := Finset.sum_le_sum fun i _ => this i
     _ = n * ‖x‖ ^ 2 := by simp
@@ -121,7 +121,7 @@ theorem real_stein_exists (A : Matrix (Fin n) (Fin n) ℝ) (β : ℝ) (hβ : 1 <
   set C1 : ℝ := (ε + β ^ K) * ‖r‖
   set Cc : ℝ := 2 * n * C1 ^ 2
   set c : ℝ := (Cc + 1) / ((β ^ 2 - 1) * g ^ 2)
-  have hβ2 : 0 < β ^ 2 - 1 := by nlinarith
+  have hβ2 : 0 < β ^ 2 - 1 := sub_pos.mpr (one_lt_pow₀ hβ two_ne_zero)
   have hg2 : 0 < g ^ 2 := by positivity
   set P : Matrix (Fin n) (Fin n) ℝ := (∑ k ∈ Finset.range K, (A ^ k)ᵀ * A ^ k) - c • vecMulVec ℓ ℓ
   refine ⟨P, ?_, fun v => ?_⟩
@@ -169,12 +169,14 @@ theorem real_stein_exists (A : Matrix (Fin n) (Fin n) ℝ) (β : ℝ) (hβ : 1 <
     have h1 := sq_le_card_norm ((A ^ K) *ᵥ v)
     have h2 : ‖(A ^ K) *ᵥ v‖ ^ 2 ≤ 2 * ε ^ 2 * ‖v‖ ^ 2 + 2 * C1 ^ 2 * t ^ 2 := by
       have := pow_le_pow_left₀ (norm_nonneg _) hnormAK 2
-      nlinarith [sq_nonneg (ε * ‖v‖ - |t| * C1), sq_abs t]
+      linarith [sq_nonneg (ε * ‖v‖ - |t| * C1), congrArg (fun x => x * C1 ^ 2) (sq_abs t)]
     have h3 := norm_sq_le_dot v
     have hn : (n : ℝ) * (2 * ε ^ 2) ≤ 1 / 2 := by
       simp only [ε]
       have : (0 : ℝ) ≤ n := by positivity
-      rw [div_pow]; field_simp; nlinarith
+      have e : (n:ℝ) * (2 * (1 / (2 * ((n:ℝ) + 1))) ^ 2) = 1/2 - ((n:ℝ)^2 + n + 1) / (2 * ((n:ℝ)+1)^2) := by
+        field_simp; ring
+      rw [e]; exact sub_le_self _ (by positivity)
     calc ((A ^ K) *ᵥ v) ⬝ᵥ ((A ^ K) *ᵥ v) ≤ n * ‖(A ^ K) *ᵥ v‖ ^ 2 := h1
       _ ≤ n * (2 * ε ^ 2 * ‖v‖ ^ 2 + 2 * C1 ^ 2 * t ^ 2) := by gcongr
       _ = (n * (2 * ε ^ 2)) * ‖v‖ ^ 2 + Cc * t ^ 2 := by simp only [Cc]; ring
@@ -185,6 +187,6 @@ theorem real_stein_exists (A : Matrix (Fin n) (Fin n) ℝ) (β : ℝ) (hβ : 1 <
     simp only [c, t]; field_simp
   have hCc : 0 ≤ Cc := by positivity
   rw [hform, hct]
-  nlinarith [sq_nonneg t]
+  linarith [sq_nonneg t]
 
 end PisotSpec

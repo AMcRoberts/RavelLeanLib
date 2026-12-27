@@ -1,0 +1,260 @@
+# Independent Wilson existence argument
+
+The current entry point is [RavelCloverNativePCTransfer.lean](RavelCloverNativePCTransfer.lean).
+Its theorem `simultaneous_selection` constructs the translated word space
+and the temporal sector on one row. It gives either a hierarchy or a
+specific unfinished branch. The theorem `joint_from_local_inputs` reaches
+`YangMills.JointExistence` conditionally on `LocalInputs`.
+
+## Wilson conditioner and the waiting series
+
+[Wilson conditioner](RavelCloverNativeWilsonConditioner.md) describes the
+finite allocation route to the price input. The entry point is
+[WilsonCanonical](RavelCloverNativeWilsonCanonical.lean). Its theorem
+`canonical_family` fixes one Pisot target and one clock before all
+horizons. Each horizon is fixed before the ordered Wilson limits. The
+finite allocation uses one weight per realized root and preserves every
+indexed descendant. Theorem `canonical_transfer` gives the waiting series
+and positive calibration from feasibility and one strict tail comparison.
+Theorem `occupied_transfer` in [WilsonPassage](RavelCloverNativeWilsonPassage.lean)
+also obtains the first passage when the native peak bands recur.
+
+Constructing feasible weights on the native grids and forcing a first
+passage in the general case remain open. The price result addresses
+`OpenInputs.prices` in [WholeSource](RavelCloverNativeWholeSource.lean).
+It does not assert the stronger uniform block loss in `LocalInputs.drop`.
+
+## Transfer from the Pisot construction
+
+[PhysicalWordRepointing](../Geometry/PhysicalWordRepointing.lean)
+moves the mark while preserving the physical word.
+[Repoint](RavelCloverNativeRepoint.lean) moves both members of a reflected
+Wilson pair by one common spatial displacement before taking any limit.
+The normalized inner product, the test for zero slack, and the decoded
+inner product are invariant. For the physical probability this last
+statement includes the boundary term.
+
+[SpatialAction](RavelCloverNativeSpatialAction.lean) constructs the
+isometric group action on the closed span of the normalized words.
+[SpatialLift](RavelCloverNativeSpatialLift.lean) identifies the duplicate
+time probes in this space by their inner products. This puts the full
+temporal sector in the same space. The construction works for spatial
+shifts supplied by the grid charts. It has not produced the full continuous
+spacetime symmetry group.
+
+[UnmatchedDecay](../Dynamics/UnmatchedDecay.lean) first traces unmatched
+descendants back to their parents and then removes an owned descendant.
+[Waiting](RavelCloverNativeWaiting.lean) proves the hereditary part and
+bounds new arrivals by one per level. With width K, a retained fraction q
+below one and a baseline b, the excess above max(1, b+K, K/(1−q)) obeys
+the project's `BlockedScaleSystem`. This gives a sufficient local test
+for the waiting budget. Proving the required erasure for the actual history
+is still open. Failure of this sufficient test alone does not imply
+divergence of the waiting cost.
+
+[AnnulusControl](RavelCloverNativeAnnulusControl.lean) compares two finite
+amplitude cutoffs on the same occurrences. Mesh quadrature supplies the
+absolute variation bound for that interval, so the new route requires no
+bound on absolute variation across the entire high tail. The remaining
+estimates concern signed scalar tails and the sums within shrinking cells.
+
+The three open inputs in this route are the local signed estimates for
+pinned failures, an inherited block loss on the recorded law, and the
+spacetime realization with the pure-phase estimates and sampled identities.
+The earlier route through [WholeSource](RavelCloverNativeWholeSource.lean)
+remains available.
+Its theorem `full_selection` constructs the common history and the temporal
+Hilbert sector. The theorem `joint_from_record` is an implication to
+`YangMills.JointExistence`. The three fields of `OpenInputs` remain open.
+The earlier [row construction](RavelCloverNativeJointExistence.lean)
+is a dependency of this argument.
+
+## Real time at different spatial origins
+
+The spatially translated trace sector now has a real-time action. The
+construction starts from the same row and action as `simultaneous_selection`.
+[RealTime](RavelCloverNativeRealTime.lean) constructs multiplication by
+exp(i t E) on the time spectral space. Its matrix elements at positive
+imaginary displacements reproduce the tube integral. The limit against
+Schwartz tests gives the time boundary with the original Fourier convention.
+
+[CrossTime](RavelCloverNativeCrossTime.lean) moves a time shift between
+opposite members of the same reflected Wilson pair, including distinct
+spatial origins. A shift of two advances each odd address by exactly twice
+the lattice denominator. [EvenEnergy](RavelCloverNativeEvenEnergy.lean)
+pushes the spectral measure along E ↦ 2E to show that these even steps
+separate all spectral vectors. [SpaceTime](RavelCloverNativeSpaceTime.lean)
+then proves covariance for any finite superposition of translated vectors.
+
+[TimeAction](RavelCloverNativeTimeAction.lean) extends the isometries by
+density and constructs their inverses. `CrossTime.translations` and
+`CrossTime.commute` give strong continuity in real time and commutation
+with the supplied spatial shifts on the closed span. This does not provide
+a continuous action of all spatial displacements or the general field
+operators. The three inputs to `joint_from_local_inputs` remain open.
+
+## Common input and order of limits
+
+[CommonSource](RavelCloverNativeCommonSource.lean) and
+[Integrated](RavelCloverNativeIntegrated.lean) choose one mesh before the
+volume sequence is supplied. The input is an arbitrary countable family
+of clover histories and the caller's table of responses. The observation
+slots retain the original words and add reciprocal-time and integer-time
+observations. The vacuum slot, original probability, recorded probability,
+and the boundary term are all retained. Each finite comparison uses the
+same coupling, mesh and volume for every earlier address. No arbitrary
+shift of a word or independent choice of limit for a probe is allowed.
+
+### Waiting times
+
+[FinitePassage](RavelCloverNativeFinitePassage.lean) proves a bound on the
+total spectral shortfall from a finite-horizon calculation. At step k an
+entry incurs physical cost r(k) − r(k+1) until a passing comparison has
+appeared. Passing once pays that entry at every later step. All earlier
+tests are simultaneous on the original grid. A horizon may end with
+unpaid entries, whose costs are included up to that horizon.
+
+In `WholeSource`, `size` reads squared coordinate norms and `costAt`
+computes this sum on the recorded law itself. By `same_prefix`, strict
+comparisons pass back to the actual finite grids, with every prescribed
+finite prefix of observations present. A single bound on `costAt` over
+the finite horizons would give both nonvanishing and calibration. The
+proof of that uniform bound is outstanding.
+
+### Word tails
+
+[WordBudget](RavelCloverNativeWordBudget.lean) assigns every contributing
+placement to a nearby contributing placement on its own grid. A minimizer
+exists by finiteness. The signed contributions are summed within the
+resulting cells before norms are taken. The continuous test multiplier
+is controlled by uniform continuity on its compact support. The proof
+retains the order of the amplitude cutoff, multiplier, volume and mesh
+quantifiers. The local cell estimate for pinned failures and the corresponding
+fixed-volume signed estimate are outstanding.
+
+### Temporal realization and extension
+
+[HistoryIsometry](RavelCloverNativeHistoryIsometry.lean) proves that
+the temporal trace space embeds isometrically in the complex L² space
+of the recorded law. Equality of the mixed Gram entries gives the map
+on finite linear combinations. The integer probes have zero orthogonal
+complement, so continuity extends it to the entire trace space.
+[Sampling](RavelCloverNativeSampling.lean) holds one positive time fixed
+and lets the other approach zero. The sums accumulate inside the ordered
+tube. Holomorphic uniqueness then extends sampled agreement along the
+axis. The singleton continuation is handled separately.
+
+The remaining construction must extend this sector to a spacetime
+hierarchy with all field words and spectators. It must provide the
+reconstruction axioms, uniform pure-phase operator-product estimates,
+and the sampled and mixture identifications in `Coupled.Realization`.
+The temporal embedding alone supplies none of the missing spatial fields.
+
+## Earlier row construction
+
+For any simple gauge group and any positive slope, `selection` chooses one
+strict mesh sequence and a regular Wilson family. For every prescribed
+strict volume sequence, it then chooses a strict subsequence. The kernel,
+axial readings, spectral measure and word densities belong to this same
+choice. The proof specializes `mobile_construction` with vacant auxiliary
+history tracks and zero auxiliary tables because it uses only the conclusions
+independent of these auxiliary probes. It retains the full insertion alphabet.
+
+`ordered_alternatives` supplies either a hierarchy with all the required
+properties or a row on which one of the following stages remains unfinished.
+
+### 1. Convergence on separated tests
+
+The two-point result constructs the smeared kernel. The all-order construction
+also treats the words and tests listed in `Row.pairs` and `Row.mobile`.
+A failure of the general step forces a pinned witness and a signed tail on
+the translation quotient. `tail_exclusion` proves that `TailControl` rules out
+such a witness. This requires a fixed-volume estimate and a second estimate
+uniform over bounded continuous multipliers before the ordered limits.
+The general tail estimates remain open.
+
+### 2. Scale of the selected trace
+
+A variation between two generic values of the kernel implies positive
+spectral mass away from zero by `TwoPoint.variation`. Another route uses one
+nonzero reading at fixed physical separation, via `anchor_iff`. Establishing
+one such witness in the construction remains open.
+
+On a nonzero spectrum, the unresolved alternative to positive calibration
+contains long intervals of strict decline simultaneously on sufficiently
+refined grids. `Row.calibration_of_prices` accepts any of three estimates
+on the selected refinement. These are summability of the positive logarithmic
+excess, convergence of the signed first-moment sums, or the local Wilson
+comparisons in the eligible windows of `row_positive`. None of these
+estimates has been proved for all the required rows.
+
+Once the coefficient A is positive, the normalization is explicit.
+For target B equal to three times the real dimension of the gauge Lie
+algebra divided by π⁴, the multiplier is √(B/A). The result uses the native
+axial reading and the same spectral measure.
+
+### 3. Constructing the physical hierarchy
+
+[Assembly.properties](RavelCloverNativeHierarchy.lean) integrates the
+character correlations and transfers the resulting identity on separated
+points to the full Wilson smear. For the selected character it evaluates
+the two-point continuation at imaginary times −r/2 and r/2. The spectral
+Gram identity yields the calibrated axial reading. The one-point boundary
+limit gives centering from vanishing one-point continuation. The local
+Wick theorem then supplies exclusion of finite mass-shell products.
+
+[Assembly.expansion](RavelCloverNativePhaseExpansion.lean) proves the
+operator-product estimate for the phase average from estimates uniform
+over individual phases and spectators. The proof keeps the finite channel
+sums inside the phase integral and absorbs multiplicative constants using
+half the exponent slack.
+
+The construction of a hierarchy satisfying `Reconstructed`, the identification
+of its averaged and selected correlations in `Identifies`, and the
+coefficient and pure-phase remainder estimates in `PhaseEstimates` are open.
+In particular, the one-dimensional time boundary of the spectral measure
+does not by itself supply the boundary distributions for all field words.
+
+## Endpoint
+
+`Row.discharge` and `complete_row` combine these steps.
+`joint_of_estimates` requires a choice of slope and a single mesh per group
+with suitable rows for each prescribed volume order. It returns the exact
+public existence proposition. No external existence theorem is invoked.
+
+The Wightman positivity implications in
+[FieldContinuumPisotMassGap.lean](FieldContinuumPisotMassGap.lean)
+consume a theory and decay information. They are downstream of reconstruction.
+
+## Ordered refinement and first passages
+
+[RavelCloverNativeOrderedExistence.lean](RavelCloverNativeOrderedExistence.lean)
+gives a second route to the same endpoint. Its spectral input `PaidRows`
+replaces the separate visibility and price requirements.
+
+At index j put r(j) = 1/(j+1). The threshold is
+(8 − 2/log(1/r(j)))/r(j). Its increase in one step is at most ten.
+The mean energy tilted at r(j) is nondecreasing in j. Once the mean
+clears a threshold, later cuts inherit that payment.
+
+[RavelCloverNativeUVAncestry.lean](RavelCloverNativeUVAncestry.lean)
+charges each increase only over its waiting interval. Interchanging the
+two finite sums charges the initial deficit for at most the initial
+radius and each new increment for at most ten times its physical wait.
+This proves positivity when the waits are summable, even if their
+lengths in lattice steps are unbounded.
+
+[RavelCloverNativeUVInheritance.lean](RavelCloverNativeUVInheritance.lean)
+constructs simultaneous placements whenever the physical readings on
+the reciprocal radii are unbounded. The threshold and the two observation
+radii are fixed before choosing a grid. For each finite prefix,
+`Forest.common_row` gives arbitrarily fine common rows with distinct,
+ordered odd addresses for each comparison. The first limit is the mesh
+limit at fixed volume. The second follows the prescribed volume order.
+`same_measure` cancels the common positive normalization within each
+comparison. It never equates the Wilson laws of different grids.
+
+Unbounded readings alone do not establish a summable waiting cost.
+The open inputs to `joint_of_ordered_rows` are the signed higher-word
+tail estimates, a simultaneously placed schedule with summable physical
+waits, and the compatible reconstructed hierarchy and phase estimates.

@@ -154,11 +154,10 @@ theorem exists_languageCheck (sigma : Substitution A) (hne : NonErasing sigma)
 
 theorem returnLattice_eq_top (sigma : Substitution A) (hne : NonErasing sigma)
     (B : PositiveBlock sigma) (root : A)
-    (hirr : Irreducible (originalMatrix sigma).charpoly) (beta : ℝ) (hb : 1 < beta)
-    (hroot : Polynomial.aeval beta (originalMatrix sigma).charpoly = 0) :
+    (aper : OriginalAperiodic sigma) :
     SubstitutionRecurrence.returnLattice sigma = ⊤ := by
   obtain ⟨depth,hc⟩ := exists_languageCheck sigma hne B root
-  exact returnLattice_eq_top_of_original_check sigma hne root depth hc hirr beta hb hroot
+  exact returnLattice_eq_top_of_original_check sigma hne root depth hc aper
 
 /-! ## Uniform executable return-lattice certificate -/
 
@@ -189,13 +188,11 @@ theorem prefixReturns_of_returnCheck (sigma : Substitution A) (AT : AlphabetTabl
 
 theorem exists_returnCheck (sigma : Substitution A) (hne : NonErasing sigma)
     (B : PositiveBlock sigma) (root : A)
-    (hirr : Irreducible (originalMatrix sigma).charpoly) (beta : ℝ) (hb : 1 < beta)
-    (hroot : Polynomial.aeval beta (originalMatrix sigma).charpoly = 0) :
+    (aper : OriginalAperiodic sigma) :
     ∃ depth, returnCheck sigma root depth = true := by
   obtain ⟨depth,hcheck⟩ := exists_languageCheck sigma hne B root
   let C := LanguageCertificate.ofCheck sigma hne root depth hcheck
-  have hsep := IrreducibleReturnLattice.return_separation sigma C
-    (by rwa [action_charpoly]) beta hb (by rwa [action_charpoly])
+  have hsep := IrreducibleReturnLattice.return_separation sigma C aper.action
   have hconn := connected_of_return_separation _ root C.right hsep
   exact ⟨depth, decide_eq_true_eq.mpr ⟨C.right, hconn⟩⟩
 
@@ -214,13 +211,12 @@ theorem findReturnDepth_sound (sigma : Substitution A) (root : A) (fuel depth : 
     · exact ih h
 
 /-- The ONE source-driven search eventually succeeds for every non-erasing,
-primitive/growing source with ORIGINAL irreducible expanding characteristic polynomial. -/
+primitive/growing source whose ORIGINAL incidence matrix is aperiodic. -/
 theorem findReturnDepth_complete (sigma : Substitution A) (hne : NonErasing sigma)
     (B : PositiveBlock sigma) (root : A)
-    (hirr : Irreducible (originalMatrix sigma).charpoly) (beta : ℝ) (hb : 1 < beta)
-    (hroot : Polynomial.aeval beta (originalMatrix sigma).charpoly = 0) :
+    (aper : OriginalAperiodic sigma) :
     ∃ fuel depth, findReturnDepth sigma root fuel = some depth := by
-  obtain ⟨depth,hc⟩ := exists_returnCheck sigma hne B root hirr beta hb hroot
+  obtain ⟨depth,hc⟩ := exists_returnCheck sigma hne B root aper
   exact ⟨depth+1,depth,by simp [findReturnDepth,hc]⟩
 
 /-! ## Ordinary primitivity supplies the finite positive-block artifact -/
@@ -244,7 +240,7 @@ theorem exists_long_image (sigma : Substitution A) (hne : NonErasing sigma)
   have hm := hmax b (Finset.mem_univ b)
   have hp := P.omega_dual_pos a
   have hl := P.lam_gt_one
-  nlinarith
+  exact lt_irrefl (0:ℝ) (by linear_combination hm - he + mul_lt_mul_of_pos_right hl hp)
 
 /-- One construction for every ordinary primitive source; growth is derived,
 not supplied as an additional source-specific assumption. -/
@@ -271,16 +267,15 @@ def PositiveBlock.ofPrimitive (sigma : Substitution A) (hne : NonErasing sigma)
     omega
 
 /-- Completeness for the usual primitive, non-erasing expanding class, with
-irreducibility imposed on the ORIGINAL incidence characteristic polynomial. -/
+aperiodicity of the ORIGINAL incidence matrix. -/
 theorem findReturnDepth_complete_of_primitive (sigma : Substitution A)
     (hne : NonErasing sigma) (P : Foundations.Spectral.PerronData sigma) (root : A)
     (hprimitive : ∃ k, ∀ a b, b ∈ Foundations.WordSubstitution.substituteIterate sigma k a)
-    (hirr : Irreducible (originalMatrix sigma).charpoly)
-    (hroot : Polynomial.aeval P.lam (originalMatrix sigma).charpoly = 0) :
+    (aper : OriginalAperiodic sigma) :
     ∃ fuel depth, findReturnDepth sigma root fuel = some depth := by
   obtain ⟨k,hk⟩ := hprimitive
   exact findReturnDepth_complete sigma hne (PositiveBlock.ofPrimitive sigma hne P root k hk)
-    root hirr P.lam P.lam_gt_one hroot
+    root aper
 
 /-- The expanding root condition follows from the supplied Perron datum;
 it is not an extra premise imposed on return-data production. -/
@@ -309,10 +304,9 @@ theorem original_perron_root (sigma : Substitution A)
 theorem uniform_return_data_complete (sigma : Substitution A) (hne : NonErasing sigma)
     (P : Foundations.Spectral.PerronData sigma) (root : A)
     (hprimitive : ∃ k, ∀ a b, b ∈ Foundations.WordSubstitution.substituteIterate sigma k a)
-    (hirr : Irreducible (originalMatrix sigma).charpoly) :
+    (aper : OriginalAperiodic sigma) :
     ∃ fuel depth, findReturnDepth sigma root fuel = some depth :=
-  findReturnDepth_complete_of_primitive sigma hne P root hprimitive hirr
-    (original_perron_root sigma P root)
+  findReturnDepth_complete_of_primitive sigma hne P root hprimitive aper
 
 #print axioms uniform_return_data_complete
 

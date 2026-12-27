@@ -439,16 +439,23 @@ theorem occupancy_excludes_seam_free (sigma : Subst n) {beta : ℝ} {ell : Fin n
     calc
       _ ≤ S*((x₁-x₀)/S+1) := mul_le_mul_of_nonneg_left packed hS.le
       _ = _ := by field_simp
-  have finish : (2*κ-1)*(x₁-x₀) ≤ 4*κ*C + S := by nlinarith
+  have finish : (2*κ-1)*(x₁-x₀) ≤ 4*κ*C + S := by linarith
   have large := (div_lt_iff₀ (mul_pos κ1 μpos)).mp hL₀
   have : (2*κ-1)*(L₀*μ) ≤ (2*κ-1)*(x₁-x₀) := mul_le_mul_of_nonneg_left long κ1.le
-  nlinarith
+  linarith
 
-/-- Parent heights are bounded by `B*θ^s`, and inflated anchors die out. -/
+/-- The cut radius of `H` at rate `θ`: `K/(1-θ) + L`, with `K` the total norm of the image
+prefixes and `L` the total norm of the single letters. -/
+noncomputable def cutRadius (sigma : Subst n) (H : (Fin n → ℤ) →+ F) (θ : ℝ) : ℝ :=
+  (∑ a : Fin n, ∑ j ∈ Finset.range ((sigma.img a).length+1), ‖H (ab ((sigma.img a).take j))‖)/(1-θ)
+    + ∑ a : Fin n, ‖H (ab [a])‖
+
+/-- Parent heights are bounded by `θ^s * cutRadius`, and every orbit contracts at rate `θ`. -/
 theorem contraction_data (sigma : Subst n) (H : (Fin n → ℤ) →+ F) (θ : ℝ) (θ0 : 0 ≤ θ)
     (θ1 : θ < 1) (shrink : ∀ D, ‖H (sigma.mat *ᵥ D)‖ ≤ θ * ‖H D‖) :
-    (∃ B, 0 ≤ B ∧ ∀ s m r i, ‖H ((sigma.mat^s) *ᵥ cut (sigma.iter m r) i)‖ ≤ θ^s * B) ∧
-      ∀ δ, 0 < δ → ∀ N : Fin n → ℤ, ∃ M, ∀ m, M ≤ m → ‖H ((sigma.mat^m) *ᵥ N)‖ ≤ δ := by
+    (0 ≤ cutRadius sigma H θ ∧ ∀ s m r i,
+        ‖H ((sigma.mat^s) *ᵥ cut (sigma.iter m r) i)‖ ≤ θ^s * cutRadius sigma H θ) ∧
+      ∀ s (D : Fin n → ℤ), ‖H ((sigma.mat^s) *ᵥ D)‖ ≤ θ^s * ‖H D‖ := by
   classical
   have pow (s : ℕ) (D : Fin n → ℤ) : ‖H ((sigma.mat^s) *ᵥ D)‖ ≤ θ^s * ‖H D‖ := by
     induction s with
@@ -506,130 +513,273 @@ theorem contraction_data (sigma : Subst n) (H : (Fin n → ℤ) →+ F) (θ : �
             (norm_add_le _ _).trans (add_le_add (shrink _) tail)
           _ ≤ θ*B + K := add_le_add_left (mul_le_mul_of_nonneg_left (ih q) θ0) _
           _ ≤ B := step
-    exact ⟨B,B0,fun s m r i => (pow s _).trans
+    exact ⟨B0,fun s m r i => (pow s _).trans
       (mul_le_mul_of_nonneg_left (base m r i) (pow_nonneg θ0 s))⟩
-  · intro δ hδ N
-    obtain ⟨M,hM⟩ := exists_pow_lt_of_lt_one (show 0 < δ/(‖H N‖+1) by positivity) θ1
-    refine ⟨M,fun m hm => (pow m N).trans ?_⟩
-    have p := (pow_le_pow_of_le_one θ0 θ1.le hm).trans hM.le
-    calc
-      _ ≤ δ/(‖H N‖+1)*‖H N‖ := mul_le_mul_of_nonneg_right p (norm_nonneg _)
-      _ ≤ δ := by rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; nlinarith [norm_nonneg (H N)]
+  · exact pow
 
-/-- The full contracted space: all conjugates at once. Together with the
-physical length it leaves only finitely many candidate count vectors. -/
-theorem full_contracted (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (letter : Fin n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) :
+/-- Closed-form depth after which a `θ`-contracting orbit of radius `R` lies within `1`. -/
+noncomputable def decayDepth (θ R : ℝ) : ℕ := ⌈R / (1 - θ)⌉₊
+
+/-- Bernoulli: `θ^m (1 + m(1-θ)) ≤ θ^m (2-θ)^m ≤ 1`. -/
+theorem pow_mul_le_one {θ R : ℝ} (θ0 : 0 ≤ θ) (θ1 : θ < 1) {m : ℕ}
+    (hm : decayDepth θ R ≤ m) : θ^m * R ≤ 1 := by
+  have x0 : 0 < 1 - θ := by linarith
+  have bern : 1 + (m:ℝ) * (1 - θ) ≤ (2 - θ)^m := by
+    have h := one_add_mul_le_pow (a := 1 - θ) (by linarith) m
+    rwa [show (1:ℝ) + (1 - θ) = 2 - θ by ring] at h
+  have prod : θ^m * (2 - θ)^m ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (mul_nonneg θ0 (by linarith)) (by linear_combination sq_nonneg (1 - θ))
+  have mR : R ≤ (m:ℝ) * (1 - θ) := by
+    have h := (Nat.le_ceil (R / (1 - θ))).trans (Nat.cast_le.mpr hm)
+    rwa [div_le_iff₀ x0] at h
+  calc θ^m * R ≤ θ^m * (1 + (m:ℝ) * (1 - θ)) :=
+        mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg θ0 m)
+    _ ≤ θ^m * (2 - θ)^m := mul_le_mul_of_nonneg_left bern (pow_nonneg θ0 m)
+    _ ≤ 1 := prod
+
+/-- A `θ`-contracting orbit lies within `1` from depth `decayDepth θ ‖H N‖` on. -/
+theorem contract_le_one (sigma : Subst n) (H : (Fin n → ℤ) →+ F) {θ : ℝ} (θ0 : 0 ≤ θ) (θ1 : θ < 1)
+    (contract : ∀ s (D : Fin n → ℤ), ‖H ((sigma.mat^s) *ᵥ D)‖ ≤ θ^s * ‖H D‖)
+    (N : Fin n → ℤ) {m : ℕ} (hm : decayDepth θ ‖H N‖ ≤ m) : ‖H ((sigma.mat^m) *ᵥ N)‖ ≤ 1 :=
+  (contract m N).trans (pow_mul_le_one θ0 θ1 hm)
+
+open Polynomial in
+/-- Every integer row is a multiple of length plus a contracted functional, for every Pisot
+characteristic polynomial `Xᵏ · q`. The coordinates are the Lagrange components at the simple nonzero roots
+other than `β`, and doubly weighted iterates of the nilpotent component. -/
+theorem full_split (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (letter : Fin n)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell) :
     ∃ (I : Type) (_ : Fintype I) (H : (Fin n → ℤ) →+ (I → ℂ)) (θ : ℝ), 0 ≤ θ ∧ θ < 1 ∧
       (∀ D, ‖H (sigma.mat *ᵥ D)‖ ≤ θ * ‖H D‖) ∧
-      ∀ S R : ℝ, {E : Fin n → ℤ | |observedLength ell E| ≤ S ∧ ‖H E‖ ≤ R}.Finite := by
+      ∀ q : Fin n → ℤ, ∃ (c W : ℝ) (φ : (Fin n → ℤ) →+ ℝ), 0 ≤ W ∧
+        (∀ E, |φ E| ≤ W * ‖H E‖) ∧
+        ∀ E, ((∑ a, q a * E a : ℤ) : ℝ) = c * observedLength ell E + φ E := by
   classical
-  let C := sigma.mat.map (Int.castRingHom ℂ)
-  have poly : sigma.mat.charpoly.map (Int.castRingHom ℂ) = C.charpoly :=
-    (Matrix.charpoly_map _ _).symm
-  have qpoly : (sigma.mat.map (Int.castRingHom ℚ)).charpoly.map (algebraMap ℚ ℂ) = C.charpoly := by
-    rw [Matrix.charpoly_map, Polynomial.map_map, ← poly]
+  obtain ⟨k,Q,hpq,hQ0,hQP⟩ := pisot_split pisot
+  let Cm := sigma.mat.map (Int.castRingHom ℂ)
+  let P : ℂ[X] := Q.map (Int.castRingHom ℂ)
+  have poly : Cm.charpoly = X ^ k * P := by
+    rw [Matrix.charpoly_map, hpq, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X]
+  have hPm : P.Monic := hQP.1.map _
+  have hQirr : Irreducible (Q.map (Int.castRingHom ℚ)) :=
+    (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hQP.1.isPrimitive).1 (irreducible_of_pisot hQP hQ0)
+  have qP : (Q.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) = P := by
+    rw [Polynomial.map_map]
     congr 1
-  have sep : C.charpoly.Separable := by rw [← qpoly]; exact irreducible.separable.map
-  obtain ⟨_,_,_,inner⟩ := pisot
-  rw [poly] at inner
-  have card : C.charpoly.roots.card = n := by
-    rw [IsAlgClosed.card_roots_eq_natDegree, Matrix.charpoly_natDegree_eq_dim, Fintype.card_fin]
-  let Z := C.charpoly.roots.toFinset
-  have cardZ : Z.card = n := by
-    rw [Multiset.toFinset_card_of_nodup (Polynomial.nodup_roots sep), card]
-  have exi (z : ℂ) (hz : z ∈ Z) : ∃ η : Fin n → ℂ, η ≠ 0 ∧ η ᵥ* C = z • η := by
-    have det : (Matrix.scalar (Fin n) z - C).det = 0 := by
-      rw [← Matrix.eval_charpoly]
-      exact (Polynomial.mem_roots'.mp (Multiset.mem_toFinset.mp hz)).2
-    obtain ⟨η,nonzero,kernel⟩ := Matrix.exists_vecMul_eq_zero_iff.mpr det
-    refine ⟨η,nonzero,?_⟩
-    rw [Matrix.vecMul_sub, sub_eq_zero] at kernel
-    rw [← kernel, Matrix.scalar_apply, Matrix.vecMul_diagonal_const]
-    ext i; simp [mul_comm]
-  choose η₀ η₀ne η₀eig using exi
+  have sep : P.Separable := by rw [← qP]; exact hQirr.separable.map
+  let Z := P.roots.toFinset
+  have splitP : Lagrange.nodal Z id = P := by
+    rw [Lagrange.nodal_eq, Finset.prod_eq_multiset_prod, Multiset.toFinset_val, (nodup_roots sep).dedup]
+    exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq hPm IsAlgClosed.card_roots_eq_natDegree
+  have bZ : (beta : ℂ) ∈ Z := by
+    rw [Multiset.mem_toFinset, mem_roots hPm.ne_zero, ← rootMultiplicity_pos hPm.ne_zero, hQP.2.2.1]
+    exact one_pos
+  have inner (z : ℂ) (hz : z ∈ Z.erase (beta : ℂ)) : ‖z‖ < 1 := by
+    obtain ⟨ne,mem⟩ := Finset.mem_erase.mp hz
+    exact hQP.2.2.2 z (Multiset.mem_toFinset.mp mem) ne
+  have basisX (z : ℂ) (hz : z ∈ Z) :
+      Lagrange.basis Z id z * (X - C z) = C (Lagrange.nodalWeight Z id z) * P := by
+    have hn := Lagrange.nodal_eq_mul_nodal_erase (v := id) hz
+    simp only [id_eq] at hn
+    rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div hz, ← Lagrange.nodal_erase_eq_nodal_div hz, mul_assoc,
+      mul_comm (Lagrange.nodal (Z.erase z) id), ← hn, splitP]
+  -- Bezout between the nilpotent and the Perron parts
+  have cop : IsCoprime (X ^ k : ℂ[X]) P := by
+    refine IsCoprime.pow_left ?_
+    rw [irreducible_X.coprime_iff_not_dvd, X_dvd_iff, Polynomial.coeff_map]
+    simpa using hQ0
+  obtain ⟨a,b,hab⟩ := cop
+  let U : ℂ → Matrix (Fin n) (Fin n) ℂ := fun z => aeval Cm (a * X ^ k * Lagrange.basis Z id z)
+  let W : Matrix (Fin n) (Fin n) ℂ := aeval Cm (b * P)
+  have Ueig (z : ℂ) (hz : z ∈ Z) : U z * Cm = z • U z := by
+    have key : a * X ^ k * Lagrange.basis Z id z * (X - C z) =
+        C (Lagrange.nodalWeight Z id z) * (a * Cm.charpoly) := by
+      rw [mul_assoc, basisX z hz, poly]; ring
+    have h0 : aeval Cm (a * X ^ k * Lagrange.basis Z id z * (X - C z)) = 0 := by
+      rw [key, map_mul, map_mul, Matrix.aeval_self_charpoly, mul_zero, mul_zero]
+    rw [map_mul, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, mul_sub, Matrix.mul_smul,
+      Matrix.mul_one, sub_eq_zero] at h0
+    exact h0
+  have Wnil : W * Cm ^ k = 0 := by
+    have h0 : aeval Cm (b * P * X ^ k) = 0 := by
+      rw [show b * P * X ^ k = b * Cm.charpoly by rw [poly]; ring, map_mul, Matrix.aeval_self_charpoly, mul_zero]
+    rw [map_mul, map_pow, aeval_X] at h0
+    exact h0
+  have decomp : ∑ z ∈ Z, U z + W = 1 := by
+    have e : ∑ z ∈ Z, a * X ^ k * Lagrange.basis Z id z + b * P = 1 := by
+      rw [← Finset.mul_sum, Lagrange.sum_basis (Set.injOn_id _) ⟨_,bZ⟩, mul_one, hab]
+    have h := congrArg (aeval Cm) e
+    rw [map_add, map_sum, map_one] at h
+    exact h
+  -- the length as a left eigenvector, and the Perron line
   let lv : Fin n → ℂ := fun i => (ell i : ℂ)
   have lvne : lv ≠ 0 := by
     intro h
     have := congrFun h letter
     simp only [lv, Pi.zero_apply, Complex.ofReal_eq_zero] at this
     exact (lengths.1 letter).ne' this
-  have lveig : lv ᵥ* C = (beta:ℂ) • lv := by
+  have lveig : lv ᵥ* Cm = (beta:ℂ) • lv := by
     ext b
     have h := congrArg (fun x : ℝ => (x : ℂ)) (lengths.2 b)
     push_cast at h
-    simp only [Matrix.vecMul, dotProduct, lv, C, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Matrix.vecMul, dotProduct, lv, Cm, Matrix.map_apply, Pi.smul_apply, smul_eq_mul,
       Int.coe_castRingHom]
     rw [mul_comm, h]
-  let η (z : Z) : Fin n → ℂ := if z.1 = (beta:ℂ) then lv else η₀ z.1 z.2
-  have ηne (z : Z) : η z ≠ 0 := by simp only [η]; split_ifs; exacts [lvne, η₀ne _ _]
-  have ηeig (z : Z) : η z ᵥ* C = z.1 • η z := by
-    simp only [η]; split_ifs with h
-    · rw [h]; exact lveig
-    · exact η₀eig _ _
-  have indep : LinearIndependent ℂ η := by
-    apply Module.End.eigenvectors_linearIndependent' (Matrix.vecMulLinear C) (fun z : Z => z.1)
-      Subtype.val_injective η
-    intro z
-    exact ⟨Module.End.mem_eigenspace_iff.mpr (ηeig z), ηne z⟩
-  have span : Submodule.span ℂ (Set.range η) = ⊤ := by
-    have : Nonempty Z := by
-      have : 0 < Z.card := by rw [cardZ]; exact letter.pos
-      exact (Finset.card_pos.mp this).to_subtype
-    apply indep.span_eq_top_of_card_eq_finrank
-    simp [cardZ]
-  let I := {z : Z // z.1 ≠ (beta:ℂ)}
+  let φl : Module.End ℂ (Fin n → ℂ) := Matrix.toLin' Cm.transpose
+  have mem (η : Fin n → ℂ) (h : η ᵥ* Cm = (beta:ℂ) • η) : η ∈ φl.eigenspace (beta:ℂ) := by
+    rw [Module.End.mem_eigenspace_iff]
+    simp only [φl, Matrix.toLin'_apply, Matrix.mulVec_transpose, h]
+  have fr : Module.finrank ℂ (φl.eigenspace (beta:ℂ)) = 1 := by
+    have le := LinearMap.finrank_eigenspace_le φl (beta:ℂ)
+    rw [show φl.charpoly = Cm.charpoly by rw [Matrix.charpoly_toLin', Matrix.charpoly_transpose],
+      Matrix.charpoly_map, pisot.2.2.1] at le
+    have pos : 0 < Module.finrank ℂ (φl.eigenspace (beta:ℂ)) :=
+      Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨lv,mem lv lveig⟩,fun h => lvne (congrArg Subtype.val h)⟩
+    omega
+  have line (η : Fin n → ℂ) (h : η ᵥ* Cm = (beta:ℂ) • η) : ∃ c : ℂ, η = c • lv := by
+    obtain ⟨c,hc⟩ := (finrank_eq_one_iff_of_nonzero' (⟨lv,mem lv lveig⟩ : φl.eigenspace (beta:ℂ))
+      (fun h => lvne (congrArg Subtype.val h))).mp fr ⟨η,mem η h⟩
+    exact ⟨c,(congrArg Subtype.val hc).symm⟩
+  -- coordinates
   let cst (D : Fin n → ℤ) : Fin n → ℂ := fun i => (D i : ℂ)
+  have cast (D : Fin n → ℤ) : cst (sigma.mat *ᵥ D) = Cm *ᵥ cst D := by
+    ext i; simp [Matrix.mulVec, dotProduct, Cm, cst]
+  let I := ({z // z ∈ Z.erase (beta:ℂ)} × Fin n) ⊕ (Fin (k+1) × Fin n)
+  let coord (x : Fin n → ℂ) : I → ℂ := Sum.elim (fun zi => (U zi.1.1 *ᵥ x) zi.2)
+    (fun ji => (2:ℂ) ^ (ji.1 : ℕ) * ((W * Cm ^ (ji.1 : ℕ)) *ᵥ x) ji.2)
   let H : (Fin n → ℤ) →+ (I → ℂ) :=
-    { toFun := fun D z => η z.1 ⬝ᵥ cst D
-      map_zero' := by ext; simp [dotProduct, cst]
-      map_add' := fun D E => by ext; simp [dotProduct, cst, mul_add, Finset.sum_add_distrib] }
-  have cast (D : Fin n → ℤ) : cst (sigma.mat *ᵥ D) = C *ᵥ cst D := by
-    ext i; simp [Matrix.mulVec, dotProduct, C, cst]
-  have eig (D : Fin n → ℤ) (z : I) : H (sigma.mat *ᵥ D) z = z.1.1 * H D z := by
-    change η z.1 ⬝ᵥ cst (sigma.mat *ᵥ D) = z.1.1 * (η z.1 ⬝ᵥ cst D)
-    rw [cast, Matrix.dotProduct_mulVec, ηeig, smul_dotProduct, smul_eq_mul]
-  have small (z : I) : ‖z.1.1‖₊ < 1 := inner _ (Multiset.mem_toFinset.mp z.1.2) z.2
-  let θ : NNReal := Finset.univ.sup fun z : I => ‖z.1.1‖₊
-  have θ1 : θ < 1 := (Finset.sup_lt_iff (by simp)).mpr fun z _ => small z
-  refine ⟨I,inferInstance,H,θ,θ.2,by exact_mod_cast θ1,fun D => ?_,fun S R => ?_⟩
+    { toFun := fun D => coord (cst D)
+      map_zero' := by
+        have c0 : cst 0 = 0 := by ext i; simp [cst]
+        funext ι
+        rcases ι with ⟨z,i⟩ | ⟨j,i⟩ <;> simp [coord, c0]
+      map_add' := fun D E => by
+        have ce : cst (D + E) = cst D + cst E := by ext i; simp [cst]
+        funext ι
+        rcases ι with ⟨z,i⟩ | ⟨j,i⟩ <;> simp [coord, ce, Matrix.mulVec_add, mul_add] }
+  have Hinl (D : Fin n → ℤ) (z : {z // z ∈ Z.erase (beta:ℂ)}) (i : Fin n) :
+      H D (Sum.inl (z,i)) = (U z.1 *ᵥ cst D) i := rfl
+  have Hinr (D : Fin n → ℤ) (j : Fin (k+1)) (i : Fin n) :
+      H D (Sum.inr (j,i)) = (2:ℂ) ^ (j : ℕ) * ((W * Cm ^ (j : ℕ)) *ᵥ cst D) i := rfl
+  let θ : NNReal := max (1/2) ((Z.erase (beta:ℂ)).sup fun z => ‖z‖₊)
+  have θ1 : θ < 1 := by
+    refine max_lt (by norm_num) ((Finset.sup_lt_iff (by simp)).mpr fun z hz => ?_)
+    exact inner z hz
+  refine ⟨I,inferInstance,H,θ,θ.2,by exact_mod_cast θ1,fun D => ?_,fun q => ?_⟩
   · apply (pi_norm_le_iff_of_nonneg (mul_nonneg θ.2 (norm_nonneg _))).mpr
-    intro z
-    rw [eig, norm_mul]
-    have h : ‖z.1.1‖₊ ≤ θ := Finset.le_sup (f := fun z : I => ‖z.1.1‖₊) (Finset.mem_univ z)
-    exact mul_le_mul (by exact_mod_cast h) (norm_le_pi_norm _ _) (norm_nonneg _) θ.2
-  · have coords (i : Fin n) : ∃ c : Z → ℂ, ∑ z, c z • η z = Pi.single i 1 := by
-      have : (Pi.single i 1 : Fin n → ℂ) ∈ Submodule.span ℂ (Set.range η) := by rw [span]; trivial
-      exact (Submodule.mem_span_range_iff_exists_fun ℂ).mp this
-    choose c hc using coords
-    let Q (i : Fin n) : ℤ := ⌈∑ z, ‖c i z‖ * (|S|+|R|)⌉
-    refine (Set.finite_Icc (fun i => -Q i) Q).subset ?_
-    rintro E ⟨hS,hR⟩
-    have bound (i : Fin n) : |(E i : ℝ)| ≤ ∑ z, ‖c i z‖ * (|S|+|R|) := by
-      have value : (E i : ℂ) = ∑ z, c i z * (η z ⬝ᵥ cst E) := by
-        have : (Pi.single i 1 : Fin n → ℂ) ⬝ᵥ cst E = (E i : ℂ) := by simp [cst]
-        rw [← this, ← hc i, sum_dotProduct]
-        simp [smul_dotProduct]
-      have n₁ : |(E i : ℝ)| = ‖(E i : ℂ)‖ := by simp
-      rw [n₁, value]
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun z _ => ?_)
-      rw [norm_mul]
-      refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-      by_cases h : z.1 = (beta:ℂ)
-      · have e : η z ⬝ᵥ cst E = ((observedLength ell E : ℝ) : ℂ) := by
-          simp [η, h, lv, cst, dotProduct, observedLength]
-        rw [e, Complex.norm_real, Real.norm_eq_abs]
-        linarith [le_abs_self S, abs_nonneg R]
-      · have := (norm_le_pi_norm (H E) ⟨z,h⟩).trans hR
-        change ‖η z ⬝ᵥ cst E‖ ≤ R at this
-        linarith [le_abs_self R, abs_nonneg S]
-    rw [Set.mem_Icc]
-    have both (i : Fin n) : |E i| ≤ Q i := by
-      have := (bound i).trans (Int.le_ceil _)
-      exact_mod_cast this
-    exact ⟨fun i => (abs_le.mp (both i)).1, fun i => (abs_le.mp (both i)).2⟩
+    intro ι
+    rcases ι with ⟨z,i⟩ | ⟨j,i⟩
+    · rw [Hinl, cast, Matrix.mulVec_mulVec, Ueig z.1 (Finset.mem_of_mem_erase z.2), Matrix.smul_mulVec,
+        Pi.smul_apply, smul_eq_mul, norm_mul]
+      have hz : ‖z.1‖₊ ≤ θ :=
+        le_max_of_le_right (Finset.le_sup (f := fun z => ‖z‖₊) z.2)
+      exact mul_le_mul (by exact_mod_cast hz) (norm_le_pi_norm (H D) (Sum.inl (z,i))) (norm_nonneg _) θ.2
+    · rw [Hinr, cast, Matrix.mulVec_mulVec, mul_assoc, ← pow_succ]
+      by_cases last : (j : ℕ) + 1 ≤ k
+      · let j' : Fin (k+1) := ⟨j+1,by omega⟩
+        have e : (2:ℂ) ^ (j : ℕ) * ((W * Cm ^ ((j : ℕ) + 1)) *ᵥ cst D) i = (1/2 : ℂ) * H D (Sum.inr (j',i)) := by
+          rw [Hinr]
+          simp only [j', pow_succ]
+          ring
+        rw [e, norm_mul]
+        have h2 : ‖(1/2 : ℂ)‖ ≤ θ := by
+          rw [show ‖(1/2 : ℂ)‖ = (1/2 : ℝ) by norm_num]
+          exact_mod_cast le_max_left (1/2 : NNReal) _
+        exact mul_le_mul h2 (norm_le_pi_norm (H D) (Sum.inr (j',i))) (norm_nonneg _) θ.2
+      · have jk : (j : ℕ) + 1 = k + 1 := by omega
+        rw [jk, pow_succ, ← mul_assoc, Wnil, zero_mul, Matrix.zero_mulVec, Pi.zero_apply, mul_zero, norm_zero]
+        exact mul_nonneg θ.2 (norm_nonneg _)
+  · let qc : Fin n → ℂ := fun i => (q i : ℂ)
+    obtain ⟨cβ,hcβ⟩ := line (qc ᵥ* U (beta:ℂ)) (by
+      rw [Matrix.vecMul_vecMul, Ueig _ bZ, Matrix.vecMul_smul])
+    let j0 : Fin (k+1) := ⟨0,by omega⟩
+    let S : (Fin n → ℤ) → ℂ := fun E => (∑ z : {z // z ∈ Z.erase (beta:ℂ)}, ∑ i, qc i * H E (Sum.inl (z,i))) +
+      ∑ i, qc i * H E (Sum.inr (j0,i))
+    have Sadd (D E : Fin n → ℤ) : S (D + E) = S D + S E := by
+      simp only [S, map_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]; ring
+    let φ : (Fin n → ℤ) →+ ℝ :=
+      { toFun := fun E => (S E).re
+        map_zero' := by simp [S]
+        map_add' := fun D E => by rw [Sadd, Complex.add_re] }
+    let Wt : ℝ := (∑ i, ‖qc i‖) * ((Z.erase (beta:ℂ)).card + 1)
+    refine ⟨cβ.re,Wt,φ,mul_nonneg (Finset.sum_nonneg fun _ _ => norm_nonneg _) (by positivity),
+      fun E => ?_,fun E => ?_⟩
+    · change |(S E).re| ≤ _
+      refine (Complex.abs_re_le_norm _).trans ((norm_add_le _ _).trans ?_)
+      have b1 : ‖∑ z : {z // z ∈ Z.erase (beta:ℂ)}, ∑ i, qc i * H E (Sum.inl (z,i))‖ ≤
+          (Z.erase (beta:ℂ)).card * ((∑ i, ‖qc i‖) * ‖H E‖) := by
+        refine (norm_sum_le _ _).trans ?_
+        have each (z : {z // z ∈ Z.erase (beta:ℂ)}) : ‖∑ i, qc i * H E (Sum.inl (z,i))‖ ≤ (∑ i, ‖qc i‖) * ‖H E‖ := by
+          refine (norm_sum_le _ _).trans ?_
+          rw [Finset.sum_mul]
+          exact Finset.sum_le_sum fun i _ => by
+            rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (H E) _) (norm_nonneg _)
+        refine (Finset.sum_le_sum fun z _ => each z).trans ?_
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
+      have b2 : ‖∑ i, qc i * H E (Sum.inr (j0,i))‖ ≤ (∑ i, ‖qc i‖) * ‖H E‖ := by
+        refine (norm_sum_le _ _).trans ?_
+        rw [Finset.sum_mul]
+        exact Finset.sum_le_sum fun i _ => by
+          rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (H E) _) (norm_nonneg _)
+      have : Wt * ‖H E‖ = (Z.erase (beta:ℂ)).card * ((∑ i, ‖qc i‖) * ‖H E‖) + (∑ i, ‖qc i‖) * ‖H E‖ := by
+        simp only [Wt]; ring
+      rw [this]
+      exact add_le_add b1 b2
+    · -- the complex identity
+      let x := cst E
+      have whole : ((∑ a, q a * E a : ℤ) : ℂ) = qc ⬝ᵥ x := by simp [dotProduct, qc, x, cst]
+      have split1 : qc ⬝ᵥ x = ∑ z ∈ Z, qc ⬝ᵥ (U z *ᵥ x) + qc ⬝ᵥ (W *ᵥ x) := by
+        conv_lhs => rw [← Matrix.one_mulVec x, ← decomp]
+        rw [Matrix.add_mulVec, Matrix.sum_mulVec, dotProduct_add, dotProduct_sum]
+      have lead : qc ⬝ᵥ (U (beta:ℂ) *ᵥ x) = cβ * ((observedLength ell E : ℝ) : ℂ) := by
+        rw [Matrix.dotProduct_mulVec, hcβ, smul_dotProduct, smul_eq_mul]
+        congr 1
+        simp [lv, x, cst, dotProduct, observedLength]
+      have rest : ∑ z ∈ Z.erase (beta:ℂ), qc ⬝ᵥ (U z *ᵥ x) =
+          ∑ z : {z // z ∈ Z.erase (beta:ℂ)}, ∑ i, qc i * H E (Sum.inl (z,i)) := by
+        rw [← Finset.sum_coe_sort (Z.erase (beta:ℂ))]
+        rfl
+      have nil0 : qc ⬝ᵥ (W *ᵥ x) = ∑ i, qc i * H E (Sum.inr (j0,i)) := by
+        simp only [Hinr, j0, pow_zero, one_mul, mul_one, dotProduct, x]
+      have total : ((∑ a, q a * E a : ℤ) : ℂ) = cβ * ((observedLength ell E : ℝ) : ℂ) + S E := by
+        rw [whole, split1, ← Finset.add_sum_erase Z _ bZ, lead, rest, nil0]
+        simp only [S]; ring
+      have re := congrArg Complex.re total
+      rw [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
+        Complex.intCast_re] at re
+      exact re
+
+
+/-- The full contracted space: with the physical length it leaves only finitely many
+candidate count vectors. Every coordinate is a row of `full_split`. -/
+theorem full_contracted (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (letter : Fin n)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell) :
+    ∃ (I : Type) (_ : Fintype I) (H : (Fin n → ℤ) →+ (I → ℂ)) (θ : ℝ), 0 ≤ θ ∧ θ < 1 ∧
+      (∀ D, ‖H (sigma.mat *ᵥ D)‖ ≤ θ * ‖H D‖) ∧
+      ∀ S R : ℝ, {E : Fin n → ℤ | |observedLength ell E| ≤ S ∧ ‖H E‖ ≤ R}.Finite := by
+  classical
+  obtain ⟨I,fI,H,θ,θ0,θ1,shrink,split⟩ := full_split sigma letter pisot lengths
+  refine ⟨I,fI,H,θ,θ0,θ1,shrink,fun S R => ?_⟩
+  choose c W φ W0 hφ hq using fun a : Fin n => split (Pi.single a 1)
+  let Q : Fin n → ℤ := fun a => ⌈|c a| * S + W a * R⌉
+  refine (Set.finite_Icc (fun i => -Q i) Q).subset ?_
+  rintro E ⟨hS, hR⟩
+  have hb (a : Fin n) : |(E a : ℝ)| ≤ |c a| * S + W a * R := by
+    have e := hq a E
+    simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
+      if_true] at e
+    rw [e]
+    calc |c a * observedLength ell E + φ a E|
+        ≤ |c a * observedLength ell E| + |φ a E| := abs_add_le _ _
+      _ ≤ |c a| * S + W a * R := by
+        rw [abs_mul]
+        exact add_le_add (mul_le_mul_of_nonneg_left hS (abs_nonneg _))
+          ((hφ a E).trans (mul_le_mul_of_nonneg_left hR (W0 a)))
+  have hc (a : Fin n) : |E a| ≤ Q a := by
+    have := (hb a).trans (Int.le_ceil _)
+    exact_mod_cast this
+  exact ⟨fun a => neg_le_of_abs_le (hc a), fun a => le_of_abs_le (hc a)⟩
 
 /-- Ceiling on one sheet, trap or not: the digit count never beats one full
 packing budget. The criterion therefore works inside `1/2 < κ ≤ 1`. -/
@@ -693,8 +843,8 @@ theorem one_sheet_ceiling (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ}
     rw [wl]
     have := pow_le_pow_right₀ expands.le (show m ≤ m+s by omega)
     have kp : 0 ≤ (κ-1)*ell root := (mul_pos (sub_pos.mpr big) rp).le
-    nlinarith [mul_le_mul_of_nonneg_right this kp]
+    linarith [mul_le_mul_of_nonneg_right this kp]
   have low' : κ*(len ell W-0-2*C) ≤ S*(X.card:ℝ) := low
-  nlinarith
+  linarith
 
 end PisotSpec.DigitOccupancy

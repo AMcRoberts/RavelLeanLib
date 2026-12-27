@@ -835,32 +835,29 @@ lemma slab_volume (E : Set (Fin d → ℝ)) (a b : ℝ) :
       rintro ⟨h1, h2, _⟩; linarith
     rw [hempty, measure_empty, ENNReal.ofReal_of_nonpos (by linarith), zero_mul]
 
-/-- The level sets `{ψ = c, π ∈ E}` are null when the unit prism has finite volume. -/
-lemma level_null {E : Set (Fin d → ℝ)} (hfin : volume (ctx.slab E 0 1) ≠ ⊤) (c : ℝ) :
+/-- The level sets `{ψ = c, π ∈ E}` are null: they lie in the proper affine hyperplane `{ψ = c}`. -/
+lemma level_null {E : Set (Fin d → ℝ)} (c : ℝ) :
     volume { w : Fin d → ℝ | psiR ctx.v w = c ∧ proj ctx.u ctx.v w ∈ E } = 0 := by
-  set V := volume (ctx.slab E 0 1)
-  set X := volume { w : Fin d → ℝ | psiR ctx.v w = c ∧ proj ctx.u ctx.v w ∈ E }
-  have hle : ∀ ε : ℝ, 0 < ε → X ≤ ENNReal.ofReal ε * V := fun ε hε => by
-    rw [show ENNReal.ofReal ε = ENNReal.ofReal ((c + ε) - c) by ring_nf, ← ctx.slab_volume E c (c + ε)]
-    refine measure_mono fun w hw => ?_
-    obtain ⟨h1, h2⟩ := hw
-    exact ⟨h1.ge, by rw [h1]; linarith, h2⟩
-  have hXfin : X ≠ ⊤ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin)
-    (hle 1 one_pos)
-  have hreal : ∀ ε : ℝ, 0 < ε → X.toReal ≤ ε * V.toReal := fun ε hε => by
-    have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) (hle ε hε)
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hε.le] at this
-  have hX0 : X.toReal ≤ 0 := by
-    by_contra hpos
-    push_neg at hpos
-    have hV0 : 0 ≤ V.toReal := ENNReal.toReal_nonneg
-    have h := hreal (X.toReal / (2 * (V.toReal + 1))) (by positivity)
-    have : X.toReal / (2 * (V.toReal + 1)) * V.toReal < X.toReal := by
-      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-      nlinarith
-    linarith
-  have := (ENNReal.toReal_eq_zero_iff X).mp (le_antisymm hX0 ENNReal.toReal_nonneg)
-  exact this.resolve_right hXfin
+  let ψ : (Fin d → ℝ) →ₗ[ℝ] ℝ :=
+    { toFun := psiR ctx.v
+      map_add' := fun x y => psiR_add' _ x y
+      map_smul' := fun r x => psiR_smul _ r x }
+  let p : Fin d → ℝ := (c / psiR ctx.v ctx.u) • ctx.u
+  have hp : psiR ctx.v p = c := by
+    simp only [p, psiR_smul, div_mul_cancel₀ _ ctx.huv]
+  let S : AffineSubspace ℝ (Fin d → ℝ) := AffineSubspace.mk' p (LinearMap.ker ψ)
+  have sub : { w : Fin d → ℝ | psiR ctx.v w = c ∧ proj ctx.u ctx.v w ∈ E } ⊆ S := by
+    intro w hw
+    rw [SetLike.mem_coe, AffineSubspace.mem_mk', LinearMap.mem_ker]
+    change psiR ctx.v (w - p) = 0
+    rw [psiR_sub, hw.1, hp, sub_self]
+  have top : S ≠ ⊤ := by
+    intro h
+    have hd := congrArg AffineSubspace.direction h
+    rw [AffineSubspace.direction_mk', AffineSubspace.direction_top] at hd
+    have hu : ctx.u ∈ LinearMap.ker ψ := hd ▸ Submodule.mem_top
+    exact ctx.huv (LinearMap.mem_ker.mp hu)
+  exact measure_mono_null sub (Measure.addHaar_affineSubspace volume S top)
 
 /-- The half-open prism `{-a < ψ ≤ 0, π ∈ E}` used by the face indicators (`lem:mean`). -/
 def negSlab (E : Set (Fin d → ℝ)) (a : ℝ) : Set (Fin d → ℝ) :=
@@ -878,12 +875,12 @@ lemma negSlab_volume {E : Set (Fin d → ℝ)} (hfin : volume (ctx.slab E 0 1) �
   have hae : ctx.negSlab E a =ᵐ[volume] ctx.slab E (-a) 0 := by
     rw [ae_eq_set]
     constructor
-    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null hfin 0)
+    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null (E := E) 0)
       obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hw
       refine ⟨le_antisymm h2 ?_, h3⟩
       by_contra hlt; push_neg at hlt
       exact h4 ⟨h1.le, hlt, h3⟩
-    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null hfin (-a))
+    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null (E := E) (-a))
       obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hw
       refine ⟨le_antisymm ?_ h1, h3⟩
       by_contra hlt; push_neg at hlt
@@ -1238,12 +1235,12 @@ theorem members_measure_disjoint (σ : ℕ → F.ι) (hA : ctx.volumeA σ = 1) (
       =ᵐ[volume] ctx.slab E a h := by
     rw [ae_eq_set]
     constructor
-    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null hfin h)
+    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null (E := E) h)
       obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hw
       refine ⟨le_antisymm h2 ?_, h3⟩
       by_contra hlt; push_neg at hlt
       exact h4 ⟨h1.le, hlt, h3⟩
-    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null hfin a)
+    · refine measure_mono_null (fun w hw => ?_) (ctx.level_null (E := E) a)
       obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hw
       refine ⟨le_antisymm ?_ h1, h3⟩
       by_contra hlt; push_neg at hlt

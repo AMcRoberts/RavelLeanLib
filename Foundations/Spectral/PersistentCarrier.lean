@@ -135,7 +135,7 @@ every direction yields a block gap at precisely that scale. -/
 theorem block_gap_of_observed_fraction (K : ℕ) {δ : ℝ}
     (coverage : ∀ x, δ * ‖x‖ ^ 2 ≤ ∑ j ∈ Finset.range K, ‖Q ((P ^ j) x)‖ ^ 2)
     (x : H) : ‖(P ^ K) x‖ ^ 2 ≤ (1 - δ) * ‖x‖ ^ 2 := by
-  nlinarith only [total_observed_loss P Q balance x K, coverage x]
+  linear_combination total_observed_loss P Q balance x K + coverage x
 
 end Loss
 

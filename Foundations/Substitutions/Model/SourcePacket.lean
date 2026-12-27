@@ -57,7 +57,7 @@ theorem child_member (σ : Subst n) (β : ℝ) (ell : Fin n → ℝ) {o t : Subs
   refine ⟨List.getElem?_eq_getElem hj,List.getElem?_eq_getElem hk,?_,?_⟩ <;>
     simp [q,place,nativeGeometry,prefixOffset_eq_pos]
 
-variable (σ : Subst n) (β : ℝ) (ell : Fin n → ℝ) (hβ : 1 < β) (lengths : σ.LengthVec β ell)
+variable (σ : Subst n) (β : ℝ) (ell : Fin n → ℝ) (hβ : 1 ≤ β) (lengths : σ.LengthVec β ell)
     (D : Finset (Subst.Overlap n))
 
 def proper := D.filter (Subst.IsOverlap ell)
@@ -80,7 +80,7 @@ private theorem target_member (s : proper ell D) {jk : ℕ × ℕ} {q : PairStat
 
 def packet : CompletePacket (Fin n) (proper ell D) ℝ where
   system := nativeGeometry σ β ell
-  beta_gt_one := hβ
+  one_le_beta := hβ
   length_positive := lengths.1
   substitution_length := native_geometry_lengths σ β ell lengths
   state := fun s => place s.val
@@ -164,14 +164,14 @@ theorem packet_owns_iff (seed : Subst.Overlap n → Prop)
 
 theorem original_source_budget {B : Type*} [Fintype B] [DecidableEq B]
     (word : B → List (Fin n)) (x : SourceChoiceCounting.Source (Fin n) B)
-    (beta : ℝ) (one_lt : 1 < beta) (length : Fin n → ℝ)
+    (beta : ℝ) (one_le : 1 ≤ beta) (length : Fin n → ℝ)
     (natural : (SubstGraph.substOf word x).LengthVec beta length)
     (carrier : Finset (Subst.Overlap n))
     (complete : ∀ o ∈ carrier, ∀ t, (SubstGraph.substOf word x).IsChild beta length o t → t ∈ carrier)
     (seed : Subst.Overlap n → SourceChoiceCounting.Source (Fin n) B → Prop)
     (admitted : ∀ s, seed s x → s ∈ proper length carrier) :
     Foundations.Substitutions.Model.HasClosedClass
-      (Packet.kernel (packet (SubstGraph.substOf word x) beta length one_lt natural carrier complete)
+      (Packet.kernel (packet (SubstGraph.substOf word x) beta length one_le natural carrier complete)
         (seedSet length carrier (fun s => seed s x))) () ↔
         SubstGraph.OwnedTrapU word beta length seed x :=
   (Packet.kernel_closed_iff_owns _ _).trans (packet_owns_iff _ _ _ _ _ _ _ _ admitted)

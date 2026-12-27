@@ -121,7 +121,7 @@ theorem trigger (hn : 2 ≤ n) (det : σ.mat.det ≠ 0)
     (hp : p ∈ S) (hx : x ∈ S) (i : Fin n) (edge : x = p + Pi.single i 1) :
     (∃! k, i ∈ firstEntry (hits σ.iter u (date S u p + u i) (date S u x)) k) ↔
     ∃ r ∈ Roots S, r ≤ x ∧ ¬r ≤ p ∧ observedLength u r < firstHeight S u p := by
-  rw [← rival cost.1 hp hx i edge,← depth_exists hn (σ.irredPisot_isPrimitive ⟨det,β,pol⟩)
+  rw [← rival cost.1 hp hx i edge,← depth_exists hn (σ.invertiblePisot_isPrimitive ⟨det,β,pol⟩)
     σ.iter (fun k a b => (σ.mat_pow_apply k a b).symm) cost.1 i]
   let H := hits σ.iter u (date S u p + u i) (date S u x)
   constructor
@@ -160,7 +160,7 @@ theorem sadic_trigger (hn : 2 ≤ n) (s : ℕ → Subst n)
     (i : Fin n) (edge : x = p + Pi.single i 1) :
     (∃ k, i ∈ hits (fun d => (expand s d).img) u (date S u p + u i) (date S u x) k) ↔
     ∃ r ∈ Roots S, r ≤ x ∧ ¬r ≤ p ∧ observedLength u r < firstHeight S u p :=
-  (depth_exists hn (σ.irredPisot_isPrimitive ⟨det,β,pol⟩) _
+  (depth_exists hn (σ.invertiblePisot_isPrimitive ⟨det,β,pol⟩) _
     (common_count s same) cost.1 i _ _).trans (rival cost.1 hp hx i edge)
 
 open FaceOracle

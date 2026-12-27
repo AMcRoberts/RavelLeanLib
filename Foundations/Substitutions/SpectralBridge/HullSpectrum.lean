@@ -118,7 +118,8 @@ theorem tent_almostPeriodic (pos : ∀ a, 0 < ell a) (small : SmallMismatch σ e
     have N0 : (0:ℝ) < N := by linarith
     have q : 0 < ε/K := by positivity
     have P0 : 0 ≤ (2*|C|+1)*r*(w+1) := by positivity
-    have b : (N:ℝ)+2*r ≤ N*(1+2*r) := by nlinarith
+    have b : (N:ℝ)+2*r ≤ N*(1+2*r) := by
+      linear_combination 2 * mul_le_mul_of_nonneg_left (Nat.one_le_cast.mpr (Nat.cast_pos.mp N0)) r0
     have c : (2*|C|+1)*r*(w+1)*(ε/K*(N+2*r)) ≤ N*ε := by
       calc (2*|C|+1)*r*(w+1)*(ε/K*(N+2*r)) ≤ (2*|C|+1)*r*(w+1)*(ε/K*(N*(1+2*r))) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left b q.le) P0

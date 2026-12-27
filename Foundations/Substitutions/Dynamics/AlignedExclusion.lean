@@ -1,7 +1,7 @@
 import Foundations.Substitutions.Dynamics.TrapSubstitution
 
 /-!
-# No aligned trap for irreducible Pisot substitutions
+# No aligned trap for invertible Pisot substitutions
 
 An *aligned* trap is a finite, nonempty set of non-coincident overlaps, closed under children, all of
 whose offsets are `0` (both sheets start together). This is the aligned half of the component
@@ -22,16 +22,16 @@ namespace Subst
 
 variable {n : ℕ} (σ : Subst n)
 
-/-- **No aligned trap.** An irreducible Pisot substitution has no finite nonempty set of
+/-- **No aligned trap.** An invertible Pisot substitution has no finite nonempty set of
 non-coincident overlaps, closed under children, all of whose offsets vanish. -/
-theorem no_aligned_trap (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem no_aligned_trap (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T)
     (hz : ∀ o ∈ T, o.2.2 = 0) (hne : T.Nonempty) : False := by
   have hβ1 : 1 < β := hP.2.1
   have hβ : 0 < β := by linarith
-  have hinj := σ.length_injective_of_irredPisot hσ hP hℓ
+  have hinj := σ.length_injective_of_invertiblePisot hσ hP hℓ
   have hpos := hℓ.1
   obtain ⟨⟨x, y, u⟩, hoT, hmax⟩ := T.exists_max_image (fun o => min (ℓ o.1) (ℓ o.2.1)) hne
   have hu : u = 0 := hz _ hoT
@@ -104,10 +104,10 @@ theorem offsets_zero_of_scaling {β : ℝ} {ℓ : Fin n → ℝ} (hP : IsPisotPo
   have := hmax _ ho'
   exact abs_eq_zero.mp (le_antisymm (h0 ▸ this) (abs_nonneg _))
 
-/-- **No aligned trap (edge form).** An irreducible Pisot substitution has no finite nonempty set of
+/-- **No aligned trap (edge form).** An invertible Pisot substitution has no finite nonempty set of
 non-coincident overlaps, closed under children, in which every child edge carries zero geometric
 translation. This is the aligned branch of the census dichotomy. -/
-theorem no_aligned_trap_of_scaling (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem no_aligned_trap_of_scaling (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T) (hne : T.Nonempty)
@@ -182,9 +182,9 @@ variable {n : ℕ} (σ : Subst n)
 /-- **Trap relation lemma (target statement).** Every finite, nonempty, non-coincident overlap set
 closed under children forces a nonzero integer relation among the lengths of the letters it uses.
 For an irreducible Pisot substitution the lengths admit no nonzero integer relation
-(`lam_injective_of_irredPisot`), so this statement implies `PisotConjectureTrap`.
+(`lam_injective_of_invertiblePisot`), so this statement implies `PisotConjectureTrap`.
 WARNING: as stated (all offsets, not only lattice lengths) this is FALSE for irreducible Pisot substitutions:
-virtual traps (`VirtualTrapCounterexample.trapRelation_for_all_irredPisot_false`). The correct target is the
+virtual traps (`VirtualTrapCounterexample.trapRelation_for_all_invertiblePisot_false`). The correct target is the
 owned form `TrapRelationOwned` (`TrapOwnership.lean`). -/
 def TrapRelation (σ : Subst n) : Prop :=
   ∀ {β : ℝ} {ℓ : Fin n → ℝ}, 1 < β → σ.LengthVec β ℓ → ∀ T : Finset (Overlap n),
@@ -229,9 +229,9 @@ namespace PisotSpec
 
 /-- **The trap relation lemma implies the Pisot conjecture (trap form).** -/
 theorem pisotConjectureTrap_of_trapRelation
-    (h : ∀ (n : ℕ) (σ : Subst n), σ.IrredPisot → σ.TrapRelation) : PisotConjectureTrap := by
+    (h : ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot → σ.TrapRelation) : PisotConjectureTrap := by
   rintro n σ hσ ⟨β, ℓ, hP, hℓ, T, ⟨o, hoT, -⟩, hTo, hT⟩
   obtain ⟨c, hc0, -, hsum⟩ := h n σ hσ hP.2.1 hℓ T hTo hT ⟨o, hoT⟩
-  exact hc0 (σ.lam_injective_of_irredPisot hσ hP hℓ c hsum)
+  exact hc0 (σ.lam_injective_of_invertiblePisot hσ hP hℓ c hsum)
 
 end PisotSpec

@@ -12,8 +12,8 @@ factor).  Then every vector killed by `q(M)` has zero length: `ℓ · v = 0`.
 So the invariant directions of any additional factor of the characteristic polynomial lie
 inside the kernel of the length functional of the Perron factor.  Motion along them changes
 which tiles are present without moving any position visible to the Perron geometry.  This is
-how `M` aims a second factor against the first.  For an irreducible Pisot matrix there is no
-such factor, and `Λ` is injective (`lam_injective_of_irredPisot`).
+how `M` aims a second factor against the first.  For an invertible Pisot matrix there is no
+such factor, and `Λ` is injective (`lam_injective_of_invertiblePisot`).
 -/
 
 open Polynomial Matrix

@@ -415,7 +415,7 @@ shorter than `(beta^k-1)` times the covering tile, in particular if `U = []`,
 they have the same centre, which is the covering tile itself. -/
 theorem lap_centres (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -449,9 +449,8 @@ theorem lap_centres (hn : 2 ≤ n)
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
   have pos := lengths.1
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
   obtain ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,_,PQ,F,main⟩ :=
-    replay hn pisot irreducible lengths trap noSeam o ho real 0
+    replay hn pisot irr split lengths trap noSeam o ho real 0
   refine ⟨d,root,i,j,r,s,P,Q,same,hP,hQ,fun D₀ => ?_⟩
   obtain ⟨m,k,X,Y,X',Y',g,U,U',hm,k0,hXY,hXY',UU,sU,eqn,run⟩ := main D₀
   have big : 1 < beta^k := one_lt_pow₀ expands (by omega)
@@ -504,11 +503,11 @@ theorem lap_centres (hn : 2 ≤ n)
     (by rw [length_add]; exact room.2.2.2)
   rw [add_sub_add_right_eq_sub] at z₂
   have inj (E : Fin n → ℤ) (h : (sigma.mat^k) *ᵥ E - E = 0) : E = 0 := by
-    apply faithful
     have l := congrArg (observedLength ell) h
     rw [length_sub, length_pow lengths, show (0 : Fin n → ℤ) = ab [] from ab_nil.symm, ← len_ab, len_nil] at l
     have : (beta^k-1) * observedLength ell E = 0 := by linarith
-    exact (mul_eq_zero.mp this).resolve_left bk.ne'
+    have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at bk)
+    exact periodic_ghost_zero pisot lengths hk (sub_eq_zero.mp h) ((mul_eq_zero.mp this).resolve_left bk.ne')
   have q₁ := centre_equation C₁ C₃ eqn
   have q₂ := centre_equation C₂ C₄ eqn
   have g₁ := centre_grow (w := fun N => (g N).τ) C₁ fun N => (run N).2.2.2.2.1.2.2.2.1
@@ -588,7 +587,7 @@ physically within `R` has all its parents in one finite set independent of the
 lap number. The finite set is an envelope: not every path in it is realized. -/
 theorem backward_walks (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -615,9 +614,9 @@ theorem backward_walks (hn : 2 ≤ n)
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
   have pos := lengths.1
-  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
+  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 pisot lengths
   obtain ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,_,PQ,F,main⟩ :=
-    replay hn pisot irreducible lengths trap noSeam o ho real 0
+    replay hn pisot irr split lengths trap noSeam o ho real 0
   refine ⟨d,root,i,j,r,s,P,Q,same,hP,hQ,?_⟩
   obtain ⟨M₁,small₁⟩ := decay P.2
   obtain ⟨M₂,small₂⟩ := decay Q.2

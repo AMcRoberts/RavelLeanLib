@@ -13,43 +13,28 @@ variable {d : ℕ} [NeZero d]
 omit [NeZero d] in
 /-- The hypotheses of the manuscript with the unit restriction removed
 already supply every field of Family. -/
-theorem family_exists (hd : 2 ≤ d) {I : Type*} [Fintype I] [Nonempty I]
+theorem family_exists {I : Type*} [Fintype I] [Nonempty I]
     (s : I → Subst d) (M : Matrix (Fin d) (Fin d) ℤ) (common : ∀ i, (s i).mat = M)
     (β : ℝ) (hp : IsPisotPoly M.charpoly β)
-    (hir : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly)) :
+    (det : M.det ≠ 0) :
     M.det ≠ 0 ∧ ∃ ell, ∀ i, (s i).LengthVec β ell := by
-  have det : M.det ≠ 0 := by
-    intro z
-    let A := M.map (Int.castRingHom ℚ)
-    have t : A.det = 0 := ((Int.castRingHom ℚ).map_det M).symm.trans (by simp [z])
-    have dvd : Polynomial.X - Polynomial.C (0:ℚ) ∣ A.charpoly := by
-      rw [Polynomial.dvd_iff_isRoot,Polynomial.IsRoot,Matrix.eval_charpoly]
-      simp [Matrix.det_neg,t]
-    obtain ⟨q,e⟩ := dvd
-    have h : A.charpoly.natDegree = d := by simp [Matrix.charpoly_natDegree_eq_dim]
-    have l := Polynomial.natDegree_X_sub_C (0:ℚ)
-    rcases hir.isUnit_or_isUnit e with x|y
-    · have := Polynomial.natDegree_eq_zero_of_isUnit x; omega
-    · rw [e,Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero _) y.ne_zero,l,
-        Polynomial.natDegree_eq_zero_of_isUnit y] at h
-      omega
   let i := Classical.arbitrary I
   obtain ⟨ell,hs⟩ := Resolution.exists_lengthVec (σ := s i) (by rwa [common]) (by rwa [common])
   exact ⟨det,ell,fun j => ⟨hs.1,fun b => by rw [common,← common i]; exact hs.2 b⟩⟩
 
-def ofCommon (hd : 2 ≤ d) {I : Type*} [Fintype I] [Nonempty I]
+def ofCommon {I : Type*} [Fintype I] [Nonempty I]
     (s : I → Subst d) (M : Matrix (Fin d) (Fin d) ℤ) (common : ∀ i, (s i).mat = M)
     (β : ℝ) (hp : IsPisotPoly M.charpoly β)
-    (hir : Irreducible ((M.map (Int.castRingHom ℚ)).charpoly)) : Family d where
+    (det : M.det ≠ 0) : Family d where
   ι := I
   subst := s
   mat := M
   beta := β
-  ell := (family_exists hd s M common β hp hir).2.choose
+  ell := (family_exists s M common β hp det).2.choose
   same_mat := common
-  nonsingular := (family_exists hd s M common β hp hir).1
+  nonsingular := (family_exists s M common β hp det).1
   pisot := hp
-  lengths := (family_exists hd s M common β hp hir).2.choose_spec
+  lengths := (family_exists s M common β hp det).2.choose_spec
 
 omit [NeZero d] in
 theorem unit_internal (M : Matrix (Fin d) (Fin d) ℤ) (unit : M.det.natAbs = 1) :

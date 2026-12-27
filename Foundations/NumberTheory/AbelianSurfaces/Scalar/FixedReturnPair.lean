@@ -8,10 +8,10 @@ open PisotSpec PisotSpec.Subst PisotSpec.TileChains PisotSpec.SlowSpan
 noncomputable section
 variable {n : ℕ} (sigma : Subst n) (a b : Fin n)
 
-theorem return_segment (ne : a ≠ b) (hp : sigma.IrredPisot) (root : Fin n) :
+theorem return_segment (ne : a ≠ b) (hp : sigma.InvertiblePisot) (root : Fin n) :
     ∃ (k : ℕ) (l u r : List (Fin n)), b ∈ u ∧
       sigma.iter k root = l ++ ((a :: u) ++ [a]) ++ r := by
-  obtain ⟨t,h⟩ := sigma.iter_mem_of_isPrimitive (sigma.irredPisot_isPrimitive hp)
+  obtain ⟨t,h⟩ := sigma.iter_mem_of_isPrimitive (sigma.invertiblePisot_isPrimitive hp)
   have two (c : Fin n) : ∃ i j v, sigma.iter t c = i::j::v := by
     have ha := h a c
     have hb := h b c
@@ -46,18 +46,12 @@ theorem pair_closed (y : List (Fin n)) : bd (returnPair a y) = 0 := by
   rw [bd_sub,bd_chain,bd_chain,ab_append (y++[a]),ab_append y (y++[a]),add_comm (ab y)]
   simp
 
-theorem pair_slow {beta : ℝ} {ell : Fin n → ℝ} (hn : 2 ≤ n)
+theorem pair_slow {beta : ℝ} {ell : Fin n → ℝ}
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (det : sigma.mat.det ≠ 0)
     (len : sigma.LengthVec beta ell) (y : List (Fin n)) :
-    Slow sigma beta (returnPair a y) := by
-  have h0 : sigma.mat.charpoly.coeff 0 ≠ 0 := by
-    intro z
-    apply det
-    rw [Matrix.det_eq_sign_charpoly_coeff,z,mul_zero]
-  apply NoRealTrap.every_closed_slow hn pisot _ len _ (pair_closed a y)
-  rw [Matrix.charpoly_map]
-  exact (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).mp
-    (irreducible_of_pisot pisot h0)
+    Slow sigma ell (returnPair a y) :=
+  NoRealTrap.every_closed_slow pisot (PisotSpec.NoRealTrap.onlyLength_of_det pisot len det) len _
+    (pair_closed a y)
 
 theorem pair_expand (y : List (Fin n)) :
     returnPair a y =

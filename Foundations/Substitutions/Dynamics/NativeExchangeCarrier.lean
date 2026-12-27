@@ -97,13 +97,13 @@ theorem fibreExchange_involutive : Function.Involutive (fibreExchange V exclosed
   exact originalExchange_involutive v.val
 
 theorem intervalObservation_even (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell))
     (x : Fin n → ℚ) (v : V) :
     intervalObservation ell V x (fibreExchange V exclosed v)=intervalObservation ell V x v := by
   change dotProduct (originalIntervalCharge ell (originalExchange v.val)) x=_
   simpa [originalExchange,intervalObservation] using congrArg (fun C => dotProduct C x)
-    (originalIntervalCharge_exchange sigma irreducible beta ell lengths v.val)
+    (originalIntervalCharge_exchange ell faithful v.val)
 
 noncomputable def sheetSign [Fintype V] (v : V) : ℚ :=
   if (Fintype.equivFin V v).val < (Fintype.equivFin V (fibreExchange V exclosed v)).val then 1 else -1
@@ -149,6 +149,7 @@ theorem evenOddObservation_injective (sigma : Subst n)
     (NC : ∀ v∈V, ¬Subst.coincident (originalProjection ell v))
     (closed : OriginalClosed sigma ell V) :
     Function.Injective (evenOddObservation V exclosed ell) := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   have Jin := intervalObservation_injective sigma irreducible beta beta_nonnegative ell lengths V nonempty legal closed
   apply LinearMap.ker_eq_bot.mp
   apply le_antisymm
@@ -161,8 +162,8 @@ theorem evenOddObservation_injective (sigma : Subst n)
       change intervalObservation ell V p.1 v+sheetSign V exclosed v*intervalObservation ell V p.2 v=0 at h
       change intervalObservation ell V p.1 (fibreExchange V exclosed v)+
         sheetSign V exclosed (fibreExchange V exclosed v)*intervalObservation ell V p.2 (fibreExchange V exclosed v)=0 at h'
-      rw [intervalObservation_even V exclosed sigma irreducible beta ell lengths,
-        intervalObservation_even V exclosed sigma irreducible beta ell lengths,
+      rw [intervalObservation_even V exclosed sigma beta ell lengths faithful,
+        intervalObservation_even V exclosed sigma beta ell lengths faithful,
         sheetSign_exchange V exclosed NC] at h'
       have first : intervalObservation ell V p.1 v=0 := by linarith
       have second : intervalObservation ell V p.2 v=0 := by
@@ -213,8 +214,8 @@ noncomputable def orientationDefect (sigma : Subst n) (ell : Fin n → ℝ)
     (fun t => (h t-h v) • originalIntervalCharge ell t.val)).sum
 
 theorem canonical_orientedObservation_odd (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell))
     (V : Set (OriginalOverlap n)) [Fintype V]
     (exclosed : ∀ v∈V, originalExchange v∈V)
     (NC : ∀ v∈V, ¬Subst.coincident (originalProjection ell v))
@@ -224,7 +225,7 @@ theorem canonical_orientedObservation_odd (sigma : Subst n)
   change sheetSign V exclosed (fibreExchange V exclosed v)*
       intervalObservation ell V x (fibreExchange V exclosed v)=_
   rw [sheetSign_exchange V exclosed NC,
-    intervalObservation_even V exclosed sigma irreducible beta ell lengths]
+    intervalObservation_even V exclosed sigma beta ell lengths faithful]
   change -sheetSign V exclosed v*intervalObservation ell V x v=
     -(sheetSign V exclosed v*intervalObservation ell V x v)
   ring
@@ -245,15 +246,15 @@ theorem orientationDefect_physical_flux (sigma : Subst n) (beta : ℝ)
 /-- The candidate odd observation is not silently assumed covariant.
 Every indexed child contributes its actual sign-change prefix-cell vector. -/
 theorem orientedObservation_defect (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (h : V → ℚ) (x : Fin n → ℚ) (v : V) :
     originalGraphTransfer sigma ell V closed (orientedObservation ell V h x) v-
       orientedObservation ell V h ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x) v=
         dotProduct (orientationDefect sigma ell V closed h v) x := by
   have parent := congrFun
-    (intervalObservation_intertwines sigma irreducible beta beta_nonnegative ell lengths V closed x) v
+    (intervalObservation_intertwines sigma beta beta_nonnegative ell lengths faithful V closed x) v
   change intervalObservation ell V ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x) v=
     ((originalChildren sigma ell V closed v).map (fun t => intervalObservation ell V x t)).sum at parent
   change ((originalChildren sigma ell V closed v).map
@@ -274,9 +275,9 @@ theorem orientedObservation_defect (sigma : Subst n)
   exact sum _
 
 theorem orientedObservation_intertwines_iff (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (h : V → ℚ) :
     (∀ x, orientedObservation ell V h ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x)=
       originalGraphTransfer sigma ell V closed (orientedObservation ell V h x)) ↔
@@ -284,13 +285,13 @@ theorem orientedObservation_intertwines_iff (sigma : Subst n)
   constructor
   · intro intertwines v
     funext a
-    have identity := orientedObservation_defect sigma irreducible beta beta_nonnegative ell lengths V closed h
+    have identity := orientedObservation_defect sigma beta beta_nonnegative ell lengths faithful V closed h
       (Pi.single a 1) v
     rw [← congrFun (intertwines (Pi.single a 1)) v,sub_self] at identity
     simpa [dotProduct,Pi.single_apply] using identity.symm
   · intro defects x
     funext v
-    have identity := orientedObservation_defect sigma irreducible beta beta_nonnegative ell lengths V closed h x v
+    have identity := orientedObservation_defect sigma beta beta_nonnegative ell lengths faithful V closed h x v
     rw [defects v,zero_dotProduct] at identity
     exact (sub_eq_zero.mp identity).symm
 
@@ -310,8 +311,9 @@ theorem native_trap_has_exchange_budget (sigma : Subst n)
       (∀ v∈W, Subst.IsOverlap ell (originalProjection ell v) ∧
         ¬Subst.coincident (originalProjection ell v)) ∧
       OriginalClosed sigma ell W ∧ (∀ v∈W, originalExchange v∈W) ∧ 2*n≤W.ncard := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   obtain ⟨V,finite,nonempty,lift,within,_reaches,legalV,closedV⟩ :=
-    native_trap_has_finite_original_lift sigma irreducible beta ell lengths T seed root realized legal closed
+    native_trap_has_finite_original_lift sigma beta ell lengths faithful T seed root realized legal closed
   let W := exchangeClosure V
   have finiteW : W.Finite := finite.union (finite.image originalExchange)
   have nonemptyW : W.Nonempty := by

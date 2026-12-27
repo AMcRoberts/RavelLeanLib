@@ -46,28 +46,6 @@ cutoffs, and the Wilson coupling.
 
 The finite estimate below applies to that construction.
 
-## Uniform block decay
-
-At each index take the coordinatewise minimum of the two rail
-vertices. These minima form a monotone sequence. For either rail
-there are two positive paths from the current minimum to the next
-vertex of that rail. One takes the coordinate connector to the
-current vertex and then the actual step. The other advances along
-the minima and then takes the next connector. Their difference is
-a balanced chain, with both words of length at most `4*r+2`.
-Take the upper difference minus the lower difference. Exact
-matches contribute zero. Summing telescopes the connector chains
-and cancels the minima paths. The connectors at both ends are empty.
-
-All contributing balanced pairs belong to one finite roster up to
-translation. Use `pisot_closed_rail_roster_contraction` with
-`ε = 1/4`. There are at most two contributions per exceptional
-index, and the exceptional count is bounded by the signed-chain
-norm (`exchange_unmatched_count_le_signed_tiles`). Consequently
-the normalized signed-chain norm halves after one fixed block of
-refinement. `rail_block_decay` gives the bound at every depth, and
-the exceptional fraction has the same geometric bound.
-
 The assembly of the anchor paths, padding, and balanced local
 chains is given here on paper. The finite Wilson estimate concerns
 the signed action divided by the Perron clock. The common mass
@@ -436,26 +414,6 @@ theorem rail_local_bridge_receipts (b : Site n) (w : Walk)
   simp only [cells,List.length_map,List.map_map,Function.comp_def]
   linarith only [pay]
 
-/-- The count used in the native cut bound is the literal ordered
-occurrence mismatch count from the Pisot refinement. -/
-theorem pisot_rail_exception_fraction_small (sigma : PisotSpec.Subst 4)
-    {lambda : ℝ} {ell : Axis → ℝ} (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell) (u v : List Axis) (b : Cover) (balanced : ab u = ab v) :
-    ∀ ε : ℝ, 0 < ε → ∃ K, ∀ m ≥ K,
-      let w := u.flatMap (sigma.iter m)
-      let z := v.flatMap (sigma.iter m)
-      let c := (sigma.mat^m).mulVec b
-      ((Finset.univ.filter fun i : Fin w.length =>
-        exchangeOccurrence c w i ≠ exchangeOccurrence c z i).card : ℝ)/lambda^m ≤ ε := by
-  obtain ⟨_,bound⟩ := pisot_refined_exchange_local_gauge_receipts sigma pisot irr lengths u v b balanced
-  intro ε εpos
-  obtain ⟨K,small⟩ := bound ε εpos
-  refine ⟨K,fun m hm => ?_⟩
-  obtain ⟨_,count,_,_⟩ := small m hm
-  exact (div_le_iff₀ (pow_pos (zero_lt_one.trans pisot.2.1) _)).mpr count
-
-
 /-- Convert the cover links to recorded spatial history addresses.
 Axial edges have no link variable in this gauge. -/
 def nativeRailAddresses (a : Axis) (n : Side) (N : ℕ) (t : Cover)
@@ -599,39 +557,6 @@ theorem native_rail_tube_action_physical_le
   dsimp [C,D,K]
   ring
 
-
-open PisotSpec.TileChains PisotSpec.NoRealTrap in
-/-- One Pisot refinement depth contracts every translated member of
-a finite roster of short closed pairs. The choice of origin costs
-nothing in the signed-chain norm. -/
-theorem pisot_closed_rail_roster_contraction (sigma : PisotSpec.Subst 4)
-    {lambda : ℝ} {ell : Axis → ℝ} (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell)
-    (S : Finset (List Axis × List Axis)) (balanced : ∀ p ∈ S, ab p.1 = ab p.2)
-    (ε : ℝ) (pos : 0 < ε) :
-    ∃ k : ℕ, 0 < k ∧ ∀ p ∈ S, ∀ c : Cover,
-      nrm (infl sigma k (chain p.1 c-chain p.2 c)) ≤ ε*lambda^k := by
-  classical
-  have localSlow (p : List Axis × List Axis) (hp : p ∈ S) :
-      ∃ k, ∀ m ≥ k, nrm (infl sigma m (chain p.1 0-chain p.2 0)) ≤ ε*lambda^m := by
-    have h : bd (chain p.1 0-chain p.2 0) = 0 := by
-      rw [bd_sub,bd_chain,bd_chain,balanced p hp,sub_self]
-    exact every_closed_slow (by decide : 2 ≤ 4) pisot irr lengths _ h ε pos
-  let K (p : List Axis × List Axis) := if h : p ∈ S then (localSlow p h).choose else 0
-  refine ⟨S.sup K+1, Nat.succ_pos _,fun p hp c => ?_⟩
-  have kp : (localSlow p hp).choose ≤ S.sup K+1 := by
-    have h : K p ≤ S.sup K := Finset.le_sup hp
-    have eq : K p = (localSlow p hp).choose := dif_pos hp
-    rw [eq] at h
-    exact h.trans (Nat.le_succ _)
-  have translated : chain p.1 c-chain p.2 c = mon c • (chain p.1 0-chain p.2 0) := by
-    simp only [smul_sub,mon_chain,add_zero]
-  rw [translated,infl_smul,mu_mon]
-  have cap := nrm_smul_le (mon ((sigma.mat^(S.sup K+1)).mulVec c))
-    (infl sigma (S.sup K+1) (chain p.1 0-chain p.2 0))
-  simp only [mon,wt_single,Int.cast_one,abs_one,one_mul] at cap
-  exact cap.trans ((localSlow p hp).choose_spec _ kp)
 
 /-- A block contraction on the signed-chain mass gives a geometric
 bound at every depth, including incomplete final blocks. -/

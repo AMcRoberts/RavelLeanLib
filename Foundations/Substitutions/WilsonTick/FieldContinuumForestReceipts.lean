@@ -319,58 +319,6 @@ theorem HeldShellForest.exp_terminal_contour_score_integral_le_receipt_load
   exact F.exp_terminal_contour_score_integral_le_paid_expense E M M0 vacuum β0 energy eb e0
     _ cap cap0 (F.terminal_pair_bill_le_native_energy E M s hn origin nowrap covers β0) mean
 
-set_option maxHeartbeats 1000000 in
-/-- Pay the actual refined covariance by a single native plaquette
-load on the original Wilson law. The number of contours can grow at
-the physical clock scale, and their anchors minimize the receipt
-demand before the paired field is sampled. -/
-theorem pisot_refined_wilson_covariance_le_terminal_receipt_cost
-    (sigma : PisotSpec.Subst 4) {lambda : ℝ} {ell : Fin 4 → ℝ}
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell)
-    (b : Row a n) (hn : 2 ≤ n.val) (direction : Flat a)
-    (S D : Finset (Tile a n))
-    (srcChart : ∀ e ∈ S, (e.1 e.2-b e.2).val+1 < n.val)
-    (endChart : ∀ e ∈ D, (e.1 e.2-b e.2).val+1 < n.val)
-    (f g : Leaf SUtwo a n → ℝ) (fb : BM f) (gb : BM g)
-    {Df Dg : ℝ} (Df0 : 0 ≤ Df) (Dg0 : 0 ≤ Dg)
-    (fosc : ∀ X Y, |f X-f Y| ≤ Df) (gosc : ∀ X Y, |g X-g Y| ≤ Dg)
-    (fLocal : ∀ X Y, (∀ e ∈ S, X e = Y e) → f X = f Y)
-    (gLocal : ∀ X Y, (∀ e ∈ D, X e = Y e) → g X = g Y)
-    (fInv : ∀ c X, f (repaint a X c) = f X)
-    (gInv : ∀ c X, g (repaint a X c) = g X) :
-    ∃ speed offset : ℝ, 0 < speed ∧ 0 ≤ offset ∧ ∀ u : Fin (N+1), ∃ K, ∀ m ≥ K,
-      ∀ M : ℕ, 0 < M → (M:ℝ) < ((u.val:ℝ)*speed-offset)*lambda^m →
-      ∃ (t : Cover) (limit : ℕ), ∀ (nf : Side) (Nf : ℕ), limit < nf.val → limit ≤ Nf →
-        let E := refinedWilsonSliceCoreSupport sigma m t b nf Nf u D
-        ∃ (K : HeldShellForest (pinnedContourLayers E M)) (N0 : 0 < Nf),
-          let load := K.terminalReceiptLoad E M (K.optimalTerminalAnchor E N0)
-          ∀ {β : ℝ}, 1 ≤ β → ∀ cap : ℝ, 0 < cap →
-            let floor := (M:ℝ)*Real.exp (-(cap/(M:ℝ)))
-            |refinedWilsonCovariance β sigma m t b nf Nf 0 u f g| ≤
-              (Df*Dg)/2*(Real.exp (-floor)+(1-Real.exp (-floor))*
-                (8*wilsonVacuumLocalThermalConstant a*(∑ r,load r)/cap)) := by
-  obtain ⟨speed,offset,speed0,offset0,geometry⟩ :=
-    pisot_refined_wilson_covariance_le_terminal_forest_score sigma pisot irreducible lengths b hn direction
-      S D srcChart endChart f g fb gb Df0 Dg0 fosc gosc fLocal gLocal fInv gInv
-  refine ⟨speed,offset,speed0,offset0,fun u => ?_⟩
-  obtain ⟨K,depth⟩ := geometry u
-  refine ⟨K,fun m hm M M0 hM => ?_⟩
-  obtain ⟨t,B,placed⟩ := depth m hm M hM
-  refine ⟨t,max B 2,fun nf Nf hn' hN => ?_⟩
-  intro E
-  obtain ⟨F,origin,_,nowrap,charged,noVac,cov⟩ := placed nf Nf (by omega) (by omega)
-  have too := (le_max_right B 2).trans_lt hn'
-  have fine : 2 ≤ nf.val := too.le
-  have N0 : 0 < Nf := (Nat.zero_le (F.link 0).1.val).trans_lt (F.link 0).1.isLt
-  refine ⟨F,N0,?_⟩
-  intro load β hβ cap cap0
-  have pay := F.exp_terminal_contour_score_integral_le_receipt_load E M M0
-    (F.optimalTerminalAnchor E N0) fine origin nowrap charged noVac hβ cap cap0
-  exact (cov (zero_le_one.trans hβ)).trans
-    (mul_le_mul_of_nonneg_left pay (div_nonneg (mul_nonneg Df0 Dg0) (by norm_num)))
-
 private def temporalReceiptRail (e : Tile a n) (t k : ℕ) : PinnedLink N a n :=
   (⟨min (t+k) N,Nat.lt_succ_of_le (min_le_right _ _)⟩,e)
 
@@ -1181,61 +1129,6 @@ theorem HeldShellForest.terminal_receipt_load_ge_cubic
   refine le_trans ?_ (le_trans h lower')
   have positive : 0 ≤ (M:ℝ)^3 := by positivity
   nlinarith only [positive]
-
-set_option maxHeartbeats 1000000 in
-/-- The physical cut estimate with independently anchored returns
-and the stationary two-replica variance cap. It uses the same full Wilson histories
-and the same physical scale for the number of ordered collars. -/
-theorem pisot_refined_wilson_covariance_le_terminal_capped_receipt_cost
-    (sigma : PisotSpec.Subst 4) {lambda : ℝ} {ell : Fin 4 → ℝ}
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell)
-    (b : Row a n) (hn : 2 ≤ n.val) (direction : Flat a)
-    (S D : Finset (Tile a n))
-    (srcChart : ∀ e ∈ S, (e.1 e.2-b e.2).val+1 < n.val)
-    (endChart : ∀ e ∈ D, (e.1 e.2-b e.2).val+1 < n.val)
-    (f g : Leaf SUtwo a n → ℝ) (fb : BM f) (gb : BM g)
-    {Df Dg : ℝ} (Df0 : 0 ≤ Df) (Dg0 : 0 ≤ Dg)
-    (fosc : ∀ X Y, |f X-f Y| ≤ Df) (gosc : ∀ X Y, |g X-g Y| ≤ Dg)
-    (fLocal : ∀ X Y, (∀ e ∈ S, X e = Y e) → f X = f Y)
-    (gLocal : ∀ X Y, (∀ e ∈ D, X e = Y e) → g X = g Y)
-    (fInv : ∀ c X, f (repaint a X c) = f X)
-    (gInv : ∀ c X, g (repaint a X c) = g X) :
-    ∃ speed offset : ℝ, 0 < speed ∧ 0 ≤ offset ∧ ∀ u : Fin (N+1), ∃ K, ∀ m ≥ K,
-      ∀ M : ℕ, 0 < M → (M:ℝ) < ((u.val:ℝ)*speed-offset)*lambda^m →
-      ∃ (t : Cover) (limit : ℕ), ∀ (nf : Side) (Nf : ℕ), limit < nf.val → limit ≤ Nf →
-        let E := refinedWilsonSliceCoreSupport sigma m t b nf Nf u D
-        ∃ (K : HeldShellForest (pinnedContourLayers E M)) (N0 : 0 < Nf),
-          (32 ≤ M → (E \ K.frameSupport).Nonempty →
-            ∀ s : ℕ → Fin Nf, (M:ℝ)^3/1024 ≤ ∑ p,K.terminalReceiptLoad E M s p) ∧
-          ∀ {β : ℝ}, 1 ≤ β → ∀ cap : ℝ, 0 < cap →
-            let floor := (M:ℝ)*Real.exp (-(cap/(M:ℝ)))
-            |refinedWilsonCovariance β sigma m t b nf Nf 0 u f g| ≤
-              (Df*Dg)/2*(Real.exp (-floor)+(1-Real.exp (-floor))*
-                (K.cappedTerminalReceiptBudget E M N0 β/cap)) := by
-  obtain ⟨speed,offset,speed0,offset0,geometry⟩ :=
-    pisot_refined_wilson_covariance_le_terminal_forest_score sigma pisot irreducible lengths b hn direction
-      S D srcChart endChart f g fb gb Df0 Dg0 fosc gosc fLocal gLocal fInv gInv
-  refine ⟨speed,offset,speed0,offset0,fun u => ?_⟩
-  obtain ⟨K,depth⟩ := geometry u
-  refine ⟨K,fun m hm M M0 hM => ?_⟩
-  obtain ⟨t,B,placed⟩ := depth m hm M hM
-  refine ⟨t,max B 2,fun nf Nf hn' hN => ?_⟩
-  intro E
-  obtain ⟨F,origin,late,nowrap,charged,noVac,cov⟩ := placed nf Nf (by omega) (by omega)
-  have too := (le_max_right B 2).trans_lt hn'
-  have fine : 2 ≤ nf.val := too.le
-  have N0 : 0 < Nf := (Nat.zero_le (F.link 0).1.val).trans_lt (F.link 0).1.isLt
-  refine ⟨F,N0,fun large openCore s =>
-    F.terminal_receipt_load_ge_cubic E M large fine late openCore charged s,?_⟩
-  intro β hβ cap cap0
-  have pay := F.exp_terminal_contour_score_integral_le_capped_receipts E M M0
-    N0 fine origin nowrap charged noVac hβ cap cap0
-  exact (cov (zero_le_one.trans hβ)).trans
-    (mul_le_mul_of_nonneg_left pay (div_nonneg (mul_nonneg Df0 Dg0) (by norm_num)))
-
-
 
 end
 end Foundations.Substitutions.WilsonTick

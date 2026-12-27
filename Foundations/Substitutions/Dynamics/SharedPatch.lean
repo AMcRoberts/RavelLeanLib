@@ -94,12 +94,13 @@ theorem index_match (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
 
 /-- The strict retained straddler at the second occurrence. -/
 theorem straddler_two (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) {E : Fin n → ℤ}
     (W : Win sigma beta ell k U B 0 E) (c : Cuts (g 0).τ' 0 E) :
     ∃ Z q, Z ++ [q] <+: (g 0).υ' ∧ observedLength ell (D + ab Z) < observedLength ell E ∧
       observedLength ell E < observedLength ell (D + ab (Z ++ [q])) ∧ D + ab Z - E ≠ 0 ∧ D + ab (Z ++ [q]) - E ≠ 0 := by
   have free := (I.orig lengths hb 0 E W).2
+  have freeP := (I.origP pisot lengths 0 E W).2
   obtain ⟨E0,top⟩ := W
   simp only [laps, zero_mul, pow_zero, one_mul] at top
   rw [← len_ab, len_nil, zero_add] at top
@@ -122,7 +123,12 @@ theorem straddler_two (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
   have l₂ : observedLength ell E < observedLength ell (D + ab (Z ++ [q])) := by
     rw [length_add, ← len_ab, len_append, len_cons, len_nil]; linarith
   have ne : D + ab Z - E ≠ 0 := fun z => free ⟨c,Z,(List.prefix_append Z [q]).trans h,(sub_eq_zero.mp z).symm⟩
-  refine ⟨Z,q,h,lt_of_le_of_ne l₁ fun e => ne (faithful _ (by rw [length_sub, e, sub_self])),l₂,ne,fun z => ?_⟩
+  have apart : observedLength ell (D + ab Z) ≠ observedLength ell E := by
+    intro e
+    obtain ⟨Zc,zc,hE⟩ := c
+    exact freeP Zc Z zc ((List.prefix_append Z [q]).trans h)
+      (by rw [hE, zero_add, ← len_ab]) e.symm
+  refine ⟨Z,q,h,lt_of_le_of_ne l₁ apart,l₂,ne,fun z => ?_⟩
   have := sub_eq_zero.mp z
   rw [this] at l₂
   exact lt_irrefl _ l₂
@@ -135,7 +141,7 @@ and `κ` is the literal word from the start of `q₁` to the start of `q₂`. Th
 integer deficits differ by `ab κ - (e_a' - e_a)`, so the coordinate `a` strictly
 increases and the two deficits are never equal. -/
 theorem two_straddlers (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) (large : 2 * ∑ a : Fin n, ell a ≤ B)
     {p u v u' v' : List (Fin n)} {q : Fin n}
     (C : Centre sigma beta ell k U' (g 0).υ p q u v) (C' : Centre sigma beta ell k U' (g 0).υ' p q u' v')
@@ -167,8 +173,8 @@ theorem two_straddlers (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     simp only [laps, zero_mul, pow_zero, one_mul]
     rw [← len_ab, len_nil, zero_add, one]
     linarith [cap x]
-  obtain ⟨Z₁,q₁,h₁,x₁,y₁,n₁,n₁'⟩ := straddler lengths hb faithful I (win a) ⟨[a],by rw [hA]; simp,by simp⟩
-  obtain ⟨Z₂,q₂,h₂,x₂,y₂,n₂,n₂'⟩ := straddler_two lengths hb faithful I (win a') ⟨[a'],by rw [hC]; simp,by simp⟩
+  obtain ⟨Z₁,q₁,h₁,x₁,y₁,n₁,n₁'⟩ := straddler lengths hb pisot I (win a) ⟨[a],by rw [hA]; simp,by simp⟩
+  obtain ⟨Z₂,q₂,h₂,x₂,y₂,n₂,n₂'⟩ := straddler_two lengths hb pisot I (win a') ⟨[a'],by rw [hC]; simp,by simp⟩
   rw [one] at x₁ y₁ x₂ y₂
   have b₁ : len ell Z₁ < B := by
     rw [length_add, ← len_ab] at x₁; linarith [cap a]

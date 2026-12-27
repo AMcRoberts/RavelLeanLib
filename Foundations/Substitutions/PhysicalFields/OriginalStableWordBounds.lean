@@ -156,12 +156,12 @@ theorem stable_legal_word_bound [Fintype A]
     have ha : ‖w a‖ ≤ T := Finset.single_le_sum (fun b _ => norm_nonneg _) (Finset.mem_univ a)
     have hTB : T ≤ B := by
       apply (le_div_iff₀ hd).mpr
-      nlinarith [mul_nonneg (norm_nonneg alpha) hT]
+      linear_combination mul_nonneg (norm_nonneg alpha) hT + hC
     exact ha.trans hTB
   have heq : (1-‖alpha‖)*B=T+C := by
     dsimp [B]
     exact mul_div_cancel₀ _ (ne_of_gt hd)
-  have hclosed : ‖alpha‖*B+C ≤ B := by nlinarith
+  have hclosed : ‖alpha‖*B+C ≤ B := by linear_combination hT - heq
   exact ⟨B,hB,iterate_prefix_bound sigma w alpha heigen C B hC hB hpartial hletter hclosed,
     iterate_factor_bound sigma w alpha heigen C B hC hB hpartial hletter hclosed⟩
 

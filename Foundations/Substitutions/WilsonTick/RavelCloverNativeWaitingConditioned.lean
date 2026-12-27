@@ -190,7 +190,7 @@ theorem exact_recut (g : GaugeGroup) (slope : ℝ) (m o : ℕ → ℕ)
   change addr (m a.2) i j - addr (m a.2) i b = _ at old
   have jb : j+1 ≤ b := by have := (member_delay hj).1; omega
   have l := addr_anti (m a.2) i jb
-  have h := addr_anti (m a.2) i (Nat.le_succ j)
+  have h := addr_anti (m a.2) i (Nat.le_add_right j 1)
   omega
 
 /-- The duration after the first layer is charged with its actual
@@ -312,72 +312,6 @@ open NormGapPacking LevelBalance RareJointZero
 
 variable {n : ℕ} {sigma : PisotSpec.Subst n} {beta : ℝ} {ell : Fin n → ℝ}
   {R : Fin n → Fin n → Prop}
-
-/-- ResetBranching.family_bound with the finite set retained as output.
-Its cardinal is derived from the projected roof and both contracted cuts. -/
-theorem forced_capacity (letter : Fin n) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a) :
-    ∃ (I : Type) (_ : Fintype I) (H : (Fin n → ℤ) →+ (I → ℂ)) (B : ℝ)
-      (U : Finset (Tile n)), 0 ≤ B ∧
-      (∀ m r i, ‖H (PisotSpec.Subst.cut (sigma.iter m r) i)‖ ≤ B) ∧
-      (∀ T, T ∈ U ↔ |observedLength ell T.2| ≤ ∑ a, ell a ∧
-        ‖H T.2‖ ≤ 2*(1+B)) ∧
-      ∀ lo hi S, Family sigma beta ell R lo hi S → S.card ≤ U.card := by
-  classical
-  have expands := pisot.2.1
-  have hb := zero_lt_one.trans expands
-  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ :=
-    contracted_data sigma letter hn pisot irreducible lengths
-  let roof := ∑ a : Fin n, ell a
-  have cap (a : Fin n) : ell a ≤ roof :=
-    Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
-  let U : Finset (Tile n) := Finset.univ ×ˢ (fin roof (2*(1+B))).toFinset
-  refine ⟨I,fI,H,B,U,B0,cutB,?_,fun lo hi S F => ?_⟩
-  · intro T
-    simp only [U,Finset.mem_product,Finset.mem_univ,true_and,
-      Set.Finite.mem_toFinset,Set.mem_setOf_eq,roof]
-  rcases S.eq_empty_or_nonempty with rfl | ⟨P₀,hP₀⟩
-  · simp
-  choose Md hMd using decay
-  let m := S.sup fun P => Md P.2
-  have small : ∀ P ∈ S, ‖H ((sigma.mat^m) *ᵥ P.2)‖ ≤ 1 := fun P hP =>
-    hMd P.2 m (Finset.le_sup (f := fun P => Md P.2) hP)
-  have size (A : Tile n) (h : ∃ P ∈ S, Below sigma m P A) : ‖H A.2‖ ≤ 1+B := by
-    obtain ⟨P,hP,i,hi,rfl⟩ := h
-    simp only [map_add]
-    exact (norm_add_le _ _).trans (add_le_add (small P hP) (cutB _ _ _))
-  have h₂ : beta^m*lo < beta^m*hi := mul_lt_mul_of_pos_left F.room (pow_pos hb m)
-  obtain ⟨p₁,p₂,p₃⟩ := tileAt_spec (m := m) lengths hb F le_rfl h₂ hP₀
-  obtain ⟨a,ha⟩ : ∃ a, tileAt sigma ell m (beta^m*lo) P₀ = a := ⟨_,rfl⟩
-  rw [ha] at p₁ p₂ p₃
-  rw [← cfg_card lengths expands refl F (m := m) le_rfl h₂]
-  have inj : Function.Injective (ResetBranching.shift (-a.2) : Tile n → Tile n) := by
-    intro x y h
-    have h₁ := congrArg Prod.fst h
-    have h₂ := congrArg Prod.snd h
-    simp only [ResetBranching.shift] at h₁ h₂
-    exact Prod.ext h₁ (add_right_cancel h₂)
-  rw [← Finset.card_image_of_injective _ inj]
-  apply Finset.card_le_card
-  intro A hA
-  obtain ⟨Q,hQ,rfl⟩ := Finset.mem_image.mp hA
-  obtain ⟨P,hP,q₁,q₂,q₃⟩ := (mem_cfg lengths hb F le_rfl h₂ Q).mp hQ
-  refine Finset.mem_product.mpr ⟨Finset.mem_univ _,?_⟩
-  rw [Set.Finite.mem_toFinset]
-  have cQ := cap Q.1
-  have cA := cap a.1
-  have e : Q.2 + -a.2 = Q.2 - a.2 := by abel
-  simp only [ResetBranching.shift, e]
-  refine ⟨?_,?_⟩
-  · rw [length_sub, abs_le]
-    simp only [lft, rgt] at q₂ q₃ p₂ p₃
-    constructor <;> linarith
-  · rw [map_sub]
-    have := norm_sub_le (H Q.2) (H a.2)
-    linarith [size Q ⟨P,hP,q₁⟩,size a ⟨P₀,hP₀,p₁⟩]
-
 
 /-- Recenter a finite set of marked occurrences in the displacement
 coordinates of the actual slot set. Count the time address as a
@@ -556,10 +490,9 @@ theorem parent_span (lengths : sigma.LengthVec beta ell) (x y : Fin n) (j t : �
   have coord (a : Fin n) (c : ℤ) :
       observedLength ell (Pi.single a c) = (c:ℝ)*ell a := by
     simp [observedLength,Pi.single_apply,mul_comm]
-  change observedLength ell (Pi.single x ((t:ℤ)-q) + Pi.single y (j:ℤ)) ≤
-      (t:ℝ)*ell x ∧ (t:ℝ)*ell x <
-      observedLength ell (Pi.single x ((t:ℤ)-q) + Pi.single y (j:ℤ)) + ell x
-  rw [length_add,coord,coord]
+  have e2 : (parentTile ell x y j t).2 = Pi.single x ((t:ℤ)-q) + Pi.single y (j:ℤ) := rfl
+  have e1 : (parentTile ell x y j t).1 = x := rfl
+  simp only [lft, rgt, cutTime, e1, e2, length_add, coord]
   push_cast
   constructor <;> linarith only [lower,upper]
 
@@ -605,66 +538,6 @@ theorem anchor_mem {z : ℕ × ℕ} (hz : z ∈ chargedSlots g slope m o i K a) 
   change origin T ∈ T
   rw [origin,dif_pos ne]
   exact Finset.min'_mem _ _
-
-/-- Recentered descendants satisfy both Pisot bounds simultaneously.
-The finite alphabet U is independent of the horizon and of the two
-Wilson grid indices. The common refinement depth may vary. -/
-theorem refined_box (x y : Fin n) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) :
-    ∃ (I : Type) (_ : Fintype I) (H : (Fin n → ℤ) →+ (I → ℂ)) (B : ℝ)
-      (U : Finset (Tile n)) (Md : (Fin n → ℤ) → ℕ),
-      0 ≤ B ∧
-      (∀ A, A ∈ U ↔ |observedLength ell A.2| ≤ ∑ c, ell c ∧ ‖H A.2‖ ≤ 2*(1+B)) ∧
-      ∀ (g : GaugeGroup) (slope : ℝ) (m o : ℕ → ℕ) (i K : ℕ) (a : ℕ × ℕ),
-        let T := chargedSlots g slope m o i K a
-        ∀ d ≥ commonDepth ell x y Md T, ∀ z ∈ T,
-          (recentered sigma ell beta x y d g slope m o i K a z).2 ∈ U := by
-  classical
-  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ :=
-    contracted_data sigma x hn pisot irr lengths
-  let roof := ∑ c : Fin n, ell c
-  let U : Finset (Tile n) := Finset.univ ×ˢ (fin roof (2*(1+B))).toFinset
-  choose Md hMd using decay
-  refine ⟨I,fI,H,B,U,Md,B0,?_,?_⟩
-  · intro A
-    simp only [U,Finset.mem_product,Finset.mem_univ,true_and,
-      Set.Finite.mem_toFinset,Set.mem_setOf_eq,roof]
-  intro g slope m o i K a T d hd z hz
-  have hb := zero_lt_one.trans pisot.2.1
-  have small (u : ℕ × ℕ) (hu : u ∈ T) :
-      ‖H ((sigma.mat^d) *ᵥ (parentTile ell x y u.1 u.2).2)‖ ≤ 1 :=
-    hMd _ d ((Finset.le_sup
-      (f := fun v : ℕ × ℕ => Md (parentTile ell x y v.1 v.2).2) hu).trans hd)
-  have size (u : ℕ × ℕ) (hu : u ∈ T) (A : Tile n)
-      (h : Below sigma d (parentTile ell x y u.1 u.2) A) : ‖H A.2‖ ≤ 1+B := by
-    obtain ⟨r,hr,rfl⟩ := h
-    simp only [map_add]
-    exact (norm_add_le _ _).trans (add_le_add (small u hu) (cutB _ _ _))
-  let base := origin (marksAt g slope m o i K a z.2)
-  let P := childAtCut sigma ell beta x y d z.1 z.2
-  let Q := childAtCut sigma ell beta x y d base z.2
-  obtain ⟨p,p₁,p₂⟩ := child_spec lengths hb x y d z.1 z.2
-  obtain ⟨q,q₁,q₂⟩ := child_spec lengths hb x y d base z.2
-  have sp : ‖H P.2‖ ≤ 1+B := size z hz P p
-  have sq : ‖H Q.2‖ ≤ 1+B := size (base,z.2) (anchor_mem hz) Q q
-  have cap (c : Fin n) : ell c ≤ roof :=
-    Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ _)
-  change ResetBranching.shift (-Q.2) P ∈ U
-  refine Finset.mem_product.mpr ⟨Finset.mem_univ _,?_⟩
-  rw [Set.Finite.mem_toFinset]
-  change |observedLength ell (P.2 + -Q.2)| ≤ roof ∧ ‖H (P.2 + -Q.2)‖ ≤ 2*(1+B)
-  rw [← sub_eq_add_neg,length_sub,map_sub]
-  constructor
-  · change lft ell P ≤ _ at p₁
-    change _ < rgt ell P at p₂
-    change lft ell Q ≤ _ at q₁
-    change _ < rgt ell Q at q₂
-    simp only [lft,rgt] at p₁ p₂ q₁ q₂
-    rw [abs_le]
-    constructor <;> linarith [cap P.1,cap Q.1]
-  · linarith only [norm_sub_le (H P.2) (H Q.2),sp,sq]
 
 /-- The inverse of the common shift recovers the refined tile. -/
 theorem recentered_eq_iff {x y : Fin n} {d : ℕ} {z w : ℕ × ℕ} :
@@ -720,99 +593,6 @@ theorem image_plus_additional (T : Finset (ℕ × ℕ)) (f : ℕ × ℕ → ℕ 
         ⟨z,Finset.mem_filter.mpr ⟨hz,eq⟩⟩
       omega
     _ = _ := by rw [Finset.sum_add_distrib]; simp [additional,pre]
-
-/-- Each visible descendant is paid by the same finite displacement
-box. Copies with identical refined address retain their signed ledger
-entries until an actual Wilson passage removes them. -/
-theorem refined_receipt (x y : Fin n) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) (g : GaugeGroup) (slope : ℝ)
-    (m o : ℕ → ℕ) (fit : radius i ≤ traceRadius) :
-    ∃ (U : Finset (Tile n)) (Md : (Fin n → ℤ) → ℕ), ∀ K a,
-      let T := chargedSlots g slope m o i K a
-      ∀ d ≥ commonDepth ell x y Md T,
-        let f := recentered sigma ell beta x y d g slope m o i K a
-        T.image f ⊆ Finset.range (m a.2+2) ×ˢ U ∧
-        charges g slope m o i K a = (T.image f).card + additional T f ∧
-        charges g slope m o i K a ≤ U.card * (m a.2+2) + additional T f := by
-  classical
-  obtain ⟨_,_,_,_,U,Md,_,_,inside⟩ := refined_box x y hn pisot irr lengths
-  refine ⟨U,Md,?_⟩
-  intro K a T d hd f
-  have sub : T.image f ⊆ Finset.range (m a.2+2) ×ˢ U := by
-    intro c hc
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hc
-    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (time_inside fit hz),
-      inside g slope m o i K a d hd z hz⟩
-  have eq : charges g slope m o i K a = (T.image f).card + additional T f :=
-    (slot_count g slope m o fit K a).symm.trans (image_plus_additional T f)
-  refine ⟨sub,eq,?_⟩
-  rw [eq]
-  have c := Finset.card_le_card sub
-  rw [Finset.card_product,Finset.card_range,Nat.mul_comm] at c
-  exact Nat.add_le_add_right c _
-
-/-- A complete strip of owners at one time has to be represented in
-the same fibre of the first projection. This bound holds even when
-the mark-to-descendant map coalesces. -/
-theorem tick_receipt (x y : Fin n) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) :
-    ∃ (U : Finset (Tile n)) (Md : (Fin n → ℤ) → ℕ),
-      ∀ (g : GaugeGroup) (slope : ℝ) (m o : ℕ → ℕ) (i K : ℕ) (a : ℕ × ℕ),
-      let T := chargedSlots g slope m o i K a
-      ∀ d ≥ commonDepth ell x y Md T, ∀ t,
-        let P := marksAt g slope m o i K a t
-        let Q := fun j => childAtCut sigma ell beta x y d j t
-        (P.image Q).card ≤ U.card := by
-  classical
-  obtain ⟨_,_,_,_,U,Md,_,_,inside⟩ := refined_box x y hn pisot irr lengths
-  refine ⟨U,Md,?_⟩
-  intro g slope m o i K a T d hd t P Q
-  let base := Q (origin P)
-  let tr := ResetBranching.shift (-base.2)
-  have inj : Function.Injective tr := by
-    intro u v eq
-    have e₁ := congrArg Prod.fst eq
-    have e₂ := congrArg Prod.snd eq
-    simp only [tr,ResetBranching.shift] at e₁ e₂
-    exact Prod.ext e₁ (add_right_cancel e₂)
-  rw [← Finset.card_image_of_injective _ inj]
-  apply Finset.card_le_card
-  intro A hA
-  obtain ⟨B,hB,rfl⟩ := Finset.mem_image.mp hA
-  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hB
-  exact inside g slope m o i K a d hd (j,t) ((slot_iff _).mpr hj)
-
-/-- Use the representative bound once. Extra copies are carried
-through the same two limits, with the same original grid indices. -/
-theorem from_refined_receipts (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (x y : Fin n) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) :
-    ∃ (Md : (Fin n → ℤ) → ℕ),
-      ((∃ R : ℕ, ∀ K, ∃ᶠ a in nested,
-        let T := chargedSlots g slope m o i K a
-        ∃ d ≥ commonDepth ell x y Md T,
-          additional T (recentered sigma ell beta x y d g slope m o i K a) ≤
-            R*(m a.2+2)) →
-        Summable (fun k => tick (i+k)*count C.law i k) ∧
-        Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-        Summable (fun k => excess S.spectrum (i+k)) ∧
-        S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c)) := by
-  obtain ⟨U,Md,bill⟩ := refined_receipt x y hn pisot irr lengths g slope m o fit
-  refine ⟨Md,?_⟩
-  intro h
-  obtain ⟨R,pay⟩ := h
-  apply (complete_series hg hs C fit).mp
-  refine ⟨U.card+R,fun K => (pay K).mono ?_⟩
-  rintro a ⟨d,hd,rest⟩
-  rw [Nat.add_mul]
-  exact (bill K a d hd).2.2.trans (Nat.add_le_add_left rest _)
 
 end Capacity
 end Conditioned

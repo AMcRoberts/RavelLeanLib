@@ -8,7 +8,7 @@ Key results:
 2. `finite_idempotent_classes_int_order`: in a subring `R' ⊆ M_k(ℤ)` containing
    `N • M_k(ℤ)`, idempotents fall into finitely many classes `(r, {x e P_e mod N})`, and
    equal classes give `a, b ∈ R'` with `a b = e₁`, `b a = e₂` (`idem_equiv_of_reductions`).
-3. `matrix_order_conjugate_int`: a full-rank `ℤ`-order `R ⊆ M_k(ℚ)` (`IsMatrixOrder`)
+3. `intConjEquiv`: a full-rank `ℤ`-order `R ⊆ M_k(ℚ)` (`IsMatrixOrder`)
    stabilises the lattice `Λ = R · ℤ^k`; conjugating by a basis matrix `P` of `Λ` gives
    `R ≃+* R' ⊆ M_k(ℤ)` with a conductor `N • M_k(ℤ) ⊆ R'`. Hence
    `finite_idempotent_classes_matrix_order`.
@@ -398,7 +398,7 @@ theorem intConjEquiv_spec (r : R) :
   orderIntMatrix_spec hR r
 
 /-- **Conductor**: some `N > 0` has `N • M_k(ℤ) ⊆ R'`. -/
-theorem intConjOrder_conductor :
+private theorem exists_intConjOrder_conductor :
     ∃ N : ℕ, 0 < N ∧ ∀ M : Matrix (Fin k) (Fin k) ℤ, (N : ℤ) • M ∈ intConjOrder hR := by
   classical
   set U := orderConjUnit hR
@@ -445,24 +445,28 @@ theorem intConjOrder_conductor :
   simp only [mul_assoc]
   rw [Units.inv_mul, mul_one, ← mul_assoc, Units.inv_mul, one_mul]
 
+/-- Least positive integer whose multiples of integral matrices lie in the conjugate order. -/
+def intConjOrderConductor : ℕ := by
+  classical
+  exact Nat.find (exists_intConjOrder_conductor hR)
+
+theorem intConjOrder_conductor :
+    0 < intConjOrderConductor hR ∧
+      ∀ M : Matrix (Fin k) (Fin k) ℤ,
+        (intConjOrderConductor hR : ℤ) • M ∈ intConjOrder hR := by
+  classical
+  exact Nat.find_spec (exists_intConjOrder_conductor hR)
+
 end Conjugation
-
-
-/-- **Step 1 — integral conjugation of a matrix order.** -/
-theorem matrix_order_conjugate_int {k : ℕ} (R : Subring (Matrix (Fin k) (Fin k) ℚ))
-    (hR : IsMatrixOrder R) :
-    ∃ (P : (Matrix (Fin k) (Fin k) ℚ)ˣ) (R' : Subring (Matrix (Fin k) (Fin k) ℤ)) (φ : R ≃+* R')
-      (N : ℕ), 0 < N ∧ (∀ M : Matrix (Fin k) (Fin k) ℤ, (N : ℤ) • M ∈ R') ∧
-      ∀ r : R, (φ r : Matrix (Fin k) (Fin k) ℤ).map (Int.castRingHom ℚ) = (P⁻¹).val * r.1 * P.val := by
-  obtain ⟨N, hN, hNm⟩ := intConjOrder_conductor hR
-  exact ⟨orderConjUnit hR, intConjOrder hR, intConjEquiv hR, N, hN, hNm, intConjEquiv_spec hR⟩
 
 /-- **Finiteness of idempotent classes in a matrix order.** -/
 theorem finite_idempotent_classes_matrix_order {k : ℕ} (R : Subring (Matrix (Fin k) (Fin k) ℚ))
     (hR : IsMatrixOrder R) :
     ∃ (I : Type) (_ : Finite I) (cls : {e : R // e * e = e} → I),
       ∀ e₁ e₂, cls e₁ = cls e₂ → ∃ a b : R, a * b = e₁.1 ∧ b * a = e₂.1 := by
-  obtain ⟨_, R', φ, N, hN, hNm, -⟩ := matrix_order_conjugate_int R hR
+  let R' := intConjOrder hR
+  let φ := intConjEquiv hR
+  obtain ⟨hN, hNm⟩ := intConjOrder_conductor hR
   obtain ⟨I, hI, cls, hcls⟩ := finite_idempotent_classes_int_order hN R' hNm
   let tr : {e : R // e * e = e} → {e : R' // e * e = e} := fun e =>
     ⟨φ e.1, by rw [← map_mul, e.2]⟩

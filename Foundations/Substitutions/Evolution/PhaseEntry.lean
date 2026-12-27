@@ -12,12 +12,11 @@ def phaseHit (σ : PisotSpec.Subst n) (k : ℕ) (S : Finset (Addr n)) (u : Fin n
     (N i : ℕ) : Set (ℕ → Addr n) :=
   {v | i < N ∧ phase σ k (origin S u (v i)) ≠ phase σ k (origin S u (v (i+1)))}
 
-theorem uniform_entry (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |σ.mat.det|) (S : Finset (Addr n)) :
+theorem uniform_entry (deep : NoDivisible σ.mat) (S : Finset (Addr n)) :
     ∃ k, ∀ (u : Fin n → ℝ) (N : ℕ) (v : ℕ → Addr n),
       (∀ i, i ≤ N → v i ∈ S) → ∀ j,
       (v ∈ firstEntry (phaseHit σ k S u N) j ↔ v ∈ firstEntry (changed S u N) j) := by
-  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat irr nonunit (envelope S)
+  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat deep (envelope S)
   refine ⟨k,?_⟩
   intro u N v live j
   have eq (i : ℕ) : v ∈ phaseHit σ k S u N i ↔ v ∈ changed S u N i := by

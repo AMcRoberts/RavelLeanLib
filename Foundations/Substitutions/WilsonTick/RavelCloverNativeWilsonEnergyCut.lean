@@ -122,38 +122,6 @@ variable {g : GaugeGroup} {slope : ℝ} {m o : ℕ → ℕ} {hm : StrictMono m}
   {W : Recut.Tables} {row base : ℕ → History.Law} {rows : Bands.Rows}
   {P : Target} (F : Forest P) (b : Fin F.roots)
 
-theorem high_horizon (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (nc : ¬ coincident (F.seed b)) :
-    ∃ H : ℝ, ∀ K : ℕ, ∃ L : List (ℕ × ℕ), Ordered L ∧
-      (∀ w ∈ L, w.1+w.2 ≤ K ∧ window C.law i w.1 w.2 ∧ 8 ≤ w.2) ∧
-      costAt C.law i K ≤ H + 6 * bill i L ∧
-      ∀ R s : ℝ, 0 < s →
-        43/192 * bill i L ≤ radius i +
-          (L.map (GridProduct.Block.drop (highRead S.spectrum R) i)).sum +
-          account S.spectrum (Real.exp (s*R) * energyRead S.spectrum s) R (radius i) := by
-  obtain ⟨cut,hn,_,_,law,_⟩ := S.pair.spectral
-  obtain ⟨H,fam⟩ := crossing_horizon F b hg hs C fit nc
-  refine ⟨H,fun K => ?_⟩
-  obtain ⟨L,ord,ok,cost,low⟩ := fam K
-  refine ⟨L,ord,ok,cost,fun R s sp => ?_⟩
-  rw [add_assoc,← count_levels] at low
-  have same : (L.map (GridProduct.Block.drop S.timeRead i)) =
-      L.map (GridProduct.Block.drop (energyRead S.spectrum) i) := by
-    refine List.map_congr_left fun w _ => ?_
-    rw [drop_formula,drop_formula]
-    simp only [logRatio,middle,law _ (radius_positive _),
-      law _ (add_pos (half_pos (radius_positive _)) (half_pos (radius_positive _)))]
-  rw [same] at low
-  have nn : 0 ≤ energyRead S.spectrum s :=
-    integral_nonneg fun _ => (Real.exp_pos _).le
-  have cmp := disjoint_cut (i := i) cut hn (mul_nonneg (Real.exp_pos _).le nn)
-    (fun t tp => low_read_price cut hn sp tp R) L ord (fun w h => (ok w h).2.2)
-    0 (fun _ _ => Nat.zero_le _)
-  rw [Nat.add_zero] at cmp
-  linarith only [low,cmp]
-
-
 /-- Choose the comparison time reciprocal to the cutoff. This accounts
 for the entire low band by its logarithmic volume, once per list. -/
 theorem cut_cost (cap : TraceControlled ρ) (y : ℝ) (yp : 1 ≤ y) (t : ℝ) :
@@ -187,55 +155,6 @@ def tailCharge (ρ : Measure ℝ) (i : ℕ) (L : List (ℕ × ℕ)) (a : ℝ) :=
   let R := Real.exp (1 + a * bill i L)
   (L.map (GridProduct.Block.drop (highRead ρ R) i)).sum
 
-theorem moving_horizon (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (nc : ¬ coincident (F.seed b)) :
-    ∃ H : ℝ, ∀ K : ℕ, ∃ L : List (ℕ × ℕ), Ordered L ∧
-      (∀ w ∈ L, w.1+w.2 ≤ K ∧ window C.law i w.1 w.2 ∧ 8 ≤ w.2) ∧
-      costAt C.law i K ≤ H + 6 * bill i L ∧
-      ∀ a ≥ (0:ℝ), (43/192 - 8*a)*bill i L ≤
-        radius i + Real.log 2 + 9 + tailCharge S.spectrum i L a := by
-  obtain ⟨H,fam⟩ := high_horizon F b hg hs C fit nc
-  obtain ⟨_,_,_,_,_,cap,_⟩ := S.pair.spectral
-  refine ⟨H,fun K => ?_⟩
-  obtain ⟨L,ord,ok,cost,h⟩ := fam K
-  refine ⟨L,ord,ok,cost,fun a an => ?_⟩
-  have bn : 0 ≤ bill i L := by
-    apply List.sum_nonneg
-    intro x hx
-    obtain ⟨w,_,rfl⟩ := List.mem_map.mp hx
-    exact sq_nonneg _
-  let y := 1+a*bill i L
-  have yp : 1 ≤ y := le_add_of_nonneg_right (mul_nonneg an bn)
-  have high := h (Real.exp y) (Real.exp (-y)) (Real.exp_pos _)
-  have low := cut_cost (ρ := S.spectrum) cap y yp (radius i)
-  dsimp only [tailCharge] at low ⊢
-  unfold y at high low
-  linarith only [high,low]
-
-theorem tail_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (nc : ¬ coincident (F.seed b)) {a D c : ℝ} (an : 0 ≤ a)
-    (rate : c + 8*a < 43/192)
-    (high : ∀ L : List (ℕ × ℕ), Ordered L →
-      (∀ w ∈ L, window C.law i w.1 w.2 ∧ 8 ≤ w.2) →
-      tailCharge S.spectrum i L a ≤ D + c*bill i L) :
-    anchored g slope m o ∧ Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ x, S.Calibrated x) := by
-  obtain ⟨H,fam⟩ := moving_horizon F b hg hs C fit nc
-  have paid : BddAbove (range (costAt C.law i)) := by
-    refine ⟨H + 6*((radius i+Real.log 2+9+D)/(43/192-(c+8*a))),?_⟩
-    rintro _ ⟨K,rfl⟩
-    obtain ⟨L,ord,ok,cost,h⟩ := fam K
-    apply cost.trans
-    gcongr
-    apply (le_div_iff₀ (sub_pos.mpr rate)).mpr
-    linarith only [h a an,high L ord (fun w hw => (ok w hw).2)]
-  have out := (Transport.adaptive_complete hg hs C fit).mp ((Transport.adaptive_iff C fit).mp paid)
-  exact ⟨(anchor_iff hg hs S.pair.axial S.pair.spectral).mpr out.2.2.2.1,out⟩
-
 /-- High-energy readings decay exponentially across each window gap at rate `R`. -/
 theorem high_read_drop (cut : HasEnergyCutoffs ρ) {w : ℕ × ℕ} (long : 8 ≤ w.2)
     (R : ℝ) :
@@ -260,20 +179,6 @@ theorem high_read_drop (cut : HasEnergyCutoffs ρ) {w : ℕ × ℕ} (long : 8 �
   change R < E at hE
   rw [← Real.exp_add,Real.exp_le_exp]
   nlinarith
-
-/-- If the waiting series diverges then the high-energy tail charge must exceed
-every linear budget below `(43/192 - 8*a) * bill i L`. -/
-theorem tail_alternative (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (nc : ¬ coincident (F.seed b))
-    (fail : ¬ Summable (fun k => tick (i+k)*count C.law i k)) :
-    ∀ {a D c : ℝ}, 0 ≤ a → c + 8*a < 43/192 →
-      ∃ L : List (ℕ × ℕ), Ordered L ∧
-        (∀ w ∈ L, window C.law i w.1 w.2 ∧ 8 ≤ w.2) ∧
-        D + c * bill i L < tailCharge S.spectrum i L a := by
-  intro a D c an rate
-  by_contra! h
-  exact fail (tail_transfer F b hg hs C fit nc an rate h).2.1
 
 /-- Quantitative lower bound on `logRatio (highRead ρ R) i w` from exponential
 decay across the window gap. -/

@@ -31,6 +31,33 @@ section CotangentHeightStabilization
 variable {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsProper A.hom]
   [GeometricallyIntegral A.hom] (d : FirstLevel A p) (L : IntermediateField ℚ Closure)
 
+/-- **Uniqueness of the loss rank**: two exact loss growth laws have the same exponent. -/
+theorem carrier_rank_unique {r₁ r₂ M₁ M₂ : ℕ}
+    (h₁ : ∀ m ≥ M₁, ∀ k, lossCount A d m k = p ^ (r₁ * k))
+    (h₂ : ∀ m ≥ M₂, ∀ k, lossCount A d m k = p ^ (r₂ * k)) : r₁ = r₂ := by
+  have e := (h₁ (max M₁ M₂) (le_max_left _ _) 1).symm.trans (h₂ (max M₁ M₂) (le_max_right _ _) 1)
+  rw [mul_one, mul_one] at e
+  exact Nat.pow_right_injective (Fact.out : p.Prime).two_le e
+
+/-- The canonical carrier rank `r` of the tower (the exponent of `carrier_rank`). -/
+def carrierRank : ℕ := Module.finrank ℤ_[p] (StableTate A d)
+
+theorem carrierRank_spec :
+    (carrierRank A d = 0 ↔ uniformFrames A d.basis) ∧ (carrierRank A d = 0 ∨ 3 ≤ carrierRank A d) ∧
+      carrierRank A d ≤ 15 ∧
+      ∃ M, ∀ m ≥ M, ∀ k, lossCount A d m k = p ^ (carrierRank A d * k) := by
+  obtain ⟨M, r, hiff, halt, hle, hloss, -, ⟨basis⟩, -⟩ := carrier_rank A d
+  have hr : carrierRank A d = r := by
+    rw [carrierRank, Module.finrank_eq_card_basis basis, Fintype.card_fin]
+  rw [hr]
+  exact ⟨hiff, halt, hle, M, hloss⟩
+
+/-- Any exact loss growth exponent is `carrierRank A d`. -/
+theorem eq_carrierRank_of_loss {r M : ℕ} (h : ∀ m ≥ M, ∀ k, lossCount A d m k = p ^ (r * k)) :
+    r = carrierRank A d := by
+  obtain ⟨-, -, -, M', h'⟩ := carrierRank_spec A d
+  exact carrier_rank_unique A d h h'
+
 /-- The `p`-adic cotangent exponent of the canonical step-kernel ring at depth `M + k`. -/
 def kerCotExp (M k : ℕ) : ℕ :=
   Nat.log p (Nat.card (kernelCotangent A d L M k))
@@ -38,10 +65,10 @@ def kerCotExp (M k : ℕ) : ℕ :=
 /-- **Eventual constancy of `kerCotExp`.**
 Beyond the Raynaud–Faltings stabilization depth `k₀`, `kerCotExp M k` is constant. -/
 theorem kerCotExp_eventually_const (eq : L.fixingSubgroup = principalFrame A d.basis) :
-    ∃ M : ℕ, (∀ n ≥ M, Function.Bijective (deckStepHom A d L n)) ∧ ∃ k₀ d_inf : ℕ,
-      ∀ k ≥ k₀, kerCotExp A d L M k = d_inf := by
+    ∃ M : ℕ, (∀ n ≥ M, Function.Bijective (deckStepHom A d L n)) ∧ ∃ k₀ : ℕ,
+      ∀ k ≥ k₀, kerCotExp A d L M k = kerCotExp A d L M k₀ := by
   obtain ⟨M, hbij, k₀, hstab⟩ := kernelCotangent_stabilizes A d L eq
-  refine ⟨M, hbij, k₀, kerCotExp A d L M k₀, fun k hk => ?_⟩
+  refine ⟨M, hbij, k₀, fun k hk => ?_⟩
   unfold kerCotExp
   rw [(hstab k hk).2]
 
@@ -52,7 +79,9 @@ the cumulative tower height is strictly linear beyond `k₀` with constant slope
 the entire tower at the exact balance `2 * d_inf = (16 - r) * [L : ℚ]`. -/
 theorem kernel_towerHeight_stabilizes [NumberField L]
     (eq : L.fixingSubgroup = principalFrame A d.basis) :
-    ∃ M r k₀ d_inf : ℕ,
+    let r := carrierRank A d
+    ∃ M k₀ : ℕ,
+      let d_inf := kerCotExp A d L M k₀
       (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
       (∀ n ≥ M, Function.Bijective (deckStepHom A d L n)) ∧
       (∀ k ≥ k₀, kerCotExp A d L M k = d_inf) ∧
@@ -66,9 +95,11 @@ theorem kernel_towerHeight_stabilizes [NumberField L]
             towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k₀) ∧
         ∃ B : ℝ, ∀ k : ℕ,
           |towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k| ≤ B) := by
-  obtain ⟨M₁, r, hiff, hle, _⟩ := tower_volume A d
-  obtain ⟨M₂, hbij, k₀, d_inf, hconst⟩ := kerCotExp_eventually_const A d L eq
-  refine ⟨M₂, r, k₀, d_inf, hiff, hle, hbij, hconst, fun j => ?_, fun hbal => ?_⟩
+  obtain ⟨hiff, -, hle, -⟩ := carrierRank_spec A d
+  obtain ⟨M₂, hbij, k₀, hconst⟩ := kerCotExp_eventually_const A d L eq
+  let r := carrierRank A d
+  let d_inf := kerCotExp A d L M₂ k₀
+  refine ⟨M₂, k₀, hiff, hle, hbij, hconst, fun j => ?_, fun hbal => ?_⟩
   · exact towerHeight_eventually_linear p (fun _ => 16 - r) (kerCotExp A d L M₂)
       k₀ (16 - r) d_inf (fun _ _ => rfl) hconst j
   · exact towerHeight_bounded_of_balanced p (fun _ => 16 - r) (kerCotExp A d L M₂)
@@ -123,9 +154,9 @@ theorem carrier_rank_zero_of_bounded_integral_invariant (sc : scalarEndomorphism
     (hbdd : ∀ n i (φ : F →+* ℂ), ‖φ ((inv n i : integralClosure ℤ F) : F)‖ ≤ B)
     (hsep : ∀ m n : ℕ, inv m = inv n →
       ∃ e : principalModel A d n ≅ principalModel A d m, IsMonHom e.hom)
-    {r : ℕ} (hr : r = 0 ↔ uniformFrames A d.basis) :
-    r = 0 :=
-  hr.mpr (principal_collision_of_bounded_integral_invariant A d sc F B inv hbdd hsep).1
+    : carrierRank A d = 0 :=
+  (carrierRank_spec A d).1.mpr
+    (principal_collision_of_bounded_integral_invariant A d sc F B inv hbdd hsep).1
 
 end NorthcottCollisionBridge
 

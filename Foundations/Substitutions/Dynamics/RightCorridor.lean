@@ -129,11 +129,39 @@ theorem row_free (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) {lo hi : �
   · simp only [lft, length_add, ← len_ab]; linarith [len_nonneg lengths.1 Z]
   · simp only [lft, length_add, ← len_ab]; exact top
 
+/-- The original rows have no common cut position in the window: cuts of the two rows at one
+point would start tiles of two different members together (`Family.free_lft`). -/
+theorem row_free_pos (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    {lo hi : ℝ} {S : Finset (Tile n)}
+    (F : Family sigma beta ell (fun _ _ => True) lo hi S) {m : ℕ} {X Y : Tile n} (hX : X ∈ S) (hY : Y ∈ S)
+    (ne : X ≠ Y) {x y E : Fin n → ℤ} {w w' : List (Fin n)} (sx : Strand sigma m X x w)
+    (sy : Strand sigma m Y y w') {Z Z' : List (Fin n)} (z : Z <+: w) (z' : Z' <+: w')
+    (c : observedLength ell E = len ell Z) (c' : observedLength ell E = observedLength ell (y - x + ab Z'))
+    (low : beta^m*lo < observedLength ell x)
+    (top : observedLength ell x + observedLength ell E < beta^m*hi) : False := by
+  have hb := zero_lt_one.trans pisot.2.1
+  have pb := (pow_pos hb m).le
+  rw [c] at top
+  have l : observedLength ell (x + ab Z) = observedLength ell (y + ab Z') := by
+    have := c'
+    simp only [length_add, length_sub] at this ⊢
+    linarith [len_ab ell Z]
+  have l' : observedLength ell y + len ell Z' = observedLength ell x + len ell Z := by
+    have := l
+    simp only [length_add] at this
+    linarith [len_ab ell Z, len_ab ell Z']
+  obtain ⟨a,_,ta⟩ := line_tile lengths sx z (top.trans_le (mul_le_mul_of_nonneg_left (F.inside X hX).2 pb))
+  obtain ⟨b,_,tb⟩ := line_tile lengths sy z'
+    (by rw [l']; exact top.trans_le (mul_le_mul_of_nonneg_left (F.inside Y hY).2 pb))
+  refine F.free_lft pisot lengths hX hY ne ta tb ?_ ?_ (by simp only [lft]; exact l)
+  · simp only [lft, length_add, ← len_ab]; linarith [len_nonneg lengths.1 Z]
+  · simp only [lft, length_add, ← len_ab]; exact top
+
 /-- Exact state of a cut of one line under the other line of the same row. The
 cut is inherited, the letter at the cut is the first letter of its image, and the
 tile strictly over the cut is followed with its exact offset. -/
 theorem orbit (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) {lo hi : ℝ} {S : Finset (Tile n)}
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) (k : ℕ) {m : ℕ} {X Y : Tile n} (hX : X ∈ S) (hY : Y ∈ S)
     (ne : X ≠ Y) {α y : Fin n} {a v : Fin n → ℤ} (tα : Below sigma m X (α,a)) (ty : Below sigma m Y (y,v))
     (low : beta^m*lo < observedLength ell v) (top : observedLength ell v < beta^m*hi)
@@ -198,21 +226,22 @@ theorem orbit (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) {lo hi : ℝ}
     have loff : observedLength ell ((sigma.mat^((j+1)*k)) *ᵥ v - ((sigma.mat^k) *ᵥ a + ab u)) =
         beta^k * observedLength ell ((sigma.mat^(j*k)) *ᵥ v - a) - len ell u := by
       rw [off, length_sub, length_pow lengths, ← len_ab]
-    have nz : (sigma.mat^((j+1)*k)) *ᵥ v - ((sigma.mat^k) *ᵥ a + ab u) ≠ 0 := by
-      intro z
-      have z := sub_eq_zero.mp z
-      have pj := pow_pos hb ((j+1)*k)
-      refine F.free Y hY X hX ne.symm _ _ _ e₂ e₁ ?_ ?_ z trivial
-      · simp only [lft, length_pow lengths, pow_add]
-        have := mul_lt_mul_of_pos_left low pj
-        nlinarith
-      · simp only [lft, length_pow lengths, pow_add]
-        have := mul_lt_mul_of_pos_left top pj
-        nlinarith
     have sgn : 0 < beta^k * observedLength ell ((sigma.mat^(j*k)) *ᵥ v - a) - len ell u := by
       rcases lt_or_eq_of_le (sub_nonneg.mpr x₁) with h | h
       · exact h
-      · exact absurd (faithful _ (by rw [loff]; exact h.symm)) nz
+      · exfalso
+        have pj := pow_pos hb ((j+1)*k)
+        refine F.free_lft pisot lengths hY hX ne.symm e₂ e₁ ?_ ?_ ?_
+        · simp only [lft, length_pow lengths, pow_add]
+          have := mul_lt_mul_of_pos_left low pj
+          nlinarith
+        · simp only [lft, length_pow lengths, pow_add]
+          have := mul_lt_mul_of_pos_left top pj
+          nlinarith
+        · simp only [lft]
+          have l := loff
+          rw [← h, length_sub] at l
+          linarith
     exact ⟨⟨(c,(sigma.mat^k) *ᵥ a + ab u,y₁),e₁,e₂,by rw [loff]; exact sgn,by rw [loff]; linarith⟩,
       ⟨r₁,hy⟩,u,r,hr',off⟩
   choose nx hy ha using next
@@ -251,22 +280,22 @@ theorem cover_tile (lengths : sigma.LengthVec beta ell) {m : ℕ} {X : Tile n} {
     (S : Strand sigma m X x w) (h₁ : observedLength ell x ≤ observedLength ell p)
     (h₂ : observedLength ell p < beta^m * rgt ell X) :
     ∃ α a, Below sigma m X (α,a) ∧ 0 ≤ observedLength ell (p-a) ∧ observedLength ell (p-a) < ell α ∧
-      (p - a = 0 → Cuts w 0 (p-x)) := by
+      Cuts w 0 (a - x) := by
   have e := S.end_pos lengths
   obtain ⟨h,c,⟨t,rfl⟩,a,b⟩ := crossing lengths.1 w (observedLength ell p - observedLength ell x)
     (by linarith) (by linarith)
   rw [List.append_assoc] at S
-  refine ⟨c,x + ab h,S.move.tile,?_,?_,fun z => ⟨h,⟨[c] ++ t,by simp⟩,?_⟩⟩
+  refine ⟨c,x + ab h,S.move.tile,?_,?_,⟨h,⟨[c] ++ t,by simp⟩,?_⟩⟩
   · rw [length_sub, length_add, ← len_ab]; linarith
   · rw [length_sub, length_add, ← len_ab]; linarith
-  · rw [sub_eq_zero.mp z]; abel
+  · abel
 
 set_option maxHeartbeats 2000000 in
 /-- Two cuts read together, one in each row, each under a strict cover. The joint
 state of the two letters and the two covers with their offsets is eventually
 periodic, so both covers and both letters reproduce themselves. -/
 theorem joint_state (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) {lo hi : ℝ} {S : Finset (Tile n)}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) {lo hi : ℝ} {S : Finset (Tile n)}
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) {k : ℕ} (k0 : 0 < k) {m : ℕ}
     {I : Type} [Fintype I] (H : (Fin n → ℤ) →+ (I → ℂ)) (R : ℝ)
     (fin : ∀ r s : ℝ, {D : Fin n → ℤ | |observedLength ell D| ≤ r ∧ ‖H D‖ ≤ s}.Finite)
@@ -291,8 +320,8 @@ theorem joint_state (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   classical
   have hb := zero_lt_one.trans expands
   have pos := lengths.1
-  obtain ⟨A,p,B,_,_,_,hA⟩ := orbit lengths hb faithful F k hX hY ne tα ty low top c₁ c₂
-  obtain ⟨A',p',B',_,_,_,hA'⟩ := orbit lengths hb faithful F k hY' hX' ne'.symm tβ tx low' top' d₁ d₂
+  obtain ⟨A,p,B,_,_,_,hA⟩ := orbit lengths hb pisot F k hX hY ne tα ty low top c₁ c₂
+  obtain ⟨A',p',B',_,_,_,hA'⟩ := orbit lengths hb pisot F k hY' hX' ne'.symm tβ tx low' top' d₁ d₂
   let roof := ∑ a : Fin n, ell a
   have cap (a : Fin n) : ell a ≤ roof :=
     Finset.single_le_sum (fun b _ => (pos b).le) (Finset.mem_univ a)
@@ -386,7 +415,7 @@ set_option maxHeartbeats 4000000 in
 two lines of the first occurrence and `τ',υ'` those of the second. -/
 theorem right_corridor (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -442,9 +471,9 @@ theorem right_corridor (hn : 2 ≤ n)
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
   have pos := lengths.1
-  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,faithful⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
+  obtain ⟨I,fI,H,Bc,Bc0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 pisot lengths
   obtain ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,hB,PQ,F,main⟩ :=
-    replay hn pisot irreducible lengths trap noSeam o ho real B₀
+    replay hn pisot irr split lengths trap noSeam o ho real B₀
   refine ⟨d,root,i,j,r,s,P,Q,B,same,hP,hQ,hB,fun D₀ => ?_⟩
   obtain ⟨M₁,small₁⟩ := decay P.2
   obtain ⟨M₂,small₂⟩ := decay Q.2
@@ -493,6 +522,28 @@ theorem right_corridor (hn : 2 ≤ n)
       · rw [add_sub_add_right_eq_sub, disp]; exact b
       · rw [length_add, e, mul_assoc, p₁, p₂]
         linarith [W.2]
+  have origP (N : ℕ) (E : Fin n → ℤ) (W : Win sigma beta ell k U B N E) :
+      (∀ Z Z', Z <+: (g N).τ → Z' <+: (g N).υ → observedLength ell E = len ell Z →
+        observedLength ell E = observedLength ell (D + ab Z') → False) ∧
+      (∀ Z Z', Z <+: (g N).τ' → Z' <+: (g N).υ' → observedLength ell E = len ell Z →
+        observedLength ell E = observedLength ell (D + ab Z') → False) := by
+    obtain ⟨s₁,s₂,s₃,s₄,_⟩ := (run N).1
+    obtain ⟨p₁,p₂⟩ := place N
+    have pN := pow_pos hb (N*k)
+    have t₁ := mul_le_mul_of_nonneg_left room.2.2.1 pN.le
+    have t₂ := mul_le_mul_of_nonneg_left room.2.2.2 pN.le
+    have e : beta^(m+N*k) = beta^(N*k) * beta^m := by rw [pow_add, mul_comm]
+    have R := (run N).2.2.1
+    constructor
+    · intro Z Z' z z' c c'
+      refine row_free_pos pisot lengths F hX hY ne s₁ s₂ z z' c (by rw [disp]; exact c') R.1 ?_
+      rw [e, mul_assoc, p₁]
+      linarith [W.2]
+    · intro Z Z' z z' c c'
+      refine row_free_pos pisot lengths F hX' hY' ne' s₃ s₄ z z' c ?_ (by rw [length_add]; exact R.2.1) ?_
+      · rw [add_sub_add_right_eq_sub, disp]; exact c'
+      · rw [length_add, e, mul_assoc, p₁, p₂]
+        linarith [W.2]
   -- the four lines in one coordinate
   have words (N : ℕ) := (run N).2.2.2.2.2.1
   have oA (N : ℕ) : (sigma.mat^(N*k)) *ᵥ (0 : Fin n → ℤ) + ab (laps sigma k U N) = ab (laps sigma k U N) + 0 := by
@@ -513,17 +564,22 @@ theorem right_corridor (hn : 2 ≤ n)
     obtain ⟨l,_,t⟩ := line_tile lengths st p (top.trans_le (mul_le_mul_of_nonneg_left (F.inside Z hZ).2 bk))
     exact ⟨l,t⟩
   have coverTile (Z : Tile n) (hZ : Z ∈ ({P,Q} : Finset (Tile n))) (z₀ z E : Fin n → ℤ) (w : List (Fin n))
-      (st : Strand sigma m Z z w) (c : ¬ Cuts w (z-z₀) E) (E0 : 0 ≤ observedLength ell E)
+      (st : Strand sigma m Z z w)
+      (c : ∀ Y₀, Y₀ <+: w → observedLength ell E ≠ observedLength ell (z - z₀ + ab Y₀))
+      (E0 : 0 ≤ observedLength ell E)
       (zn : observedLength ell (z-z₀) ≤ 0) (top : observedLength ell (z₀+E) < beta^m*hi) :
       ∃ α a, Below sigma m Z (α,a) ∧ 0 < observedLength ell (z₀+E-a) ∧ observedLength ell (z₀+E-a) < ell α := by
     obtain ⟨α,a,t,g₁,g₂,g₃⟩ := cover_tile lengths st (p := z₀+E)
       (by rw [length_add]; rw [length_sub] at zn; linarith)
       (top.trans_le (mul_le_mul_of_nonneg_left (F.inside Z hZ).2 bk))
-    refine ⟨α,a,t,lt_of_le_of_ne g₁ fun q => c ?_,g₂⟩
-    obtain ⟨Y₀,p,e⟩ := g₃ (faithful _ q.symm)
-    refine ⟨Y₀,p,?_⟩
-    rw [zero_add] at e
-    rw [← e]; abel
+    refine ⟨α,a,t,lt_of_le_of_ne g₁ fun q => ?_,g₂⟩
+    obtain ⟨Y₀,p,e⟩ := g₃
+    refine c Y₀ p ?_
+    have ha : a = z + ab Y₀ := by rw [zero_add] at e; rw [← e]; abel
+    rw [ha] at q
+    have := q.symm
+    simp only [length_sub, length_add] at this ⊢
+    linarith
   have size (Z : Tile n) (hZ : Z ∈ ({P,Q} : Finset (Tile n))) (l : ℕ) (q : Tile n)
       (b : Below sigma (m+l) Z q) : ‖H q.2‖ ≤ 1+Bc := by
     obtain ⟨t,ht,rfl⟩ := b
@@ -583,10 +639,14 @@ theorem right_corridor (hn : 2 ≤ n)
     obtain ⟨y,ty⟩ := cutTile Y hY (g 0).x _ E _ s₂ (by rw [Dy]; exact b) top
     obtain ⟨x,tx⟩ := cutTile X' hX' ((g 0).x+(g 0).v) _ E _ s₃ (by rw [zz]; exact a) top'
     obtain ⟨α,a₁,tα,g₁,g₂⟩ := coverTile X hX (g 0).x _ E _ s₁
-      (by rw [zz]; exact fun q => (orig 0 E W).1 ⟨q,b⟩) E0 (by rw [zz]; exact z0) top
+      (by rw [zz]; intro Y₀ p e; obtain ⟨Z',z',hE⟩ := b
+          exact (origP 0 E W).1 Y₀ Z' p z' (by rw [e, zero_add, ← len_ab]) (by rw [hE]))
+      E0 (by rw [zz]; exact z0) top
     obtain ⟨β,b₁,tβ,g₃,g₄⟩ := coverTile Y' hY' ((g 0).x+(g 0).v) _ E _ s₄
-      (by rw [Dy']; exact fun q => (orig 0 E W).2 ⟨a,q⟩) E0 (by rw [Dy']; exact neg) top'
-    obtain ⟨i,J,α,y,x,β,G,G',u,r,u',r',s,s',h⟩ := joint_state lengths expands faithful F k0 H (1+Bc) fin size
+      (by rw [Dy']; intro Y₀ p e; obtain ⟨Z,z,hE⟩ := a
+          exact (origP 0 E W).2 Z Y₀ z p (by rw [hE, zero_add, ← len_ab]) e)
+      E0 (by rw [Dy']; exact neg) top'
+    obtain ⟨i,J,α,y,x,β,G,G',u,r,u',r',s,s',h⟩ := joint_state lengths expands pisot F k0 H (1+Bc) fin size
       hX hY hX' hY' ne ne' tα ty tx tβ low top low' top' g₁ g₂ g₃ g₄
     exact ⟨i,J,α,y,x,β,_,_,G,G',u,r,u',r',s,s',h.1,rfl,rfl,h.2⟩
   · intro E W a b
@@ -600,10 +660,14 @@ theorem right_corridor (hn : 2 ≤ n)
     obtain ⟨y,ty⟩ := cutTile X hX (g 0).x _ E _ s₁ (by rw [zz]; exact a) top
     obtain ⟨x,tx⟩ := cutTile Y' hY' ((g 0).x+(g 0).v) _ E _ s₄ (by rw [Dy']; exact b) top'
     obtain ⟨α,a₁,tα,g₁,g₂⟩ := coverTile Y hY (g 0).x _ E _ s₂
-      (by rw [Dy]; exact fun q => (orig 0 E W).1 ⟨a,q⟩) E0 (by rw [Dy]; exact neg) top
+      (by rw [Dy]; intro Y₀ p e; obtain ⟨Z,z,hE⟩ := a
+          exact (origP 0 E W).1 Z Y₀ z p (by rw [hE, zero_add, ← len_ab]) e)
+      E0 (by rw [Dy]; exact neg) top
     obtain ⟨β,b₁,tβ,g₃,g₄⟩ := coverTile X' hX' ((g 0).x+(g 0).v) _ E _ s₃
-      (by rw [zz]; exact fun q => (orig 0 E W).2 ⟨q,b⟩) E0 (by rw [zz]; exact z0) top'
-    obtain ⟨i,J,α,y,x,β,G,G',u,r,u',r',s,s',h⟩ := joint_state lengths expands faithful F k0 H (1+Bc) fin size
+      (by rw [zz]; intro Y₀ p e; obtain ⟨Z',z',hE⟩ := b
+          exact (origP 0 E W).2 Y₀ Z' p z' (by rw [e, zero_add, ← len_ab]) (by rw [hE]))
+      E0 (by rw [zz]; exact z0) top'
+    obtain ⟨i,J,α,y,x,β,G,G',u,r,u',r',s,s',h⟩ := joint_state lengths expands pisot F k0 H (1+Bc) fin size
       hY hX hY' hX' ne.symm ne'.symm tα ty tx tβ low top low' top' g₁ g₂ g₃ g₄
     exact ⟨i,J,α,y,x,β,_,_,G,G',u,r,u',r',s,s',h.1,rfl,rfl,h.2⟩
 

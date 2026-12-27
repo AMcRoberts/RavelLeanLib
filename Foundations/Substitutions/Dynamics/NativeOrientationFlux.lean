@@ -92,8 +92,8 @@ theorem orientationDefect_physical_zero_iff_no_flip (sigma : Subst n)
     rw [physical,zero,mul_zero]
 
 theorem orientationDefect_zero_iff_no_flip (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell))
     (V : Set (OriginalOverlap n)) (closed : OriginalClosed sigma ell V)
     (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
     (h : V → ℚ) (signs : ∀ v, h v=1 ∨ h v= -1) (v : V) :
@@ -104,7 +104,7 @@ theorem orientationDefect_zero_iff_no_flip (sigma : Subst n)
   · intro zero
     simp [zero,Lam]
   · intro zero
-    apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+    apply faithful
     rw [zero]
     simp [Lam]
 
@@ -139,9 +139,9 @@ theorem exchange_path_forces_physical_defect (sigma : Subst n)
   rcases signs v with hv | hv <;> rw [hv] at equal <;> norm_num at equal
 
 theorem canonical_odd_candidate_nonintertwining (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n)) [Fintype V]
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n)) [Fintype V]
     (closed : OriginalClosed sigma ell V)
     (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
     (NC : ∀ v∈V, ¬Subst.coincident (originalProjection ell v))
@@ -158,7 +158,7 @@ theorem canonical_odd_candidate_nonintertwining (sigma : Subst n)
   obtain ⟨w,nonzero⟩ := exchange_path_forces_physical_defect sigma beta ell lengths V closed legal exclosed
     (sheetSign V exclosed) signs (sheetSign_exchange V exclosed NC) v path
   intro intertwines
-  have zero := (orientedObservation_intertwines_iff sigma irreducible beta beta_nonnegative ell lengths V closed
+  have zero := (orientedObservation_intertwines_iff sigma beta beta_nonnegative ell lengths faithful V closed
     (sheetSign V exclosed)).mp intertwines w
   apply nonzero
   simp [zero,Lam]
@@ -172,9 +172,9 @@ noncomputable def gaugeGraphTransfer (sigma : Subst n) (ell : Fin n → ℝ)
 vertex-gauge transfer. That is not the actual positive child-count operator
 and must not be mistaken for an additional original dynamical factor. -/
 theorem gaugeGraphTransfer_intertwines (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (h : V → ℚ)
     (signs : ∀ v, h v=1 ∨ h v= -1) (x : Fin n → ℚ) (v : V) :
     gaugeGraphTransfer sigma ell V closed h (orientedObservation ell V h x) v=
@@ -184,7 +184,7 @@ theorem gaugeGraphTransfer_intertwines (sigma : Subst n)
     change h t*(h t*intervalObservation ell V x t)=_
     rcases signs t with ht | ht <;> rw [ht] <;> ring
   unfold gaugeGraphTransfer
-  rw [cancel,← intervalObservation_intertwines sigma irreducible beta beta_nonnegative ell lengths V closed]
+  rw [cancel,← intervalObservation_intertwines sigma beta beta_nonnegative ell lengths faithful V closed]
   rfl
 
 end PisotSpec

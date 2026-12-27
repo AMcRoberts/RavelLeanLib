@@ -5,15 +5,15 @@ import Foundations.Substitutions.Dynamics.SeamReduction
 # Virtual traps: the unrestricted targets are false
 
 `TrapRelation` (`AlignedExclusion.lean`) and `SeamHolding` (`SeamReduction.lean`) quantify over every finite
-child-closed non-coincident overlap set, with arbitrary real offsets. For an irreducible Pisot substitution
+child-closed non-coincident overlap set, with arbitrary real offsets. For an invertible Pisot substitution
 an offset outside the lattice of lengths can never reach a coincidence (its class modulo the lattice is
 multiplied by the unit-like factor `β`), so such *virtual traps* exist and carry no length relation and no seam.
 
-Smallest instance: `σ = a ↦ aa` (one letter, `β = 2`, `ℓ = 1`), which is `IrredPisot`; the four overlaps
+Smallest instance: `σ = a ↦ aa` (one letter, `β = 2`, `ℓ = 1`), which is `InvertiblePisot`; the four overlaps
 `(a, a, ±1/3)`, `(a, a, ±2/3)` form a closed, non-coincident, seamless set. Hence
 
 * `not_trapRelation_doubling`, `not_seamHolding_doubling`;
-* `trapRelation_for_all_irredPisot_false`: the hypothesis of `pisotConjectureTrap_of_trapRelation` is false.
+* `trapRelation_for_all_invertiblePisot_false`: the hypothesis of `pisotConjectureTrap_of_trapRelation` is false.
 
 The owned forms (`TrapRelationOwned`, traps descending from a real overlap, whose offsets are lattice lengths)
 are unaffected: they are the correct targets. (Fibonacci, computed exactly: the descendants of `(0, 0, 1/2)`
@@ -37,7 +37,7 @@ theorem doubling_lengthVec : doubling.LengthVec 2 (fun _ => 1) := by
   refine ⟨fun _ => one_pos, fun b => ?_⟩
   rw [doubling_mat]; simp
 
-theorem doubling_irredPisot : doubling.IrredPisot := by
+theorem doubling_invertiblePisot : doubling.InvertiblePisot := by
   have hM : doubling.mat = Matrix.of (fun _ _ => (2 : ℤ)) := by rw [doubling_mat]; rfl
   have hcp : doubling.mat.charpoly = X - C 2 := by
     rw [Matrix.charpoly, Matrix.det_unique, Matrix.charmatrix_apply_eq, hM]; simp
@@ -112,8 +112,8 @@ theorem not_seamHolding_doubling : ¬ doubling.SeamHolding 2 (fun _ => 1) := by
   rcases hxy with h0 | h0 <;> simp [virt] at h0 <;> norm_num at h0
 
 /-- **The hypothesis of `pisotConjectureTrap_of_trapRelation` is false.** -/
-theorem trapRelation_for_all_irredPisot_false :
-    ¬ ∀ (n : ℕ) (σ : Subst n), σ.IrredPisot → σ.TrapRelation :=
-  fun h => not_trapRelation_doubling (h 1 doubling doubling_irredPisot)
+theorem trapRelation_for_all_invertiblePisot_false :
+    ¬ ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot → σ.TrapRelation :=
+  fun h => not_trapRelation_doubling (h 1 doubling doubling_invertiblePisot)
 
 end PisotSpec

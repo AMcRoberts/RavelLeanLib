@@ -103,7 +103,7 @@ theorem unit_tail (clock : Clock) (G : Grid) (b : Fin F.roots)
     by_cases h : F.marked d b j s <;> simp [h]
   rw [Finset.sum_congr rfl (fun j _ => piece j),← Finset.sum_div,F.nested_width b s d le]
   change _ = unmatchedWidth P.sigma P.beta P.ell s (F.seed b) / P.beta^s
-  have bp := zero_lt_one.trans P.pisot.2.1
+  have bp := zero_lt_one.trans_le P.one_le
   have e := pow_add P.beta (d-s) s
   rw [Nat.sub_add_cancel le] at e
   rw [e]
@@ -115,7 +115,7 @@ theorem unit_total (clock : Clock) (G : Grid) (b : Fin F.roots) :
   rw [Finset.sum_comm]
   simp_rw [Finset.sum_ite_eq,Finset.mem_univ,if_true]
   rw [← Finset.sum_div,F.total_width,mul_div_cancel_left₀ _
-    (pow_pos (zero_lt_one.trans P.pisot.2.1) _).ne']
+    (pow_pos (zero_lt_one.trans_le P.one_le) _).ne']
 
 
 /-- Survival before the requested rank, after the previous observation.

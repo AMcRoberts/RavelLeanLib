@@ -160,7 +160,7 @@ theorem below_exists (lengths : sigma.LengthVec beta ell) {m : ℕ} {P : Tile n}
     rw [e, whole] at hi
     simp only [rgt] at h₂
     simp only [lft] at hi
-    nlinarith
+    exact (h₂.trans_le (by linear_combination hi)).false
   have next : t < beta^m * lft ell P + pos ell W (i+1) := by
     by_contra! ge
     exact Nat.findGreatest_is_greatest
@@ -192,7 +192,7 @@ theorem below_next (lengths : sigma.LengthVec beta ell) {m : ℕ} {P A : Tile n}
     have e : i+1 = (sigma.iter m P.1).length := by omega
     rw [e, whole] at inside
     simp only [rgt, lft] at inside
-    nlinarith
+    exact lt_irrefl (0:ℝ) (by linear_combination inside)
   refine ⟨_,⟨i+1,next,rfl⟩,?_⟩
   simp only
   rw [cut_succ _ i hi, add_assoc]
@@ -282,7 +282,7 @@ theorem deep_start (lengths : sigma.LengthVec beta ell) (expands : 1 < beta) (P 
   have up : rgt ell Q < beta^m*w := by
     have := cap Q.1
     simp only [rgt, lft] at q₂ ⊢
-    nlinarith
+    linear_combination q₂ + this + hm
   obtain ⟨A,a₁,a₂⟩ := below_next lengths q₁ (up.trans_le (mul_le_mul_of_nonneg_left hw pb.le))
   have e : lft ell A = rgt ell Q := by
     simp only [lft, rgt]; rw [a₂, length_add, length_single]
@@ -301,10 +301,38 @@ theorem tiles_distinct (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   refine F.free P hP Q hQ ne (m+k) C C (below_trans a c₁) (below_trans b c₁) ?_ ?_ rfl (refl _)
   · rw [pow_add]
     have := mul_le_mul_of_nonneg_left h₁ pk.le
-    nlinarith
+    linear_combination this + c₂
   · rw [pow_add]
     have := mul_le_mul_of_nonneg_left (min_le_right (rgt ell A) (beta^m*hi)) pk.le
-    nlinarith
+    linear_combination c₃ + this
+
+/-- **Positional freeness.** In a family with no letter constraint, tiles of two different
+members never start at the same point of the window. Their vectors differ by a length-zero
+ghost, which `Mⁿ` kills (`ghosts_die`), so their first depth-`n` descendants coincide. -/
+theorem Family.free_lft (pisot : IsPisotPoly sigma.mat.charpoly beta)
+    (lengths : sigma.LengthVec beta ell) (F : Family sigma beta ell (fun _ _ => True) lo hi S)
+    {P Q : Tile n} (hP : P ∈ S) (hQ : Q ∈ S) (ne : P ≠ Q) {m : ℕ} {A B : Tile n}
+    (a : Below sigma m P A) (b : Below sigma m Q B) (x : beta^m*lo < lft ell A)
+    (y : lft ell A < beta^m*hi) (e : lft ell A = lft ell B) : False := by
+  have hb := zero_lt_one.trans pisot.2.1
+  have ne0 (C : Tile n) : 0 < (sigma.iter n C.1).length := by
+    by_contra! h
+    have l := sigma.len_iter lengths n C.1
+    rw [List.length_eq_zero_iff.mp (Nat.le_zero.mp h)] at l
+    simp only [len, List.map_nil, List.sum_nil] at l
+    linarith [mul_pos (pow_pos hb n) (lengths.1 C.1)]
+  have first (C : Tile n) :
+      Below sigma n C ((sigma.iter n C.1)[0]'(ne0 C), (sigma.mat^n) *ᵥ C.2) :=
+    ⟨0, ne0 C, by simp [cut, ab_nil]⟩
+  have ghost : (sigma.mat^n) *ᵥ A.2 = (sigma.mat^n) *ᵥ B.2 := by
+    have g := ghosts_die pisot lengths (A.2 - B.2) (by simp only [lft] at e; rw [length_sub, e, sub_self])
+    rwa [Matrix.mulVec_sub, sub_eq_zero] at g
+  have pn := pow_pos hb n
+  have l : lft ell ((sigma.iter n A.1)[0]'(ne0 A), (sigma.mat^n) *ᵥ A.2) = beta^n * lft ell A := by
+    simp only [lft]; exact length_pow lengths n A.2
+  refine F.free P hP Q hQ ne (m+n) _ _ (below_trans a (first A)) (below_trans b (first B)) ?_ ?_ ghost trivial
+  · rw [l, pow_add, mul_comm (beta^m), mul_assoc]; exact mul_lt_mul_of_pos_left x pn
+  · rw [l, pow_add, mul_comm (beta^m), mul_assoc]; exact mul_lt_mul_of_pos_left y pn
 
 theorem cfg_card (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     (refl : ∀ a, R a a) (F : Family sigma beta ell R lo hi S) {m : ℕ} {t : ℝ}
@@ -334,7 +362,7 @@ theorem cfg_free (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     exact ne (below_unique lengths p₁ q₁ p₂ p₃ q₂ q₃)
   · rw [pow_add]
     have := mul_le_mul_of_nonneg_left h₁ pk.le
-    nlinarith
+    linear_combination this + x
   · rw [pow_add]; linarith
 
 theorem cfg_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
@@ -356,26 +384,22 @@ theorem cfg_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
 end Sweep
 
 set_option maxHeartbeats 1000000 in
-/-- The contracted coordinates used below: bounded on literal cuts, finite on
-bounded sets, and nonzero on every nonzero integer vector. -/
-theorem contracted_data (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (letter : Fin n) (hn : 2 ≤ n)
+/-- The contracted coordinates used below, for every Pisot characteristic polynomial
+`χ = Xᵏ · q`: bounded on literal cuts, finite on bounded sets, vanishing only on
+`β`-eigenvectors, and blind only to ghosts (`ℓ D = 0` forces `Mⁿ D = 0`). -/
+theorem contracted_data (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (letter : Fin n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : sigma.LengthVec beta ell) :
     ∃ (I : Type) (_ : Fintype I) (H : (Fin n → ℤ) →+ (I → ℂ)) (B : ℝ), 0 ≤ B ∧
       (∀ m r i, ‖H (cut (sigma.iter m r) i)‖ ≤ B) ∧
       (∀ N : Fin n → ℤ, ∃ M, ∀ m, M ≤ m → ‖H ((sigma.mat^m) *ᵥ N)‖ ≤ 1) ∧
       (∀ r s : ℝ, {D : Fin n → ℤ | |observedLength ell D| ≤ r ∧ ‖H D‖ ≤ s}.Finite) ∧
-      (∀ D, D ≠ 0 → 0 < ‖H D‖) ∧ ∀ D, observedLength ell D = 0 → D = 0 := by
+      (∀ v, H v = 0 → ∀ a, ((sigma.mat *ᵥ v) a : ℝ) = beta * v a) ∧
+      ∀ D, observedLength ell D = 0 → (sigma.mat^n) *ᵥ D = 0 := by
   classical
-  obtain ⟨I,fI,H,θ,θ0,θ1,shrink,split⟩ := full_split sigma letter pisot irreducible lengths
-  obtain ⟨⟨B,B0,hB⟩,decay⟩ := contraction_data sigma H θ θ0 θ1 shrink
-  obtain ⟨_,_,_,_,g,_,_,g0,_,gap⟩ := norm_gap sigma letter pisot irreducible lengths
-  have faithful (D : Fin n → ℤ) (z : observedLength ell D = 0) : D = 0 := by
-    by_contra ne
-    have h := gap 0 D ne ⟨D,by simp⟩
-    rw [z, abs_zero, zero_mul, pow_zero, mul_one] at h
-    linarith
+  obtain ⟨I,fI,H,θ,θ0,θ1,shrink,split⟩ := full_split sigma letter pisot lengths
+  let B := cutRadius sigma H θ
+  obtain ⟨⟨B0,hB⟩,contract⟩ := contraction_data sigma H θ θ0 θ1 shrink
   have coord (a : Fin n) : ∃ (c W : ℝ) (φ : (Fin n → ℤ) →+ ℝ), 0 ≤ W ∧
       (∀ E, |φ E| ≤ W * ‖H E‖) ∧ ∀ E : Fin n → ℤ, (E a : ℝ) = c * observedLength ell E + φ E := by
     obtain ⟨c,W,φ,W0,hφ,s⟩ := split (Pi.single a 1)
@@ -387,7 +411,9 @@ theorem contracted_data (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (le
     · intro b _ h; simp [h]
     · simp
   choose c W φ W0 hφ hs using coord
-  refine ⟨I,fI,H,B,B0,fun m r i => by simpa using hB 0 m r i,decay 1 one_pos,?_,?_,faithful⟩
+  refine ⟨I,fI,H,B,B0,fun m r i => by simpa using hB 0 m r i,
+    fun N => ⟨_, fun _ hm => contract_le_one sigma H θ0 θ1 contract N hm⟩,?_,?_,
+    ghosts_die pisot lengths⟩
   · intro r s
     let K : ℝ := ∑ a, (|c a| * |r| + W a * |s|)
     have part (a : Fin n) : |c a| * |r| + W a * |s| ≤ K :=
@@ -410,9 +436,7 @@ theorem contracted_data (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (le
       exact_mod_cast this
     rw [Finset.coe_Icc]
     exact ⟨fun a => down a,fun a => up a⟩
-  · intro v ne
-    rw [norm_pos_iff]
-    intro z
+  · intro v z a
     have zφ (E : Fin n → ℤ) (hE : ‖H E‖ = 0) (a) : φ a E = 0 := by
       have := hφ a E
       rw [hE, mul_zero] at this
@@ -422,47 +446,95 @@ theorem contracted_data (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (le
       refine le_antisymm ?_ (norm_nonneg _)
       have := shrink v
       rwa [v0, mul_zero] at this
-    have eig (a : Fin n) : ((sigma.mat *ᵥ v) a : ℝ) = beta * v a := by
-      have l := length_pow lengths 1 v
-      rw [pow_one, pow_one] at l
-      rw [hs a, hs a v, zφ _ Mv0, zφ _ v0, l]
-      ring
-    obtain ⟨a₀,ha₀⟩ : ∃ a, v a ≠ 0 := by
-      by_contra! h
-      exact ne (funext h)
-    let b : ℚ := ((sigma.mat *ᵥ v) a₀ : ℚ) / v a₀
-    have bb : (b : ℝ) = beta := by
-      have : (v a₀ : ℝ) ≠ 0 := by exact_mod_cast ha₀
-      simp only [b]
-      push_cast
-      rw [eig a₀]
-      field_simp
-    have qeig (a : Fin n) : ((sigma.mat *ᵥ v) a : ℚ) = b * v a := by
-      have := eig a
-      rw [← bb] at this
-      exact_mod_cast this
-    let Q := sigma.mat.map (Int.castRingHom ℚ)
-    let x : Fin n → ℚ := fun a => (v a : ℚ)
-    have kern : (Matrix.scalar (Fin n) b - Q) *ᵥ x = 0 := by
-      funext a
-      have e : (Q *ᵥ x) a = ((sigma.mat *ᵥ v) a : ℚ) := by
-        simp only [Q, x, Matrix.mulVec, dotProduct, Matrix.map_apply]
-        push_cast
-        rfl
-      rw [Matrix.sub_mulVec, Pi.sub_apply, e, qeig]
-      simp [x, Matrix.scalar_apply, Matrix.mulVec_diagonal]
-    have x0 : x ≠ 0 := by
-      intro h
-      have := congrFun h a₀
-      simp only [x, Pi.zero_apply, Int.cast_eq_zero] at this
-      exact ha₀ this
-    have root : Q.charpoly.IsRoot b := by
-      rw [Polynomial.IsRoot, Matrix.eval_charpoly]
-      exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨x,x0,kern⟩
-    have deg := Polynomial.degree_eq_one_of_irreducible_of_root irreducible root
-    rw [Matrix.charpoly_degree_eq_dim, Fintype.card_fin] at deg
-    have : n = 1 := by exact_mod_cast deg
-    omega
+    have l := length_pow lengths 1 v
+    rw [pow_one, pow_one] at l
+    rw [hs a, hs a v, zφ _ Mv0, zφ _ v0, l]
+    ring
+
+/-- A nonzero integer vector on which the contracted coordinates vanish is an integer
+`β`-eigenvector, so `β` is rational. -/
+theorem rational_of_contracted_zero {I : Type*} {sigma : Subst n} {beta : ℝ} {H : (Fin n → ℤ) →+ (I → ℂ)}
+    (nz : ∀ v, H v = 0 → ∀ a, ((sigma.mat *ᵥ v) a : ℝ) = beta * v a)
+    {v : Fin n → ℤ} (ne : v ≠ 0) (z : H v = 0) : ∃ q : ℚ, (q : ℝ) = beta := by
+  obtain ⟨a₀,ha₀⟩ : ∃ a, v a ≠ 0 := by
+    by_contra! h
+    exact ne (funext h)
+  refine ⟨((sigma.mat *ᵥ v) a₀ : ℚ) / v a₀, ?_⟩
+  have : (v a₀ : ℝ) ≠ 0 := by exact_mod_cast ha₀
+  push_cast
+  rw [nz v z a₀]
+  field_simp
+
+/-- Under an irrational inflation the contracted coordinates see every nonzero integer vector. -/
+theorem contracted_pos {I : Type*} [Fintype I] {sigma : Subst n} {beta : ℝ} {H : (Fin n → ℤ) →+ (I → ℂ)}
+    (nz : ∀ v, H v = 0 → ∀ a, ((sigma.mat *ᵥ v) a : ℝ) = beta * v a)
+    (irrational : Irrational beta) {v : Fin n → ℤ} (ne : v ≠ 0) : 0 < ‖H v‖ := by
+  rw [norm_pos_iff]
+  intro z
+  obtain ⟨q,hq⟩ := rational_of_contracted_zero nz ne z
+  exact irrational ⟨q,hq⟩
+
+/-- **Faithful lengths force an irrational inflation.** If no nonzero integer vector has length
+zero, then `β = p/q` would make `ℓ` kill the image of `q M - p`, so `M = β · 1`, whose
+characteristic polynomial `(X - β)ⁿ` has `β` as a root of multiplicity `n ≥ 2`. -/
+theorem irrational_of_faithful (hn : 2 ≤ n) {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    (faithful : ∀ D, observedLength ell D = 0 → D = 0) : Irrational beta := by
+  classical
+  rintro ⟨r, hr⟩
+  have Mlen (u : Fin n → ℤ) : observedLength ell (sigma.mat *ᵥ u) = beta * observedLength ell u := by
+    have l := length_pow lengths 1 u
+    rwa [pow_one, pow_one] at l
+  let A : Matrix (Fin n) (Fin n) ℤ := (r.den : ℤ) • sigma.mat - r.num • 1
+  have den0 : (r.den : ℝ) ≠ 0 := by exact_mod_cast r.den_ne_zero
+  have hβ : beta * r.den = r.num := by
+    rw [← hr]; exact_mod_cast Rat.mul_den_eq_num r
+  have kill (u : Fin n → ℤ) : A *ᵥ u = 0 := by
+    apply faithful
+    have e : A *ᵥ u = (r.den : ℤ) • (sigma.mat *ᵥ u) - r.num • u := by
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+    have lin (k : ℤ) (w : Fin n → ℤ) : observedLength ell (k • w) = k * observedLength ell w := by
+      simp [observedLength, Finset.mul_sum, mul_left_comm]
+    have sub (w z : Fin n → ℤ) : observedLength ell (w - z) = observedLength ell w - observedLength ell z := by
+      simp [observedLength, mul_sub, Finset.sum_sub_distrib]
+    rw [e, sub, lin, lin, Mlen]
+    push_cast
+    linear_combination (observedLength ell u) * hβ
+  have entry (a b : Fin n) : (r.den : ℤ) * sigma.mat a b = if a = b then r.num else 0 := by
+    have h := congrFun (kill (Pi.single b 1)) a
+    simp only [Matrix.mulVec_single_one, Matrix.col_apply, Pi.zero_apply] at h
+    simp only [A, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at h
+    split_ifs at h ⊢ <;> linarith
+  let a₀ : Fin n := ⟨0, by omega⟩
+  have scalar : sigma.mat = Matrix.diagonal fun _ => sigma.mat a₀ a₀ := by
+    ext a b
+    have hd : (r.den : ℤ) ≠ 0 := by exact_mod_cast r.den_ne_zero
+    by_cases h : a = b
+    · subst h
+      have e₁ := entry a a
+      have e₀ := entry a₀ a₀
+      simp only [if_true] at e₁ e₀
+      rw [Matrix.diagonal_apply_eq]
+      exact mul_left_cancel₀ hd (e₁.trans e₀.symm)
+    · rw [Matrix.diagonal_apply_ne _ h]
+      have e := entry a b
+      rw [if_neg h] at e
+      exact (mul_eq_zero.mp e).resolve_left hd
+  have cβ : ((sigma.mat a₀ a₀ : ℤ) : ℝ) = beta := by
+    have e := entry a₀ a₀
+    rw [if_pos rfl] at e
+    have e' : ((r.den : ℤ) : ℝ) * ((sigma.mat a₀ a₀ : ℤ) : ℝ) = r.num := by exact_mod_cast e
+    push_cast at e'
+    apply mul_left_cancel₀ den0
+    linarith
+  have mult := pisot.2.2.1
+  rw [scalar, Matrix.charpoly_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C] at mult
+  have cc : (Int.castRingHom ℂ) (sigma.mat a₀ a₀) = ((beta : ℝ) : ℂ) := by
+    simp only [Int.coe_castRingHom]
+    exact_mod_cast congrArg (fun x : ℝ => (x : ℂ)) cβ
+  rw [cc, Polynomial.rootMultiplicity_X_sub_C_pow] at mult
+  omega
 
 section Branch
 
@@ -494,7 +566,7 @@ displacements, up to one common translation `v`) in one family have different
 continuations at the next reset. -/
 theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta)
     (lengths : sigma.LengthVec beta ell)
     (F : Family sigma beta ell R lo hi S) (some : S.Nonempty) :
     ∃ M, ∀ m, M ≤ m → ∃ (t t' e : ℝ) (v : Fin n → ℤ),
@@ -507,8 +579,8 @@ theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,nz,faithful⟩ :=
-    contracted_data sigma letter hn pisot irreducible lengths
+  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,nz,_⟩ :=
+    contracted_data sigma letter pisot lengths
   let roof := ∑ a : Fin n, ell a
   have cap (a : Fin n) : ell a ≤ roof :=
     Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
@@ -520,7 +592,8 @@ theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
     rcases G.eq_empty_or_nonempty with e | ne
     · exact ⟨1,one_pos,by simp [e]⟩
     · obtain ⟨v,hv,least⟩ := Finset.exists_min_image G (fun v => ‖H v‖) ne
-      exact ⟨‖H v‖,nz v (Finset.ne_of_mem_erase hv),least⟩
+      exact ⟨‖H v‖,contracted_pos nz irr
+        (Finset.ne_of_mem_erase hv),least⟩
   obtain ⟨q,hq⟩ := exists_nat_gt (2*(1+B)/h₀)
   rw [div_lt_iff₀ h₀0] at hq
   let X := (N₀+1)*(q+2)
@@ -614,7 +687,7 @@ theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
       have := norm_sub_le (H Q.2) (H (a s).2)
       linarith [size Q ⟨P,hP,q₁⟩,size (a s) ⟨P₀,hP₀,p₁⟩]
   have N₀X : N₀+1 ≤ X := by
-    simp only [X]; nlinarith [Nat.zero_le N₀, Nat.zero_le q]
+    exact Nat.le_mul_of_pos_right (N₀+1) (by omega)
   obtain ⟨s,s',hs',lt,same⟩ : ∃ s s', s' < N₀+1 ∧ s < s' ∧ key s = key s' := by
     obtain ⟨x,hx,y,hy,ne,same⟩ : ∃ x ∈ Finset.range (N₀+1), ∃ y ∈ Finset.range (N₀+1), x ≠ y ∧ key x = key y :=
       Finset.exists_ne_map_eq_of_card_lt_of_maps_to (t := U.powerset) (by rw [Finset.card_range]; exact Nat.lt_succ_self _)
@@ -694,7 +767,10 @@ theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
         have : p ≤ N₀+1 := by omega
         have : k*p ≤ q*(N₀+1) := Nat.mul_le_mul (by omega) this
         simp only [X]
-        nlinarith
+        calc s'+k*p ≤ (N₀+1) + q*(N₀+1) := Nat.add_le_add hs'.le this
+          _ = q*(N₀+1) + (N₀+1) := Nat.add_comm _ _
+          _ ≤ q*(N₀+1) + (N₀+1) + (N₀+1) := Nat.le_add_right _ _
+          _ = (N₀+1)*(q+2) := by ring
       have h := (follow (k*p) room _).mp (ih (by omega))
       have e₁ : shift v (shift (k • v) (a s)) = shift ((k+1) • v) (a s) := by
         simp only [shift, succ_nsmul]
@@ -707,7 +783,10 @@ theorem forced_branch (letter : Fin n) (hn : 2 ≤ n)
     have : p ≤ N₀+1 := by omega
     have : q*p ≤ q*(N₀+1) := Nat.mul_le_mul le_rfl this
     simp only [X]
-    nlinarith
+    calc s+q*p ≤ (N₀+1) + q*(N₀+1) := Nat.add_le_add (lt.trans hs').le this
+      _ = q*(N₀+1) + (N₀+1) := Nat.add_comm _ _
+      _ ≤ q*(N₀+1) + (N₀+1) + (N₀+1) := Nat.le_add_right _ _
+      _ = (N₀+1)*(q+2) := by ring
   obtain ⟨Pq,hPq,bq,_,_⟩ := (mem _ (by omega) _).mp (chain q le_rfl)
   have bound := repeat_bound H B cutB m small v q ⟨P₀,hP₀,(aspec s (by omega)).1⟩ ⟨Pq,hPq,bq⟩
   have vG : v ∈ G := by
@@ -775,20 +854,21 @@ structure Branch (sigma : Subst n) (beta : ℝ) (ell : Fin n → ℝ) (lo hi : �
   fresh : γ ∉ cfg sigma ell S m e
   licensed : shift v γ ∈ cfg sigma ell S m (e + observedLength ell v)
   first : ∃ α ∈ cfg sigma ell S m e, lft ell α = e
+  twin : ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2
   kept : ∀ δ ∈ cfg sigma ell S m e, lft ell δ = e ∨
     (lft ell δ < e ∧ shift v δ ∈ cfg sigma ell S m (e + observedLength ell v))
 
 set_option maxHeartbeats 1000000 in
 theorem branch_tile (letter : Fin n) (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta)
     (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a)
     (F : Family sigma beta ell R lo hi S) (some : S.Nonempty) :
     ∃ M, ∀ m, M ≤ m → ∃ e w v γ, Branch sigma beta ell lo hi S m e w v γ := by
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨M,main⟩ := forced_branch letter hn pisot irreducible lengths F some
+  obtain ⟨M,main⟩ := forced_branch letter hn pisot irr lengths F some
   refine ⟨M,fun m hm => ?_⟩
   obtain ⟨t,t',e,v,t₁,t₂,t₃,t₁',t₂',t₃',same,ends,last,differ⟩ := main m hm
   have M₀ (Q) := mem_cfg (m := m) (t := t) lengths hb F t₁.le (t₂.trans t₃) Q
@@ -861,6 +941,51 @@ theorem branch_tile (letter : Fin n) (hn : 2 ≤ n)
     have := lengths.1 γ.1
     simp only [lft, rgt] at start ⊢
     linarith
+  -- the fresh tile is the successor of a reset tile of the second state; the successor of the
+  -- matching reset tile of the first state has the same displacement
+  have twin : ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2 := by
+    obtain ⟨P,hP,d₁,d₂,d₃⟩ := (M₁' _).mp hγ'
+    obtain ⟨q₁,q₂,q₃⟩ := tileAt_spec lengths hb F t₁'.le (t₂'.trans t₃') hP
+    have qm : tileAt sigma ell m t' P ∈ cfg sigma ell S m t' := Finset.mem_image_of_mem _ hP
+    obtain ⟨Q,hQ⟩ : ∃ Q, tileAt sigma ell m t' P = Q := ⟨_,rfl⟩
+    rw [hQ] at q₁ q₂ q₃ qm
+    have lγ' : lft ell (shift v γ) = e + observedLength ell v := by rw [lft_shift, start]
+    have hr : rgt ell Q = e + observedLength ell v := by
+      rcases eq_or_lt_of_le (lim' Q qm) with h | h
+      · exact h.symm
+      · exfalso
+        have e₁ := congrArg (lft ell) (below_unique lengths d₁ q₁ d₂ d₃ (q₂.trans t₂'.le) h)
+        rw [lγ'] at e₁
+        linarith
+    obtain ⟨C,c₁,c₂⟩ := below_next lengths q₁ (by
+      rw [hr]; exact t₃'.trans_le (mul_le_mul_of_nonneg_left (F.inside P hP).2 pb.le))
+    have lC : lft ell C = e + observedLength ell v := by
+      rw [← hr]; simp only [lft, rgt]; rw [c₂, length_add, length_single]
+    have rC : e + observedLength ell v < rgt ell C := by
+      have := lengths.1 C.1
+      simp only [lft, rgt] at lC ⊢
+      linarith
+    have eC : shift v γ = C := below_unique lengths d₁ c₁ d₂ d₃ lC.le rC
+    have hQ₀ : shift (-v) Q ∈ cfg sigma ell S m t := (same _).mpr (by rw [unshift]; exact qm)
+    obtain ⟨P₀,hP₀,b₀,_,_⟩ := (M₀ _).mp hQ₀
+    have r₀ : rgt ell (shift (-v) Q) = e := by
+      have := rgt_shift (ell := ell) v (shift (-v) Q)
+      rw [unshift, hr] at this
+      linarith
+    obtain ⟨C₀,c₀₁,c₀₂⟩ := below_next lengths b₀ (by
+      rw [r₀]; exact t₃.trans_le (mul_le_mul_of_nonneg_left (F.inside P₀ hP₀).2 pb.le))
+    have lC₀ : lft ell C₀ = e := by
+      rw [← r₀]; simp only [lft, rgt]; rw [c₀₂, length_add, length_single]
+    refine ⟨C₀,(M₁ C₀).mpr ⟨P₀,hP₀,c₀₁,lC₀.le,?_⟩,?_⟩
+    · have := lengths.1 C₀.1
+      simp only [lft, rgt] at lC₀ ⊢
+      linarith
+    · have h₂ := congrArg Prod.snd eC
+      simp only [shift] at h₂
+      rw [c₂] at h₂
+      rw [c₀₂, eq_sub_of_add_eq h₂]
+      simp only [shift]
+      abel
   obtain ⟨Z,hZ,least⟩ := Finset.exists_min_image (insert γ (cfg sigma ell S m e)) (rgt ell)
     (Finset.insert_nonempty _ _)
   have Ze : e < rgt ell Z := by
@@ -870,7 +995,7 @@ theorem branch_tile (letter : Fin n) (hn : 2 ≤ n)
       exact y
   refine ⟨e,min (rgt ell Z) (min (beta^m*hi) (beta^m*hi - observedLength ell v)),v,γ,
     ⟨t₁.trans t₂,lt_min Ze (lt_min t₃ (by linarith)),(min_le_right _ _).trans (min_le_left _ _),
-      t₁'.trans t₂',?_,?_,?_,start,fresh,hγ',?_,?_⟩⟩
+      t₁'.trans t₂',?_,?_,?_,start,fresh,hγ',?_,twin,?_⟩⟩
   · have := (min_le_right (rgt ell Z) (min (beta^m*hi) (beta^m*hi - observedLength ell v))).trans
       (min_le_right _ _)
     linarith
@@ -900,11 +1025,11 @@ theorem branch_tile (letter : Fin n) (hn : 2 ≤ n)
 placed at the same start. Both options use current tiles of one family; the
 second letter's other comparisons are read in its own equal state. -/
 theorem extend_or_meet (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) (symm : ∀ a b, R a b → R b a)
+    (symm : ∀ a b, R a b → R b a)
     (F : Family sigma beta ell R lo hi S) {m : ℕ} {e w : ℝ} {v : Fin n → ℤ} {γ : Tile n}
     (br : Branch sigma beta ell lo hi S m e w v γ) {u z : ℝ} (eu : e ≤ u) (uz : u < z) (zw : z ≤ w) :
     Family sigma beta ell R u z (open Classical in insert γ (cfg sigma ell S m e)) ∨
-      ∃ α ∈ cfg sigma ell S m e, α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧ Meet sigma beta ell R u z α γ := by
+      ∃ α ∈ cfg sigma ell S m e, lft ell α = lft ell γ ∧ α ≠ γ ∧ Meet sigma beta ell R u z α γ := by
   classical
   by_contra! no
   obtain ⟨nofam,nomeet⟩ := no
@@ -917,15 +1042,9 @@ theorem extend_or_meet (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     intro r
     have pk := pow_pos hb k
     rcases br.kept α hα with h | ⟨_,h⟩
-    · have same : α.2 = γ.2 := by
-        have := br.start
-        simp only [lft] at h this
-        exact sub_eq_zero.mp (faithful _ (by rw [length_sub, h, this, sub_self]))
-      refine nomeet α hα same ?_ ⟨k,A,B,a,b,x,y,eq,r⟩
-      intro l
-      apply br.fresh
-      have : α = γ := Prod.ext l same
-      rwa [← this]
+    · refine nomeet α hα (by rw [h, br.start]) ?_ ⟨k,A,B,a,b,x,y,eq,r⟩
+      rintro rfl
+      exact br.fresh hα
     · have ne : shift v α ≠ shift v γ := by
         intro h
         have h₁ := congrArg Prod.fst h
@@ -962,16 +1081,14 @@ theorem extend_or_meet (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
       · exact base.free C hC' D hD' ne k A B a b x y eq r
 
 /-- Free families have bounded size. -/
-theorem family_bound (letter : Fin n) (hn : 2 ≤ n)
+theorem family_bound (letter : Fin n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a) :
     ∃ K, ∀ lo hi S, Family sigma beta ell R lo hi S → S.card ≤ K := by
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ :=
-    contracted_data sigma letter hn pisot irreducible lengths
+  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ := contracted_data sigma letter pisot lengths
   let roof := ∑ a : Fin n, ell a
   have cap (a : Fin n) : ell a ≤ roof :=
     Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
@@ -1049,18 +1166,17 @@ not built from the given one) has a branch whose two letters meet in every part
 of an interval. The two equal states are read in that same largest family. -/
 theorem branch_meets (letter : Fin n) (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta)
     (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a) (symm : ∀ a b, R a b → R b a)
     (F : Family sigma beta ell R lo hi S) (two : 2 ≤ S.card) :
     ∃ (lo hi : ℝ) (S : Finset (Tile n)) (m : ℕ) (e w : ℝ) (v : Fin n → ℤ) (γ α : Tile n) (x y : ℝ),
       Family sigma beta ell R lo hi S ∧ 2 ≤ S.card ∧ Branch sigma beta ell lo hi S m e w v γ ∧
-      α ∈ cfg sigma ell S m e ∧ α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧ e ≤ x ∧ x < y ∧ y ≤ w ∧
+      α ∈ cfg sigma ell S m e ∧ lft ell α = lft ell γ ∧ α ≠ γ ∧ e ≤ x ∧ x < y ∧ y ≤ w ∧
       ∀ u z, x ≤ u → u < z → z ≤ y → Meet sigma beta ell R u z α γ := by
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma letter hn pisot irreducible lengths
-  obtain ⟨K,bound⟩ := family_bound (R := R) letter hn pisot irreducible lengths refl
+  obtain ⟨K,bound⟩ := family_bound (R := R) letter pisot lengths refl
   let Good : ℕ → Prop := fun k => ∃ lo hi S, Family sigma beta ell R lo hi S ∧ S.card = k
   have g₀ : Good S.card := ⟨lo,hi,S,F,rfl⟩
   have le₀ : S.card ≤ K := bound lo hi S F
@@ -1072,11 +1188,11 @@ theorem branch_meets (letter : Fin n) (hn : 2 ≤ n)
     have : k+1 ≤ k := Nat.le_findGreatest (P := Good) (by rw [← cX]; exact bound l h X FX) ⟨l,h,X,FX,cX⟩
     omega
   have two' : 2 ≤ S'.card := by omega
-  obtain ⟨M,br⟩ := branch_tile letter hn pisot irreducible lengths refl F' (Finset.card_pos.mp (by omega))
+  obtain ⟨M,br⟩ := branch_tile letter hn pisot irr lengths refl F' (Finset.card_pos.mp (by omega))
   obtain ⟨e,w,v,γ,br⟩ := br M le_rfl
   have each (u z) (eu : e ≤ u) (uz : u < z) (zw : z ≤ w) :
-      ∃ α ∈ (cfg sigma ell S' M e).filter (fun α => α.2 = γ.2 ∧ α.1 ≠ γ.1), Meet sigma beta ell R u z α γ := by
-    rcases extend_or_meet lengths hb faithful symm F' br eu uz zw with h | ⟨α,hα,a,b,c⟩
+      ∃ α ∈ (cfg sigma ell S' M e).filter (fun α => lft ell α = lft ell γ ∧ α ≠ γ), Meet sigma beta ell R u z α γ := by
+    rcases extend_or_meet lengths hb symm F' br eu uz zw with h | ⟨α,hα,a,b,c⟩
     · exfalso
       refine none ⟨u,z,_,h,?_⟩
       rw [Finset.card_insert_of_notMem br.fresh,
@@ -1089,7 +1205,7 @@ theorem branch_meets (letter : Fin n) (hn : 2 ≤ n)
 /-- If every common start is forbidden, exactly one sheet resets: all the
 other current tiles started earlier and are the same in both equal states. -/
 theorem one_sided (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) {m : ℕ} {e w : ℝ} {v : Fin n → ℤ}
     {γ α : Tile n} (br : Branch sigma beta ell lo hi S m e w v γ)
     (hα : α ∈ cfg sigma ell S m e) (same : α.2 = γ.2) (δ : Tile n)
@@ -1101,11 +1217,10 @@ theorem one_sided (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     have hαe : lft ell α = e := by have := br.start; simp only [lft] at this ⊢; rw [same, this]
     obtain ⟨P,hP,p₁,p₂,p₃⟩ := (mem_cfg lengths hb F br.inside.le top δ).mp hδ
     obtain ⟨Q,hQ,q₁,q₂,q₃⟩ := (mem_cfg lengths hb F br.inside.le top α).mp hα
-    refine F.free P hP Q hQ ?_ m δ α p₁ q₁ (by rw [h]; exact br.inside) (by rw [h]; exact top) ?_ trivial
-    · rintro rfl
-      exact ne (below_unique lengths p₁ q₁ p₂ p₃ q₂ q₃)
-    · simp only [lft] at h hαe
-      exact sub_eq_zero.mp (faithful _ (by rw [length_sub, h, hαe, sub_self]))
+    refine F.free_lft pisot lengths hP hQ ?_ p₁ q₁ (by rw [h]; exact br.inside) (by rw [h]; exact top)
+      (by rw [h, hαe])
+    rintro rfl
+    exact ne (below_unique lengths p₁ q₁ p₂ p₃ q₂ q₃)
   · exact h
 
 /-- The two actual letters of a realized class form a free family. Both lie in
@@ -1207,7 +1322,7 @@ states have different next letters, and either these letters meet on the given
 interval or the three actual tiles are mutually free there. -/
 theorem return_row_branches (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta)
     (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a) (symm : ∀ a b, R a b → R b a)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (bad : ∀ a ∈ T, a.2.2 = 0 → ¬ R a.1 a.2.1)
@@ -1220,60 +1335,68 @@ theorem return_row_branches (hn : 2 ≤ n)
       ∀ m, M ≤ m → ∃ e w v γ, Branch sigma beta ell lo hi (open Classical in {P,Q}) m e w v γ ∧
         ∀ u z, e ≤ u → u < z → z ≤ w →
           Family sigma beta ell R u z (open Classical in insert γ (cfg sigma ell {P,Q} m e)) ∨
-          ∃ α ∈ cfg sigma ell (open Classical in {P,Q}) m e, α.2 = γ.2 ∧ α.1 ≠ γ.1 ∧
+          ∃ α ∈ cfg sigma ell (open Classical in {P,Q}) m e, lft ell α = lft ell γ ∧ α ≠ γ ∧
             Meet sigma beta ell R u z α γ := by
   classical
   have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
   obtain ⟨d,root,i,j,r,s,P,Q,lo,hi,same,hP,hQ,_,F⟩ := return_family lengths hb refl symm trap bad o ho real
-  obtain ⟨M,br⟩ := branch_tile o.1 hn pisot irreducible lengths refl F ⟨P,Finset.mem_insert_self _ _⟩
+  obtain ⟨M,br⟩ := branch_tile o.1 hn pisot irr lengths refl F ⟨P,Finset.mem_insert_self _ _⟩
   refine ⟨d,root,i,j,r,s,P,Q,lo,hi,M,same,hP,hQ,fun m hm => ?_⟩
   obtain ⟨e,w,v,γ,b⟩ := br m hm
-  exact ⟨e,w,v,γ,b,fun u z h₁ h₂ h₃ => extend_or_meet lengths hb faithful symm F b h₁ h₂ h₃⟩
+  exact ⟨e,w,v,γ,b,fun u z h₁ h₂ h₃ => extend_or_meet lengths hb symm F b h₁ h₂ h₃⟩
 
-/-- Letter form: a realized class forces two different letters whose images,
-placed at one start, have allowed common cuts in every part of an interval.
-With `R = (· = ·)` the tiles at the common cuts are equal. -/
+/-- Letter form: a realized class forces two different placed letters `(a,0)` and `(c,g)` at one
+start, `g` a length-zero ghost, whose images have allowed common cuts in every part of an
+interval: the cut `i` of `σᵐ a` is the cut `j` of `σᵐ c` moved by `Mᵐ g`. When `ℓ` separates
+integer vectors, `g = 0`, `a ≠ c` and `i = j`. With `R = (· = ·)` the tiles at the common cuts
+are equal. -/
 theorem forced_letters (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta)
     (lengths : sigma.LengthVec beta ell) (refl : ∀ a, R a a) (symm : ∀ a b, R a b → R b a)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (bad : ∀ a ∈ T, a.2.2 = 0 → ¬ R a.1 a.2.1)
     (o : Overlap n) (ho : o ∈ T) (real : sigma.RealOverlap beta ell o) :
-    ∃ (a c : Fin n) (x y : ℝ), a ≠ c ∧ 0 ≤ x ∧ x < y ∧ y ≤ min (ell a) (ell c) ∧
-      ∀ u z, x ≤ u → u < z → z ≤ y → ∃ (m i : ℕ) (hi : i < (sigma.iter m a).length)
-        (hi' : i < (sigma.iter m c).length), cut (sigma.iter m a) i = cut (sigma.iter m c) i ∧
+    ∃ (a c : Fin n) (g : Fin n → ℤ) (x y : ℝ), observedLength ell g = 0 ∧ ((a, 0) : Tile n) ≠ (c, g) ∧
+      0 ≤ x ∧ x < y ∧ y ≤ min (ell a) (ell c) ∧
+      ∀ u z, x ≤ u → u < z → z ≤ y → ∃ (m i j : ℕ) (hi : i < (sigma.iter m a).length)
+        (hj : j < (sigma.iter m c).length),
+        cut (sigma.iter m a) i = (sigma.mat^m) *ᵥ g + cut (sigma.iter m c) j ∧
         beta^m*u < pos ell (sigma.iter m a) i ∧ pos ell (sigma.iter m a) i < beta^m*z ∧
-        R (sigma.iter m a)[i] (sigma.iter m c)[i] := by
+        R (sigma.iter m a)[i] (sigma.iter m c)[j] := by
   classical
   have hb := zero_lt_one.trans pisot.2.1
   obtain ⟨d,root,i,j,r,s,P,Q,lo,hi,_,_,_,ne,F⟩ := return_family lengths hb refl symm trap bad o ho real
   obtain ⟨lo',hi',S,m,e,w,v,γ,α,x,y,F',_,br,hα,same,differ,ex,xy,yw,meet⟩ :=
-    branch_meets o.1 hn pisot irreducible lengths refl symm F (by rw [Finset.card_pair ne])
+    branch_meets o.1 hn pisot irr lengths refl symm F (by rw [Finset.card_pair ne])
   have eγ : observedLength ell γ.2 = e := br.start
+  have lα : lft ell α = e := same.trans br.start
+  have eα : observedLength ell α.2 = e := lα
   have endα := br.ends α hα
   have endγ := br.endγ
   simp only [rgt] at endα endγ
-  rw [same, eγ] at endα
+  rw [eα] at endα
   rw [eγ] at endγ
-  refine ⟨α.1,γ.1,x-e,y-e,differ,by linarith,by linarith,le_min (by linarith) (by linarith),
-    fun u z h₁ h₂ h₃ => ?_⟩
+  refine ⟨α.1,γ.1,γ.2 - α.2,x-e,y-e,by rw [length_sub, eα, eγ, sub_self],?_,by linarith,by linarith,
+    le_min (by linarith) (by linarith),fun u z h₁ h₂ h₃ => ?_⟩
+  · intro h
+    apply differ
+    have h₁ := congrArg Prod.fst h
+    have h₂ := congrArg Prod.snd h
+    simp only at h₁ h₂
+    exact Prod.ext h₁ (sub_eq_zero.mp h₂.symm).symm
   obtain ⟨k,A,B,⟨p,hp,hA⟩,⟨q,hq,hB⟩,l₁,l₂,l₃,l₄⟩ := meet (e+u) (e+z) (by linarith) (by linarith) (by linarith)
   rw [hA] at l₁ l₂ l₃ l₄
   rw [hB] at l₃ l₄
-  simp only [same] at l₃ l₄
-  have cuts := add_left_cancel l₃
-  have pq : p = q := by
-    have h₁ := total_cut (sigma.iter k α.1) p hp.le
-    have h₂ := total_cut (sigma.iter k γ.1) q hq.le
-    rw [cuts, h₂] at h₁
-    exact_mod_cast h₁.symm
-  subst pq
+  simp only at l₃ l₄
+  have cuts : cut (sigma.iter k α.1) p = (sigma.mat^k) *ᵥ (γ.2 - α.2) + cut (sigma.iter k γ.1) q := by
+    rw [Matrix.mulVec_sub]
+    have h := congrArg (fun z => z - (sigma.mat^k) *ᵥ α.2) l₃
+    simp only [add_sub_cancel_left] at h
+    rw [h]; abel
   rw [lft_index lengths] at l₁ l₂
-  have lα : lft ell α = e := by simp only [lft]; rw [same, eγ]
   rw [lα] at l₁ l₂
-  exact ⟨k,p,hp,hq,cuts,by linarith,by linarith,l₄⟩
+  exact ⟨k,p,q,hp,hq,cuts,by linarith,by linarith,l₄⟩
 
 end Branch
 

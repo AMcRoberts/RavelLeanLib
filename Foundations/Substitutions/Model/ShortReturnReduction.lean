@@ -88,7 +88,7 @@ theorem no_trap_of_covering (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin)
   set q := 1 - lmin / (C.system.beta ^ D * M) with hqdef
   have mω := C.mass_positive ω.val
   have Mpos : 0 < M := lt_of_lt_of_le mω (hM ω)
-  have bp : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
+  have bp : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
   have q0 : 0 ≤ q := by linarith
   have q1 : q < 1 := by
     have : 0 < lmin / (C.system.beta ^ D * M) := div_pos hl0 (mul_pos (pow_pos bp D) Mpos)
@@ -113,7 +113,7 @@ theorem no_trap_of_covering (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin)
     exact mul_le_mul_of_nonneg_left (b1.trans b2) (hw i)
   have low := lower (D * (k + d) - d)
   rw [one _ t ht, mul_one, show D * (k + d) - d + d = D * (k + d) by
-    have : d ≤ D * (k + d) := by nlinarith
+    have : d ≤ D * (k + d) := (Nat.le_add_left d k).trans (Nat.le_mul_of_pos_left _ hD)
     omega] at low
   have chain : C.mass ω.val * wt ≤ W * q ^ k := by
     calc C.mass ω.val * wt ≤ C.mass ω.val * C.ncKernel.survival () (D * (k + d)) ω :=
@@ -124,7 +124,7 @@ theorem no_trap_of_covering (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin)
     rw [lt_div_iff₀ (by linarith : (0:ℝ) < W + 1)] at hk
     linarith
   have qk0 : 0 ≤ q ^ k := pow_nonneg q0 k
-  nlinarith
+  exact absurd (hk'.trans_le chain) (not_lt.mpr (by linear_combination qk0))
 
 end PisotSpec.SourceMassBudget.Packet
 
@@ -158,7 +158,7 @@ theorem overlaps_translate (sys : SubstitutionData Label K) (t : PairState Label
     overlaps sys (PairedOccurrenceEnumeration.translate d t) = overlaps sys t := by
   have h := translate_overlap_iff sys t d
   rw [← overlaps_iff, ← overlaps_iff] at h
-  cases h1 : overlaps sys (PairedOccurrenceEnumeration.translate d t) <;> cases h2 : overlaps sys t <;> simp_all
+  exact Bool.eq_iff_iff.mpr h
 
 theorem childAt_translate (sys : SubstitutionData Label K) (s : PairState Label K) (c : K) (j k : ℕ) :
     childAt sys (PairedOccurrenceEnumeration.translate c s) j k = (childAt sys s j k).map (PairedOccurrenceEnumeration.translate (sys.beta*c)) := by
@@ -373,7 +373,7 @@ theorem term_eq (u v : PTile Label) (J : Set ℝ) (hJ : u.ivl sys.length ∩ v.i
   · simp
   · rw [inter_eq_left.mpr hJ, volume_ivl_inter]
 
-theorem sub_nodup (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+theorem sub_nodup (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a) (n : ℕ) (u : PTile Label) :
     (sub sys n u).Nodup := by
   apply (sub_sorted sys hell hb hlen n u).imp
@@ -392,7 +392,7 @@ theorem ofReal_list_sum : ∀ (l : List ℝ), (∀ x ∈ l, 0 ≤ x) →
 
 open Classical in
 /-- The subtile double sum, as a Finset sum of `ofReal`, is `ofReal (ncLen n (pairOf u v))`. -/
-theorem sub_sum_ofReal (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+theorem sub_sum_ofReal (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a) (n : ℕ) (u v : PTile Label) :
     ∑ u' ∈ (sub sys n u).toFinset, ∑ v' ∈ (sub sys n v).toFinset, ENNReal.ofReal (ncPair sys u' v') =
       ENNReal.ofReal (ncLen sys n (pairOf u v)) := by
@@ -414,7 +414,7 @@ theorem sub_sum_ofReal (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
 
 open MeasureTheory Set Classical in
 /-- The end families: the non-coincident measure over the inflated overlap is `ncLen`. -/
-theorem end_ncMass (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+theorem end_ncMass (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a) (n : ℕ) (u v : PTile Label) :
     ncMass sys.length (subFamily sys n {u}) (subFamily sys n {v})
       (Ioo (sys.beta ^ n * max u.left v.left)
@@ -448,7 +448,7 @@ theorem sum_biUnion_le' {ι α : Type*} [DecidableEq α] (s : Finset ι) (t : ι
 
 open MeasureTheory Set Classical in
 /-- Adjacent families: the non-coincident measure is at most the sum of `ncLen` over level-0 pairs. -/
-theorem adjacent_ncMass_le (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+theorem adjacent_ncMass_le (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a) (n : ℕ)
     (F G : Finset (PTile Label)) (J : Set ℝ) :
     ncMass sys.length (subFamily sys n F) (subFamily sys n G) J ≤
@@ -494,7 +494,7 @@ theorem ncLen_eq_survival (hell : ∀ a, 0 ≤ C.system.length a) :
     rw [mul_one]
     rfl
   | n+1, i => by
-    have bp : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
+    have bp : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
     have mi := C.mass_positive i.val
     -- left side: Σ_j count(i,j) · β^n m_j surv_n(j)
     have lhs : C.system.beta ^ (n+1) * C.mass i.val * C.ncKernel.survival () (n+1) i =
@@ -576,7 +576,7 @@ theorem short_return_reduction (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin
     ¬ ReachesTrap C ω := by
   set sys := C.system
   have hell : ∀ a, 0 < sys.length a := C.length_positive
-  have hb : 1 < sys.beta := C.beta_gt_one
+  have hb : 0 < sys.beta := zero_lt_one.trans_le C.one_le_beta
   have hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a := C.substitution_length
   -- the good adjacent pairs, indexed by (i, (u, v))
   let S0 : Finset (Σ _ : ℕ, PTile Label × PTile Label) := (Finset.range m).sigma fun i =>
@@ -715,7 +715,7 @@ open Classical in
 noncomputable def shiftedFamily (K : ℕ) (r : Label) (d : ℝ) : Finset (PTile Label) :=
   ((sub sys K ⟨r, 0⟩).map (PTile.shift · d)).toFinset
 
-variable (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+variable (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a)
 
 include hell hb hlen in
@@ -798,7 +798,7 @@ theorem short_return_tiling (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin)
     ¬ ReachesTrap C ω := by
   set sys := C.system with hsys
   have hell : ∀ a, 0 < sys.length a := C.length_positive
-  have hb : 1 < sys.beta := C.beta_gt_one
+  have hb : 0 < sys.beta := zero_lt_one.trans_le C.one_le_beta
   have hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a := C.substitution_length
   have haP : (⟨a, Pa⟩ : PTile Label) ∈ sub sys K ⟨r, 0⟩ := (inSupertile_iff sys r K a Pa).mp ha
   have hbP : (⟨b, Pb⟩ : PTile Label) ∈ sub sys K ⟨r, 0⟩ := (inSupertile_iff sys r K b Pb).mp hbt
@@ -954,7 +954,7 @@ theorem chain_next : ∀ (l : List (PTile Label)) (a b : ℝ), Chain sys l a b �
     · obtain ⟨v, hv, hvl⟩ := chain_next l _ b h2 u hu' hne
       exact ⟨v, List.mem_cons_of_mem w hv, hvl⟩
 
-variable (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+variable (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a)
 
 include hell hb hlen in
@@ -977,7 +977,7 @@ theorem gap_le (K p : ℕ) (hp : p ≤ K) (r c : Label) (Lmax : ℝ) (hL : ∀ Z
   by_cases inside : x + g < sys.beta ^ p * E
   · have := hL Z1
     have : sys.beta ^ p * sys.length Z1 ≤ sys.beta ^ p * Lmax := mul_le_mul_of_nonneg_left this bp.le
-    nlinarith [hell c]
+    linear_combination inside + 2 * b1 + 2 * this + b2 + hell c + 2 * sys.beta ^ p * hE
   · push Not at inside
     -- a level-(K−p) tile starts at E: otherwise E is the end of the supertile and x + g lies past it
     have hchain := sub_chain sys hlen (K - p) ⟨r, 0⟩
@@ -989,7 +989,7 @@ theorem gap_le (K p : ℕ) (hp : p ≤ K) (r c : Label) (Lmax : ℝ) (hL : ∀ Z
         obtain ⟨_, e2⟩ := sub_inside sys hell hb hlen (p + (K - p)) ⟨r, 0⟩ ⟨c, x + g⟩ hcxg
         simp only [mul_zero, zero_add] at e2
         have : sys.beta ^ (p + (K - p)) * sys.length r = sys.beta ^ p * E := by rw [hend, pow_add]; ring
-        nlinarith [hell c]
+        exact lt_irrefl (0:ℝ) (by linear_combination e2 + this + inside + hell c)
       · exact chain_next sys _ _ _ hchain ⟨Z1, X1⟩ hZ1 hend
     obtain ⟨⟨Z2, X2⟩, hZ2, hX2⟩ := hnext
     simp only at hX2
@@ -1005,7 +1005,7 @@ theorem gap_le (K p : ℕ) (hp : p ≤ K) (r c : Label) (Lmax : ℝ) (hL : ∀ Z
     have hwK : InSupertile sys r K c w := by
       rw [inSupertile_iff, show K = p + (K - p) by omega, mem_sub_add]
       exact ⟨⟨Z2, X2⟩, hZ2, hw⟩
-    have wx : x < w := by rw [hX2] at w1; nlinarith [hell c]
+    have wx : x < w := by rw [hX2] at w1; linear_combination b2 + w1 + hell c
     have wg : x + g ≤ w := by
       by_contra h; push Not at h; exact none w hwK ⟨wx, h⟩
     have := hL Z1
@@ -1015,7 +1015,7 @@ theorem gap_le (K p : ℕ) (hp : p ≤ K) (r c : Label) (Lmax : ℝ) (hL : ∀ Z
         sys.beta ^ p * sys.length Z2 := by rw [hE]; ring
     have m1 : sys.beta ^ p * sys.length Z1 ≤ sys.beta ^ p * Lmax := mul_le_mul_of_nonneg_left (hL Z1) bp.le
     have m2 : sys.beta ^ p * sys.length Z2 ≤ sys.beta ^ p * Lmax := mul_le_mul_of_nonneg_left (hL Z2) bp.le
-    nlinarith [hell c]
+    linear_combination wg + w2 + e1 + m1 + m2 + b1 + hell c
 
 end TranslateCover
 
@@ -1048,7 +1048,7 @@ theorem return_seed_no_trap (seeds : Finset V) (lmin M : ℝ) (hl0 : 0 < lmin)
     ¬ ReachesTrap C ω := by
   set sys := C.system
   have hell : ∀ a, 0 < sys.length a := C.length_positive
-  have hb : 1 < sys.beta := C.beta_gt_one
+  have hb : 0 < sys.beta := zero_lt_one.trans_le C.one_le_beta
   have hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a := C.substitution_length
   set P := sub sys K ⟨r, 0⟩ with hP
   -- the positions of the occurrences of c in [Q, Q + y], in increasing order
@@ -1203,12 +1203,12 @@ theorem return_seed_no_trap_of_trapfree (seeds : Finset V) (lmin M : ℝ) (hl0 :
   have wit : ∀ s : live C seeds, ∃ d ≤ D, C.CoincidenceWitness d s.val := fun s =>
     ⟨depth s, (Finset.le_sup (f := depth) (Finset.mem_univ s)).trans (le_max_right _ _), hdepth s⟩
   have hD : 0 < D := lt_of_lt_of_le one_pos (le_max_left _ _)
-  have bp : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
+  have bp : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
   have hM0 : 0 < M := lt_of_lt_of_le hl0 hLM
   have hq : lmin / (C.system.beta ^ D * M) ≤ 1 := by
     rw [div_le_one (mul_pos (pow_pos bp D) hM0)]
-    have : 1 ≤ C.system.beta ^ D := one_le_pow₀ C.beta_gt_one.le
-    nlinarith
+    have : 1 ≤ C.system.beta ^ D := one_le_pow₀ C.one_le_beta
+    linear_combination hLM + mul_le_mul_of_nonneg_left this hM0.le
   exact return_seed_no_trap C seeds lmin M hl0 hl hM D hD hq wit K r a b c Pa Pb Q y hy ha hbt hQ hQy ω hω
     carrier
 

@@ -204,7 +204,7 @@ theorem legal (d : ℕ) (b : Fin F.roots) (j : F.Index d b) :
       obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,o⟩ := h
       exact o
     have mem : F.node (d+1) b j ∈ F.block d b p := e.symm ▸ List.get_mem _ _
-    have hb := zero_lt_one.trans P.pisot.2.1
+    have hb := zero_lt_one.trans_le P.one_le
     exact PisotSpec.realOverlap_child_realized P.sigma P.beta hb P.ell P.lengths h
       (P.sigma.trapSub_mem P.lengths hb ov mem)
 
@@ -229,7 +229,7 @@ theorem length_children (d : ℕ) (b : Fin F.roots) (j : F.Index d b) :
   simp_rw [e]
   rw [← List.sum_ofFn]
   simpa [List.ofFn_getElem_eq_map,List.get_eq_getElem,block] using
-    P.sigma.trapSub_len P.lengths (zero_lt_one.trans P.pisot.2.1) (F.overlaps d b j)
+    P.sigma.trapSub_len P.lengths (zero_lt_one.trans_le P.one_le) (F.overlaps d b j)
 
 end Forest
 
@@ -281,7 +281,7 @@ def down (c : Cut F scale clock G (d+1)) : Cut F scale clock G d where
     simp_rw [F.aggregate]
     exact c.unit t
   width b j := by
-    have bp := zero_lt_one.trans P.pisot.2.1
+    have bp := zero_lt_one.trans_le P.one_le
     apply mul_left_cancel₀ bp.ne'
     unfold collapse
     rw [Finset.sum_comm,← mul_assoc,← pow_succ',Finset.mul_sum]
@@ -305,7 +305,7 @@ def fraction (F : Forest P) (d : ℕ) (b : Fin F.roots) (k : F.Index (d+1) b) :=
 
 theorem fraction_pos (F : Forest P) (d : ℕ) (b : Fin F.roots) (k : F.Index (d+1) b) :
     0 < fraction F d b k :=
-  div_pos (F.positive _ _ _) (mul_pos (zero_lt_one.trans P.pisot.2.1) (F.positive _ _ _))
+  div_pos (F.positive _ _ _) (mul_pos (zero_lt_one.trans_le P.one_le) (F.positive _ _ _))
 
 def split (c : Cut F scale clock G d) (t : G.Tick) (b : Fin F.roots)
     (k : F.Index (d+1) b) :=
@@ -314,7 +314,7 @@ def split (c : Cut F scale clock G d) (t : G.Tick) (b : Fin F.roots)
 theorem split_sum (c : Cut F scale clock G d) (t : G.Tick) (b : Fin F.roots)
     (j : F.Index d b) :
     (∑ k ∈ Finset.univ.filter (fun k => F.child d b j k), c.split t b k) = c.mass t b j := by
-  have positive := mul_pos (zero_lt_one.trans P.pisot.2.1) (F.positive d b j)
+  have positive := mul_pos (zero_lt_one.trans_le P.one_le) (F.positive d b j)
   calc
     _ = ∑ k ∈ Finset.univ.filter (fun k => F.child d b j k),
           c.mass t b j * (F.length (d+1) b k / (P.beta * F.length d b j)) := by
@@ -338,7 +338,7 @@ def up (c : Cut F scale clock G d) (late : lastDepth clock G ≤ d) :
     rw [← F.aggregate d b (c.split t b)]
     exact Finset.sum_congr rfl fun j _ => c.split_sum t b j
   width b k := by
-    have bp := zero_lt_one.trans P.pisot.2.1
+    have bp := zero_lt_one.trans_le P.one_le
     have lp := F.positive d b (F.parent d b k)
     unfold split
     rw [← Finset.sum_mul,pow_succ]

@@ -36,8 +36,8 @@ theorem nonzero_of_excess (fit : radius i ≤ traceRadius)
   rintro rfl
   have z := zero_cannot_balance i
   obtain ⟨k,hk⟩ := (z.eventually_lt_atBot (-(∑' j, excess 0 (i+j)))).exists
-  have h := pay.sum_le_tsum (Finset.range k) (fun _ _ => le_max_left _ _)
-  dsimp only at h
+  have h : ∑ j ∈ Finset.range k, excess 0 (i+j) ≤ ∑' j, excess 0 (i+j) :=
+    pay.sum_le_tsum (Finset.range k) (fun _ _ => le_max_left _ _)
   rw [zero_price_total fit] at h
   linarith only [hk,h]
 

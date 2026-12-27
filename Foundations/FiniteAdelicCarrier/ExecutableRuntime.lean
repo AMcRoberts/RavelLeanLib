@@ -616,7 +616,7 @@ def exactRauzyPathState (T : AlphabetTable A) (σ : Substitution A)
     (exactRauzyPathState T σ places path).finiteParts =
       places.map (fun R => R.stateOfLattice T (pathLatticeAddress σ path)) := rfl
 
-/-! ### Simplest non-unit smoke construction
+/-! ### A nonunit construction
 
 For `0 ↦ 001, 1 ↦ 00`, the selected finite place above `2` is the whole local
 factor.  The global polynomial `X² - 2X - 2` therefore serves as its lift at the
@@ -796,7 +796,7 @@ theorem buildExactFiniteRauzyBatch_realizes_stable
   simp [buildExactFiniteRauzyBatch,
     buildExactFiniteRauzyApproximant_realizes_stable]
 
-/-! ## 5. Concrete end-to-end non-unit smoke output -/
+/-! ## 5. End-to-end nonunit example -/
 
 def latticePowerBasisVector
     (rank : ℕ) (T : AlphabetTable A) (weight : A → ZVector)
@@ -1048,8 +1048,7 @@ def suppliedPathBatchValidB (σ : Substitution A)
 
 /-! Boolean checking above is intentionally renderer/development-facing.  The
 proof-facing constructor does not need a generic Boolean↔Prop equivalence: graph
-paths are certified structurally below, while literal hand-supplied smoke paths
-use direct hand proofs already present in the geometric theory. -/
+paths are certified structurally below, and explicit paths can be certified directly. -/
 
 /-! ## 2. Executable consistency check for one finite adelic point -/
 

@@ -28,15 +28,15 @@ open scoped Classical
 
 namespace WilsonConditioner
 
-/-- One target for all grids. The determinant need not be a unit. -/
+/-- One target for all grids: a substitution erasing no letter (`1 ≤ beta`; expansion is not
+required) with a length vector. No finiteness, trap, Pisot, irreducibility or determinant
+hypothesis is part of the target. -/
 structure Target where
   n : ℕ
   sigma : PisotSpec.Subst n
   beta : ℝ
   ell : Fin n → ℝ
-  pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta
-  irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly)
-  nonsingular : sigma.mat.det ≠ 0
+  one_le : 1 ≤ beta
   lengths : sigma.LengthVec beta ell
 
 /-- Rank in the ordered stack of marks and depth in the substitution
@@ -383,37 +383,6 @@ theorem layer_le (fit : radius G.start ≤ traceRadius) (K r : ℕ) (hk : K ≤ 
 
 end Plan
 
-/-- The depth and contraction factor are obtained from the target.
-One pair of constants covers all tick counts, plans and volumes. -/
-theorem Target.transported_decay (P : Target) :
-    ∃ (L : ℕ) (q : ℝ), 0 < L ∧ 0 ≤ q ∧ q < 1 ∧
-      ∀ {G : Grid} {clock : Clock} (p : Plan P clock G) (r : ℕ),
-        (∑ t, p.openMass (r*L) t) ≤ q^r * (G.denominator:ℝ) := by
-  obtain ⟨L,q,lp,qn,lt,decay⟩ := unmatched_decay P.pisot P.irreducible P.nonsingular P.lengths
-  refine ⟨L,q,lp,qn,lt,?_⟩
-  intro G clock p r
-  apply le_of_mul_le_mul_left _ (pow_pos (zero_lt_one.trans P.pisot.2.1) (r*L))
-  rw [p.open_mass_eq,← p.root_mass,Finset.mul_sum,Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro b _
-  apply (mul_le_mul_of_nonneg_left
-    (decay _ (p.forest.realized b) r) (p.scale_nonneg b)).trans
-  exact le_of_eq (by ring)
-
-/-- The decay estimate on the *native* tick ledger at every rank
-that reads a Pisot block endpoint. There is no rank-depth identification. -/
-theorem Target.native_layers (P : Target) :
-    ∃ (L : ℕ) (q : ℝ), 0 < L ∧ 0 ≤ q ∧ q < 1 ∧
-      ∀ {G : Grid} {clock : Clock}, Plan P clock G →
-      radius G.start ≤ traceRadius → ∀ K r b : ℕ, K ≤ G.horizon → clock.depth r = b*L →
-        G.layer K r ≤ q^b * (G.denominator:ℝ) := by
-  obtain ⟨L,q,lp,qn,lt,decay⟩ := P.transported_decay
-  refine ⟨L,q,lp,qn,lt,?_⟩
-  intro G clock p fit K r b hk eq
-  have bound := p.layer_le fit K r hk
-  rw [eq] at bound
-  exact bound.trans (decay p b)
-
 section WholeBlocks
 
 open PisotSpec.ResetBranching PisotSpec.OrderedResidueSupport
@@ -504,27 +473,6 @@ private theorem arbitrary_depth (lengths : σ.LengthVec β ℓ) (hb : 0 < β)
 
 end WholeBlocks
 
-/-- The schedule is read at its actual depth. The native rank is
-never used as a substitution exponent. -/
-theorem Target.all_ranks (P : Target) :
-    ∃ (L : ℕ) (q : ℝ), 0 < L ∧ 0 ≤ q ∧ q < 1 ∧
-      ∀ {G : Grid} {clock : Clock}, Plan P clock G →
-      radius G.start ≤ traceRadius → ∀ K r : ℕ, K ≤ G.horizon →
-        G.layer K r ≤ q^(clock.depth r / L) * (G.denominator:ℝ) := by
-  obtain ⟨L,q,lp,qn,lt,decay⟩ := unmatched_decay P.pisot P.irreducible P.nonsingular P.lengths
-  refine ⟨L,q,lp,qn,lt,?_⟩
-  intro G clock plan fit K r hk
-  have hb := zero_lt_one.trans P.pisot.2.1
-  apply (plan.layer_le fit K r hk).trans
-  apply le_of_mul_le_mul_left _ (pow_pos hb (clock.depth r))
-  rw [plan.open_mass_eq,← plan.root_mass,Finset.mul_sum,Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro b _
-  apply (mul_le_mul_of_nonneg_left
-    (arbitrary_depth P.lengths hb decay (plan.forest.realized b) (clock.depth r))
-      (plan.scale_nonneg b)).trans
-  exact le_of_eq (by ring)
-
 end WilsonConditioner
 
 /-- A single conditioner for one selected Wilson family. Each plan
@@ -539,25 +487,6 @@ structure WilsonConditioner (g : GaugeGroup) (slope : ℝ) (m o : ℕ → ℕ) (
 
 namespace WilsonConditioner
 variable {g : GaugeGroup} {slope : ℝ} {m o : ℕ → ℕ} {i : ℕ}
-
-/-- The output of the conditioner on the original integer tick count.
-Both constants come from the target's literal return/overlap theorem.
-At each horizon the same grid witnesses all ranks. -/
-theorem work_transfer (c : WilsonConditioner g slope m o i) :
-    ∃ (L : ℕ) (q : ℝ), 0 < L ∧ 0 ≤ q ∧ q < 1 ∧
-      ∀ K : ℕ, ∀ᶠ a in nested, (work g slope m o i K a : ℝ) ≤
-        (∑ r ∈ Finset.range K, q^(c.clock.depth r / L)) * ((m a.2:ℝ)+2) := by
-  obtain ⟨L,q,lp,qn,lt,bound⟩ := c.target.all_ranks
-  refine ⟨L,q,lp,qn,lt,?_⟩
-  intro K
-  filter_upwards [c.plans K] with a h
-  obtain ⟨plan⟩ := h
-  let G : Grid := ⟨g,slope,m,o,i,a,K⟩
-  have fit : radius G.start ≤ traceRadius := c.fit
-  have pay := Finset.sum_le_sum (s := Finset.range K) (fun r _ =>
-    bound (G := G) (clock := c.clock) plan fit K r le_rfl)
-  rw [G.total_layers fit,← Finset.sum_mul] at pay
-  simpa only [G,Grid.denominator,Nat.cast_add,Nat.cast_ofNat] using pay
 
 end WilsonConditioner
 

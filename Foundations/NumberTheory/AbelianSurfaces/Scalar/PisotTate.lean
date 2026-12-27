@@ -28,7 +28,7 @@ theorem principal_pisot (T : Four ℤ) (β : ℝ)
 def placedIncidence (σ : PisotSpec.Subst 4) (e : Fin 4 ≃ Index) : Four ℤ :=
   Matrix.reindex e e σ.mat
 
-theorem paired_incidence_iff (σ : PisotSpec.Subst 4) (hσ : σ.IrredPisot)
+theorem paired_incidence_iff (σ : PisotSpec.Subst 4) (hσ : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let T := placedIncidence σ e
     let S := spinSpan A b (principalFrame A b)

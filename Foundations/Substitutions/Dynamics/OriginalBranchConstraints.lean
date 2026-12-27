@@ -87,11 +87,12 @@ theorem solvable_iff_quotient_zero (M : A →ₗ[K] A) (src dst : E → V) (digi
 
 end Indexed
 
-/-- Specialization to the ORIGINAL matrix and length map of an irreducible
-source. All dimensions, image lengths, and nonunit determinants are allowed. -/
+/-- Specialization to the ORIGINAL matrix and length map of a faithful
+source (no nonzero rational vector of length zero). All dimensions, image lengths, and nonunit determinants are allowed. -/
 theorem original_branchMap_injective {n : ℕ} {V E : Type*} [Fintype V]
-    (σ : Subst n) (hirr : Irreducible (σ.mat.charpoly.map (Int.castRingHom ℚ)))
+    (σ : Subst n)
     (β : ℝ) (hβ : 1 < β) (ℓ : Fin n → ℝ) (lengths : σ.LengthVec β ℓ)
+    (faithful : Function.Injective (Lam ℓ))
     (src dst : E → V) (outgoing : Function.Surjective src) :
     Function.Injective (branchMap (σ.mat.map (Int.castRingHom ℚ)).mulVecLin src dst) := by
   let height : (Fin n → ℚ) →+ ℝ := {
@@ -99,7 +100,7 @@ theorem original_branchMap_injective {n : ℕ} {V E : Type*} [Fintype V]
     map_zero' := by simp [Lam]
     map_add' := Lam_add ℓ }
   apply branchMap_injective _ height
-    (Lam_injective_of_irreducible σ hirr β ℓ lengths) β hβ
+    faithful β hβ
     (fun x => Lam_mulVec σ.mat β ℓ lengths.2 x) src dst outgoing
 
 end PisotSpec.OriginalBranchConstraints

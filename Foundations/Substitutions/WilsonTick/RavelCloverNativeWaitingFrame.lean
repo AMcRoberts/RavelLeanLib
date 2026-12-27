@@ -73,32 +73,6 @@ theorem erase_price (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
   unfold framePrice owned
   ring
 
-theorem same_depth_payment (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) {x y : Fin n} (ne : x ≠ y) :
-    ∃ (m : ℕ) (A : Tile n), 0 < owned ell beta y m A ∧
-      ∀ (ν : History.Law) (i K : ℕ),
-      (∑ k ∈ Finset.range K, ∑ j ∈ free ν i k,
-        ∑ B ∈ (desc sigma m (y,site x y k j)).erase
-          (ResetBranching.shift ((sigma.mat^m) *ᵥ site x y k j) A),
-          framePrice ell beta y m i k B) =
-        (1-owned ell beta y m A) * costAt ν i K := by
-  classical
-  have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨m,A,sites⟩ := all_sites hn pisot irreducible lengths ne
-  refine ⟨m,A,div_pos (lengths.1 _) (mul_pos (pow_pos hb m) (lengths.1 _)),?_⟩
-  intro ν i K
-  rw [← frame_sum lengths hb x y m,Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  obtain ⟨B,rfl,left,right⟩ := sites k j
-  rw [frame_desc_len lengths hb,erase_price lengths hb _ _ _ _ _ _ left]
-  rfl
-
 /-- Distribute the unnormalised length of each parent among its
 descendants and evaluate the original clock at the parent's left cut.
 Division by ell y fixes the units of the vertical read. -/
@@ -157,48 +131,6 @@ def edgePrice (sigma : PisotSpec.Subst n) (ell : Fin n → ℝ)
     (i k : ℕ) :=
   ∑ j ∈ free ν i k, placedRemainder sigma ell beta x y m i k j
     (ResetBranching.shift ((sigma.mat^m) *ᵥ site x y k j) A)
-
-/-- One common depth for all edges, including the fresh mark at each
-cut. Summation here is over physical time, not substitution depth. -/
-theorem paired_series (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) {x y : Fin n} (ne : x ≠ y) :
-    ∃ (m : ℕ) (A : Tile n), ∀ (ν : History.Law) (i : ℕ),
-      (∀ k, edgePrice sigma ell beta x y m A ν i k =
-        tick (i+k) * count ν i k) ∧
-      (∀ K, (∑ k ∈ Finset.range K, edgePrice sigma ell beta x y m A ν i k) =
-        costAt ν i K) ∧
-      (Summable (edgePrice sigma ell beta x y m A ν i) ↔
-        BddAbove (Set.range (costAt ν i))) := by
-  classical
-  have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨m,A,sites⟩ := all_sites hn pisot irreducible lengths ne
-  refine ⟨m,A,fun ν i => ?_⟩
-  let f := edgePrice sigma ell beta x y m A ν i
-  have edge (k : ℕ) : f k = tick (i+k) * count ν i k := by
-    have eq (j : ℕ) : placedRemainder sigma ell beta x y m i k j
-        (ResetBranching.shift ((sigma.mat^m) *ᵥ site x y k j) A) = tick (i+k) := by
-      obtain ⟨B,rfl,left,right⟩ := sites k j
-      exact placed_cell lengths hb i left right
-    simp only [f,edgePrice,eq,Finset.sum_const,nsmul_eq_mul,population,mul_comm]
-  have part (K : ℕ) : (∑ k ∈ Finset.range K, f k) = costAt ν i K :=
-    Finset.sum_congr rfl fun k _ => edge k
-  have nn (k : ℕ) : 0 ≤ f k := by
-    rw [edge,population]
-    exact mul_nonneg (tick_pos _).le (by positivity)
-  refine ⟨edge,part,?_⟩
-  change Summable f ↔ _
-  constructor
-  · intro pay
-    refine ⟨∑' k, f k,?_⟩
-    rintro _ ⟨K,rfl⟩
-    rw [← part]
-    exact pay.sum_le_tsum _ (fun k _ => nn k)
-  · rintro ⟨B,hB⟩
-    exact summable_of_sum_range_le nn
-      (show ∀ K, ∑ k ∈ Finset.range K, f k ≤ B from fun K =>
-        (part K).le.trans (hB ⟨K,rfl⟩))
 
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.ReturnPair

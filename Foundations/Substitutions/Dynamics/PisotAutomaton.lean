@@ -3,14 +3,14 @@ import Foundations.Substitutions.Dynamics.PisotSignVec
 import Foundations.Substitutions.Dynamics.PisotTrapSpec
 
 /-!
-# Automaton 2: certificates for real traps, exact validity, soundness
+# Exact certificates for realized overlap traps
 
 A `Cert m` (alphabet `n = m + 1`) carries a substitution, its characteristic polynomial
 coefficients, a Pisot bracket and Stein certificate, the tile lengths as elements of
 `ℚ(β)` (coefficient vectors), a real-overlap witness inside a supertile, and a finite list
 `T` of overlaps. `Valid c` is a decidable conjunction of exact checks over `ℤ`/`ℚ`.
 
-`Cert.sound : c.Valid → c.σ.IrredPisot ∧ c.σ.HasRealTrap`.
+`Cert.sound : c.Valid → c.σ.InvertiblePisot ∧ c.σ.HasRealTrap`.
 
 The automaton runs through all certificates and halts at the first valid one.
 -/
@@ -206,7 +206,7 @@ lemma derV_eval (x : ℝ) : realVal c.derV x = (derivative (c.cpoly.map (Int.cas
   refine Finset.sum_congr rfl fun j _ => ?_
   ring
 
-theorem sound (h : c.Valid) : c.σ.IrredPisot ∧ c.σ.HasRealTrap := by
+theorem sound (h : c.Valid) : c.σ.InvertiblePisot ∧ c.σ.HasRealTrap := by
   obtain ⟨hval, ⟨h1, hlh, hlo, hhi⟩, hder, hdet, hD, hDq, hLq, hS, heig, hpos, ⟨hwi, hwj, hr1, hr2, hret⟩,
     hroot, hTok, hclosed⟩ := h
   -- characteristic polynomial

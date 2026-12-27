@@ -356,16 +356,16 @@ theorem orientationDefect_zero_iff_preserved (sigma : Subst n) (beta : ℝ)
 /-- A signed copy intertwines the ORIGINAL action exactly when there is
 no sign switch on ANY retained indexed child. -/
 theorem orientedObservation_intertwines_iff_preserved (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (nonnegative : 0 ≤ beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V)
     (legal : ∀ v ∈ V, Subst.IsOverlap ell (originalProjection ell v))
     (h : V → ℚ) (binary : ∀ v, h v = 1 ∨ h v = -1) :
     (∀ x, orientedObservation ell V h ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x) =
       originalGraphTransfer sigma ell V closed (orientedObservation ell V h x)) ↔
       ∀ v, ∀ t ∈ originalChildren sigma ell V closed v, h t = h v := by
-  rw [orientedObservation_intertwines_iff sigma irreducible beta nonnegative ell lengths V closed h]
+  rw [orientedObservation_intertwines_iff sigma beta nonnegative ell lengths faithful V closed h]
   exact forall_congr' fun v =>
     orientationDefect_zero_iff_preserved sigma beta ell lengths V closed legal h binary v
 
@@ -387,25 +387,25 @@ theorem original_mode_observed_covariant (sigma : Subst n) (beta : ℝ)
 /-- The actual complete child graph has the positive conserved mass used
 in the rigidity theorems. All repeated occurrence targets remain in the sum. -/
 theorem original_interval_observed_conserved (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (nonnegative : 0 ≤ beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) :
     ∀ v, ((originalChildren sigma ell V closed v).map
       (fun t => Lam ell (originalIntervalCharge ell t.val))).sum =
       beta * Lam ell (originalIntervalCharge ell v.val) :=
   original_mode_observed_covariant sigma beta ell lengths V closed
     (fun t => originalIntervalCharge ell t.val)
-    (originalChildren_charge_sum sigma irreducible beta nonnegative ell lengths V closed)
+    (originalChildren_charge_sum sigma beta nonnegative ell lengths faithful V closed)
 
 /-- ORIGINAL-coordinate modes are fixed by their boundary values.
 In particular, one representative per terminal strongly connected class
 determines every original-coordinate re-emission mode, including all
 transient states. This is an exact uniqueness result, not a state-count bound. -/
 theorem original_mode_unique_of_boundary (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (nonnegative : 0 ≤ beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n)) [Fintype V]
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n)) [Fintype V]
     (closed : OriginalClosed sigma ell V)
     (legal : ∀ v ∈ V, Subst.IsOverlap ell (originalProjection ell v))
     (f g : V → Fin n → ℚ)
@@ -421,12 +421,12 @@ theorem original_mode_unique_of_boundary (sigma : Subst n)
     (fun t => Lam ell (originalIntervalCharge ell t.val))
     (fun t => Lam ell (f t)) (fun t => Lam ell (g t))
     (fun t => originalIntervalCharge_positive sigma beta ell lengths t.val (legal _ t.property))
-    (original_interval_observed_conserved sigma irreducible beta nonnegative ell lengths V closed)
+    (original_interval_observed_conserved sigma beta nonnegative ell lengths faithful V closed)
     (original_mode_observed_covariant sigma beta ell lengths V closed f fcov)
     (original_mode_observed_covariant sigma beta ell lengths V closed g gcov)
     boundary reaches (fun w hw => congrArg (Lam ell) (agree w hw))
   funext v
-  exact Lam_injective_of_irreducible sigma irreducible beta ell lengths (congrFun same v)
+  exact faithful (congrFun same v)
 
 /-- A covariant odd current on a complete exchange-invariant class
 can live only in the original length kernel. Irreducibility is not used
@@ -488,9 +488,9 @@ theorem original_odd_mode_zero_of_visible_support (sigma : Subst n)
 an odd ORIGINAL-coordinate covariant mode must vanish. Neither an auxiliary
 dimension nor an arbitrary signed copy supplies the missing carrier. -/
 theorem original_odd_mode_zero (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (nonnegative : 0 ≤ beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n)) [Fintype V]
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n)) [Fintype V]
     (closed : OriginalClosed sigma ell V)
     (legal : ∀ v ∈ V, Subst.IsOverlap ell (originalProjection ell v))
     (exclosed : ∀ v ∈ V, originalExchange v ∈ V)
@@ -503,7 +503,7 @@ theorem original_odd_mode_zero (sigma : Subst n)
   apply original_odd_mode_zero_of_visible_support sigma beta nonnegative ell lengths V closed legal
     exclosed mode covariant connected odd
   intro x _ hx
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   rw [hx]
   simp [Lam]
 

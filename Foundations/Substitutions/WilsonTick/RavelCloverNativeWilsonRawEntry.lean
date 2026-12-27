@@ -116,20 +116,6 @@ theorem raw_reads (C : Record A W S row base rows) (hs : 0 < slope)
     ((radius_anti (Nat.le_add_right i (k-1))).trans_lt (fit.trans_lt radius_lt))).eventually
       (lt_mem_nhds lt)).mono fun _ h => le_of_lt h
 
-theorem raw_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (strict : StrictMono clock.depth) (initial : traceRadius ≤ F.released b clock 0)
-    (visible : ∀ᶠ a in nested, radius (F.firstCut b clock i - 1) ≤
-      UV.sample g slope m o a (radius (i+(F.firstCut b clock i - 1))))
-    (gain : ∀ k, F.fresh b clock i k → ∀ᶠ a in nested, F.gainAt b clock g slope m o i k a) :
-    Starts g slope m o i ∧
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) :=
-  F.carry b clock hg hs C fit strict initial
-    (F.raw_reads b clock C hs fit initial visible gain)
-
 end Forest
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.WilsonConditioner

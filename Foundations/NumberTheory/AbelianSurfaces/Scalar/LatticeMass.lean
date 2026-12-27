@@ -44,7 +44,7 @@ theorem edge_spec (i : P.Node) (e : (ℕ × ℕ) × PairState (Fin n) ℝ)
 
 def packet : CompletePacket (Fin n) P.Node ℝ where
   system := data (F.subst a) F.beta F.ell
-  beta_gt_one := F.pisot.2.1
+  one_le_beta := F.pisot.2.1.le
   length_positive := (F.lengths a).1
   substitution_length := fun i => (wordLength_eq F.ell _).trans ((F.subst a).len_img (F.lengths a) i)
   state := fun i => place i.val
@@ -65,7 +65,7 @@ theorem access (hn : 2 ≤ n) : ∀ i : (C).NC, (C).ReachesCoincidence i := by
   obtain ⟨S,⟨i,hi⟩,cl⟩ := (C).closed_nc_iff_not_all_reach.mpr miss
   let T := S.image fun j => j.val.val
   apply no_lattice_trap (sigma := F.subst a) hn (by rw [F.same_mat]; exact F.pisot)
-    (by rw [F.same_mat]; exact F.irreducible) (F.lengths a)
+    (PisotSpec.NoRealTrap.onlyLength_of_det (by rw [F.same_mat]; exact F.pisot) (F.lengths a) (by rw [F.same_mat]; exact F.nonsingular)) (F.lengths a)
     (T := T) _ i.val.val (Finset.mem_image_of_mem _ hi) (P.valid _ i.val.property).2
   refine ⟨?_,?_,?_⟩
   · intro o ho

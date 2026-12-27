@@ -32,11 +32,10 @@ lemma pisot_real_root (p : ℤ[X]) (β : ℝ) (hP : IsPisotPoly p β) :
   rw [e] at hr; exact_mod_cast hr
 
 theorem exact_lengths (M : Matrix (Fin n) (Fin n) ℤ) (β : ℝ) (hP : IsPisotPoly M.charpoly β)
-    (hdet : M.det ≠ 0) (ℓ : Fin n → ℝ) (hpos : ∀ a, 0 < ℓ a)
+    (ℓ : Fin n → ℝ) (hpos : ∀ a, 0 < ℓ a)
     (hℓ : ∀ b, ℓ b * β = ∑ a, ℓ a * (M a b : ℝ)) :
     ∃ (w : Fin n → Fin n → ℚ) (lam : ℝ), 0 < lam ∧ ∀ a, realVal (w a) β = lam * ℓ a := by
-  have hirr := irreducible_rat_of_pisot M β hP hdet
-  obtain ⟨w, hw0, hweig⟩ := exists_rat_left_eigen M hirr β (pisot_real_root _ β hP)
+  obtain ⟨w, hw0, hweig⟩ := exists_rat_left_eigen M β (pisot_real_root _ β hP)
   set A := M.map (Int.castRingHom ℝ)
   set x : Fin n → ℝ := fun a => realVal (w a) β
   have hx : Aᵀ *ᵥ x = β • x := by
@@ -58,7 +57,7 @@ theorem exact_lengths (M : Matrix (Fin n) (Fin n) ℤ) (β : ℝ) (hP : IsPisotP
       subst this
       exact hw0 (funext fun i => i.elim0)
     have := hpos ⟨0, hn⟩; rw [h] at this; simp at this
-  obtain ⟨c, hc0, hxc⟩ := left_eigen_parallel M β hP hdet x ℓ hw0 hℓ0 hx hℓA
+  obtain ⟨c, hc0, hxc⟩ := left_eigen_parallel M β hP x ℓ hw0 hℓ0 hx hℓA
   rcases lt_or_gt_of_ne hc0 with hneg | hpos'
   · refine ⟨fun a => -w a, -c, by linarith, fun a => ?_⟩
     have : realVal (-w a) β = -realVal (w a) β := by

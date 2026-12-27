@@ -273,7 +273,7 @@ theorem eigenfunction_of_orbit (P : SpectralProfile Time H) (W : Submodule ℂ H
       refine ⟨inner ℂ w x,?_,(projApply w x).symm⟩
       rw [mem_closedBall_zero_iff]
       refine (norm_inner_le_norm w x).trans ?_
-      nlinarith [norm_nonneg w]
+      exact mul_le_of_le_one_right (norm_nonneg w) hx
   have rangeT (x : H) : T x ∈ W := by
     refine all (fun S => S x ∈ W) ?_ ?_ ?_ T hT
     · intro S hS S' hS' a b _ _ _
@@ -325,8 +325,8 @@ theorem eigenfunction_of_orbit (P : SpectralProfile Time H) (W : Submodule ℂ H
           exact mul_le_mul_of_nonneg_left d n0.le
         have := norm_sub_norm_le (inner ℂ w w) (inner ℂ w (w-y))
         rw [← split, a] at this
-        nlinarith
-      nlinarith [sq_nonneg ‖v‖]
+        linear_combination this + b
+      linear_combination mul_le_mul low low (by positivity) ((by positivity : (0:ℝ) ≤ ‖v‖^2/2).trans low) + (3/16) * sq_nonneg (‖v‖^2)
     have h := all (fun S => ‖v‖^4/16 ≤ ∑ y ∈ F, (inner ℂ y (S y)).re) (by
         intro S hS S' hS' a b ha hb ab
         simp only [Set.mem_ofPred_eq] at hS hS' ⊢

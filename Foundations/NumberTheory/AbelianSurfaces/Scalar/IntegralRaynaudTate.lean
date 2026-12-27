@@ -21,6 +21,7 @@
 -/
 import Foundations.NumberTheory.AbelianSurfaces.Scalar.TateModuleSplitting
 import Foundations.NumberTheory.AbelianSurfaces.Scalar.IntegralFormalBaseChange
+import Foundations.NumberTheory.AbelianSurfaces.Scalar.TowerHeightStabilization
 namespace Foundations.NumberTheory.AbelianSurfaces.Scalar.Surface
 open AlgebraicGeometry CategoryTheory Betti
 open scoped CategoryTheory.MonObj
@@ -126,14 +127,19 @@ instance tateKernel_finite (m : ℕ) : Module.Finite O (tateKernelSubmodule A d 
 
 /-- **The kernel Tate module `T_p(G_m)` is free of rank `16 - r`** where `r` is the carrier rank. -/
 theorem tateKernel_basis :
-    ∃ M r : ℕ, (r = 0 ↔ uniformFrames A d.basis) ∧ (r = 0 ∨ 3 ≤ r) ∧ r ≤ 15 ∧
+    let r := carrierRank A d
+    ∃ M : ℕ, (r = 0 ↔ uniformFrames A d.basis) ∧ (r = 0 ∨ 3 ≤ r) ∧ r ≤ 15 ∧
       (∀ m ≥ M, ∀ k, lossCount A d m k = p ^ (r * k)) ∧
       ∀ m : ℕ, Module.finrank O (tateKernelSubmodule A d m) = 16 - r ∧
         Nonempty (Module.Basis (Fin (16 - r)) O (tateKernelSubmodule A d m)) := by
   obtain ⟨M, r, hiff, halt, hle, hloss, -, ⟨b⟩, -⟩ := carrier_rank A d
   have : Module.Free O (StableTate A d) := Module.Free.of_basis b
   have : Module.Finite O (StableTate A d) := Module.Finite.of_basis b
-  refine ⟨M, r, hiff, halt, hle, hloss, fun m => ?_⟩
+  have hr : carrierRank A d = r := by
+    rw [carrierRank, Module.finrank_eq_card_basis b, Fintype.card_fin]
+  dsimp only
+  rw [hr]
+  refine ⟨M, hiff, halt, hle, hloss, fun m => ?_⟩
   obtain ⟨-, -, ⟨e⟩⟩ := tate_exact_splits A d m
   have hsum := e.finrank_eq
   rw [Module.finrank_prod, tateQuotient_finrank, Module.finrank_eq_card_basis b,
@@ -214,12 +220,13 @@ theorem detCharKernel_basis_eq (m : ℕ) {J J' : Type*} [Fintype J] [DecidableEq
 /-- **Kernel Tate module package**: free of rank `16 - r`, Galois-stable, with a
 basis-independent determinant character computed by any rank-`(16 - r)` basis. -/
 theorem tateKernel_rank_detChar :
-    ∃ r : ℕ, (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
+    let r := carrierRank A d
+    (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
       ∀ m : ℕ, ∃ b : Module.Basis (Fin (16 - r)) O (tateKernelSubmodule A d m),
         ∀ g : H, (detCharKernel A d m g : O) =
           (LinearMap.toMatrix b b (kernelGaloisAction A d m g)).det := by
-  obtain ⟨-, r, hiff, -, hle, -, hb⟩ := tateKernel_basis A d
-  refine ⟨r, hiff, hle, fun m => ?_⟩
+  obtain ⟨-, hiff, -, hle, -, hb⟩ := tateKernel_basis A d
+  refine ⟨hiff, hle, fun m => ?_⟩
   obtain ⟨b⟩ := (hb m).2
   exact ⟨b, detCharKernel_indep_basis A d m b⟩
 
@@ -346,22 +353,34 @@ section PDivisibleDimension
 open IsDedekindDomain HeightOneSpectrum NumberField
 variable {F : Type*} [Field F] [NumberField F]
 
+/-- The exponent of the local quotient cardinality. -/
+def formalResidueExponent (p : ℕ) (v : HeightOneSpectrum (𝓞 F)) : ℕ :=
+  Nat.log p (Nat.card (v.adicCompletionIntegers F ⧸
+    Ideal.span {(p : v.adicCompletionIntegers F)}))
+
+/-- The global step exponent from the local dimensions. -/
+def formalDimensionStepExp (p : ℕ) (dim : HeightOneSpectrum (𝓞 F) → ℕ) : ℕ :=
+  ∑ v ∈ formalPrimesOver (F := F) p, dim v * formalResidueExponent p v
+
 /-- **Local-to-global `p`-divisible dimension sum.**
 The primes `v ∣ p` have local `p`-quotient cards `p ^ f_v` with `∑ f_v = [F : ℚ]`; hence any
 stabilized step exponents `e_v = dim_v * f_v` sum to `d_∞ = ∑ dim_v * f_v`, which equals
 `h * [F : ℚ]` when every local dimension is `h`. -/
 theorem pdiv_dim_step_exp {p : ℕ} (hp : p.Prime) :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (f : HeightOneSpectrum (𝓞 F) → ℕ),
-      (∀ v, Ideal.span {(p : 𝓞 F)} ≤ v.asIdeal ↔ v ∈ S) ∧
-      (∀ v ∈ S, Nat.card (v.adicCompletionIntegers F ⧸
-          Ideal.span {(p : v.adicCompletionIntegers F)}) = p ^ f v) ∧
-      ∑ v ∈ S, f v = Module.finrank ℚ F ∧
-      ∀ (dim e : HeightOneSpectrum (𝓞 F) → ℕ) (d_inf : ℕ),
-        (∀ v ∈ S, e v = dim v * f v) → d_inf = ∑ v ∈ S, e v →
-          d_inf = ∑ v ∈ S, dim v * f v ∧
-          ∀ h : ℕ, (∀ v ∈ S, dim v = h) → d_inf = h * Module.finrank ℚ F := by
+    let S := formalPrimesOver (F := F) p
+    let f := formalResidueExponent (F := F) p
+    (∀ v, Ideal.span {(p : 𝓞 F)} ≤ v.asIdeal ↔ v ∈ S) ∧
+    (∀ v ∈ S, Nat.card (v.adicCompletionIntegers F ⧸
+        Ideal.span {(p : v.adicCompletionIntegers F)}) = p ^ f v) ∧
+    ∑ v ∈ S, f v = Module.finrank ℚ F ∧
+    ∀ (dim : HeightOneSpectrum (𝓞 F) → ℕ) (h : ℕ),
+      (∀ v ∈ S, dim v = h) →
+        formalDimensionStepExp p dim = h * Module.finrank ℚ F := by
   classical
-  obtain ⟨S, hS_sub, hS_sup, hprod⟩ := prod_adicInt_quot_p_card (F := F) hp
+  let S := formalPrimesOver (F := F) p
+  have hprod : (∏ v ∈ S, Nat.card (v.adicCompletionIntegers F ⧸
+      Ideal.span {(p : v.adicCompletionIntegers F)})) = p ^ Module.finrank ℚ F :=
+    prod_formalPrimesOver_quot_card hp
   let c : HeightOneSpectrum (𝓞 F) → ℕ := fun v =>
     Nat.card (v.adicCompletionIntegers F ⧸ Ideal.span {(p : v.adicCompletionIntegers F)})
   have hpow : ∀ v ∈ S, c v = p ^ Nat.log p (c v) := by
@@ -374,11 +393,9 @@ theorem pdiv_dim_step_exp {p : ℕ} (hp : p.Prime) :
     change p ^ _ = p ^ _
     rw [← Finset.prod_pow_eq_pow_sum, ← hprod]
     exact (Finset.prod_congr rfl hpow).symm
-  refine ⟨S, fun v => Nat.log p (c v), fun v => ⟨hS_sup v, hS_sub v⟩, hpow, hsum,
-    fun dim e d_inf he hd => ?_⟩
-  have h1 : d_inf = ∑ v ∈ S, dim v * Nat.log p (c v) := hd.trans (Finset.sum_congr rfl he)
-  refine ⟨h1, fun h hdim => ?_⟩
-  rw [h1, Finset.sum_congr rfl fun v hv => by rw [hdim v hv], ← Finset.mul_sum, hsum]
+  refine ⟨fun v => (mem_formalPrimesOver hp v).symm, hpow, hsum, fun dim h hdim => ?_⟩
+  change (∑ v ∈ S, dim v * Nat.log p (c v)) = _
+  rw [Finset.sum_congr rfl fun v hv => by rw [hdim v hv], ← Finset.mul_sum, hsum]
 
 end PDivisibleDimension
 

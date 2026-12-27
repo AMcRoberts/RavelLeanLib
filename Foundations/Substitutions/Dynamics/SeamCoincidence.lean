@@ -13,7 +13,7 @@ A *left seam* is an overlap `(x, y, 0)`: the two tiles share their left cut.
 * `strongCoincidence_excludes_seam`: if `σᵐ(c)` and `σᵐ(d)` hold the same letter after
   prefixes with the same Parikh vector (prefix strong coincidence for `(c, d)`), the seam
   `(c, d, 0)` lies in no trap.
-* `pos_eq_iff_count_eq` (irreducible Pisot): equal positions ⇔ equal Parikh prefixes. So for an
+* `pos_eq_iff_count_eq` (invertible Pisot): equal positions ⇔ equal Parikh prefixes. So for an
   irreducible substitution, "the seam `(c, d, 0)` reaches a coincidence" is exactly prefix
   strong coincidence for `(c, d)` (Arnoux–Ito), a positional statement with no alias room.
 -/
@@ -73,13 +73,13 @@ theorem strongCoincidence_excludes_seam {β : ℝ} {ℓ : Fin n → ℝ} (hℓ :
   exact hnc _ hmem ⟨hlet, hoff⟩
 
 /-- **Irreducible: position = Parikh prefix.** -/
-theorem pos_eq_iff_count_eq (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem pos_eq_iff_count_eq (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (w w' : List (Fin n))
     (i k : ℕ) :
     pos ℓ w i = pos ℓ w' k ↔ ∀ a, (w.take i).count a = (w'.take k).count a := by
   constructor
   · intro h
-    have h0 := σ.lam_injective_of_irredPisot hσ hP hℓ
+    have h0 := σ.lam_injective_of_invertiblePisot hσ hP hℓ
       (fun a => ((w.take i).count a : ℤ) - ((w'.take k).count a : ℤ)) (by
         rw [pos_eq_count, pos_eq_count] at h
         have : ∑ a, ℓ a * ((((w.take i).count a : ℤ) - ((w'.take k).count a : ℤ) : ℤ) : ℝ)

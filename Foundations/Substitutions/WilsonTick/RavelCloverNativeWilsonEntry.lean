@@ -28,14 +28,14 @@ theorem live_nn (d : ℕ) : 0 ≤ F.liveWidth b d := by
   rw [Nat.sub_self,pow_zero,one_mul] at e
   unfold liveWidth
   rw [← e]
-  apply div_nonneg _ (pow_pos (zero_lt_one.trans P.pisot.2.1) d).le
+  apply div_nonneg _ (pow_pos (zero_lt_one.trans_le P.one_le) d).le
   exact Finset.sum_nonneg fun j _ => ite_nonneg le_rfl (F.positive d b j).le
 
 theorem released_nn (clock : Clock) (d : ℕ) : 0 ≤ F.released b clock d := by
   let a := clock.depth d
   let c := clock.depth (d+1)
   have ac : a ≤ c := clock.ordered (Nat.le_succ _)
-  have pos := zero_lt_one.trans P.pisot.2.1
+  have pos := zero_lt_one.trans_le P.one_le
   have cmp : unmatchedWidth P.sigma P.beta P.ell c (F.seed b) ≤
       P.beta^(c-a) * unmatchedWidth P.sigma P.beta P.ell a (F.seed b) := by
     rw [← F.nested_width b a c ac]
@@ -57,26 +57,6 @@ theorem released_nn (clock : Clock) (d : ℕ) : 0 ≤ F.released b clock d := by
     _ = unmatchedWidth P.sigma P.beta P.ell a (F.seed b) *
           (P.beta^(c-a) * P.beta^a) := by ring
     _ = _ := by rw [← pow_add,Nat.sub_add_cancel ac]
-
-/-- Determine the first block by the actual contraction on the seed. -/
-theorem first_block (nc : ¬ coincident (F.seed b)) :
-    ∃ clock : Clock, StrictMono clock.depth ∧ traceRadius ≤ F.released b clock 0 := by
-  obtain ⟨L,q,lp,qn,lt,decay⟩ := unmatched_decay P.pisot P.irreducible P.nonsingular P.lengths
-  obtain ⟨j,jp,small⟩ := ((eventually_gt_atTop 0).and
-    ((tendsto_pow_atTop_nhds_zero_of_lt_one qn lt).eventually
-      (gt_mem_nhds (sub_pos.mpr radius_lt)))).exists
-  have strict : StrictMono (fun r : ℕ => r*(j*L)) :=
-    fun _ _ h => Nat.mul_lt_mul_of_pos_right h (Nat.mul_pos jp lp)
-  let clock : Clock := ⟨fun r => r*(j*L),Nat.zero_mul _,strict.monotone,strict.tendsto_atTop⟩
-  refine ⟨clock,strict,?_⟩
-  have w : F.liveWidth b (j*L) ≤ q^j * ovLen P.ell (F.seed b) := by
-    apply (div_le_iff₀ (pow_pos (zero_lt_one.trans P.pisot.2.1) (j*L))).mpr
-    exact (decay _ (F.realized b) j).trans_eq (by ring)
-  have start : F.liveWidth b 0 = ovLen P.ell (F.seed b) := by
-    simp [liveWidth,unmatchedWidth,wordIter,unmatchedWeight,nc]
-  apply (le_div_iff₀ (F.root_pos b)).mpr
-  rw [clock.initial,start,show clock.depth (0+1) = j*L from Nat.one_mul _]
-  linarith only [w,mul_lt_mul_of_pos_right small (F.root_pos b)]
 
 theorem allocate (clock : Clock) (G : Grid) (wide : G.horizon ≤ G.denominator)
     (fit : radius G.start ≤ traceRadius)
@@ -181,33 +161,6 @@ theorem layer_cover (hm : StrictMono m) (fit : radius i ≤ traceRadius)
   rw [Nat.cast_sub (addr_anti _ _ hk.le)]
   simpa [G,Grid.denominator,v] using bound
 
-theorem grid_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (F : Forest P) (b : Fin F.roots) (clock : Clock)
-    (strict : StrictMono clock.depth) (initial : traceRadius ≤ F.released b clock 0)
-    (cross : ∀ d > 0, ∀ k ≥ d, F.released b clock d < radius (i+k) →
-      ∀ᶠ a in nested, Hit g slope m o i a (k-d) k) :
-    Starts g slope m o i ∧
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) := by
-  have grids : ∀ K : ℕ, ∀ᶠ a in nested, Feasible P clock ⟨g,slope,m,o,i,a,K⟩ := by
-    intro K
-    have pay (d : ℕ) := layer_cover (g := g) (slope := slope) (o := o) hm fit K d (F.released_nn b clock d) (by
-      intro k _ dk small
-      rcases d with _|d
-      · exact False.elim (small.not_ge
-          ((radius_anti (Nat.le_add_right i k)).trans (fit.trans initial)))
-      exact cross _ (Nat.succ_pos d) k dk small)
-    filter_upwards [(hm.tendsto_atTop.comp nested_mesh).eventually (eventually_ge_atTop K),
-      (eventually_all_finset (Finset.range K)).mpr (fun d _ => pay d)] with a big all
-    exact F.allocate b clock _ (big.trans (Nat.le_add_right _ _)) fit
-      (fun d h => all d (Finset.mem_range.mpr h))
-  let c := ofFeasible P clock fit grids
-  have done := series hg hs C c (clock.pays_of_strict strict)
-  exact ⟨(one_passage_iff hg hs C c).mpr done,done⟩
-
 namespace Forest
 variable (F : Forest P) (b : Fin F.roots) (clock : Clock)
 
@@ -268,21 +221,6 @@ theorem first_passage (readout : F.reads b clock g slope m o i) :
     ∀ᶠ a in nested, Hit g slope m o i a 0 (F.firstCut b clock i) := by
   have atCut := readout _ (F.first_rank b clock i).le
   rwa [F.first_rank,Nat.sub_self] at atCut
-
-theorem carry (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (strict : StrictMono clock.depth) (initial : traceRadius ≤ F.released b clock 0)
-    (readout : F.reads b clock g slope m o i) :
-    Starts g slope m o i ∧
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) := by
-  apply grid_transfer hg hs C fit F b clock strict initial
-  intro d _ k dk small
-  have le : F.rankAt b clock i k ≤ d := Nat.find_min' _ (Or.inr small)
-  exact (readout k (le.trans dk)).mono fun _ hit =>
-    native_prefix fit (Nat.sub_le_sub_left le _) hit
 
 end Forest
 

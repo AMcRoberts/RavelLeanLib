@@ -255,11 +255,11 @@ theorem contact_subst {σ : Substitution A} (W : Weight σ) {u v : List A} {κ' 
   · by_contra hcon
     push_neg at hcon
     have : W.θ * d ≤ W.θ * (-(W.Λ a)) := mul_le_mul_of_nonneg_left hcon hθ.le
-    nlinarith
+    exact lt_irrefl (0:ℝ) (by linear_combination hl + this + hsa + h0t)
   · by_contra hcon
     push_neg at hcon
     have : W.θ * (W.Λ b) ≤ W.θ * d := mul_le_mul_of_nonneg_left hcon hθ.le
-    nlinarith
+    exact lt_irrefl (0:ℝ) (by linear_combination this + hr + htb + h0s)
 
 /-! ### components of `reducePair` -/
 

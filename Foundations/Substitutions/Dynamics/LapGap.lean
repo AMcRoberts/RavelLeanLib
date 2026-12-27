@@ -90,17 +90,18 @@ theorem gap_left (lengths : sigma.LengthVec beta ell) {k : ℕ} {U : List (Fin n
   rw [Matrix.mulVec_add, h, h₂]
   abel
 
-theorem lap_injective (lengths : sigma.LengthVec beta ell) (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+theorem lap_injective (lengths : sigma.LengthVec beta ell) (pisot : IsPisotPoly sigma.mat.charpoly beta)
     {k : ℕ} (big : 1 < beta^k) {E : Fin n → ℤ} (h : (sigma.mat^k) *ᵥ E - E = 0) : E = 0 := by
-  apply faithful
   have l := congrArg (observedLength ell) h
   rw [length_sub, length_pow lengths, zero_len] at l
   have : (beta^k-1) * observedLength ell E = 0 := by linarith
-  exact (mul_eq_zero.mp this).resolve_left (by linarith)
+  have hk : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at big)
+  exact periodic_ghost_zero pisot lengths hk (sub_eq_zero.mp h)
+    ((mul_eq_zero.mp this).resolve_left (by linarith))
 
 /-- The residual of two cuts, read only from the two literal gap words. They are
 equal cuts exactly when the gaps have equal counts: no `D`, `U` or `U'` is left. -/
-theorem gap_residual (lengths : sigma.LengthVec beta ell) (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+theorem gap_residual (lengths : sigma.LengthVec beta ell) (pisot : IsPisotPoly sigma.mat.charpoly beta)
     {k : ℕ} (big : 1 < beta^k) {U G G' : List (Fin n)} {E E' : Fin n → ℤ}
     (h : (sigma.mat^k) *ᵥ E - E = ab U + ab G) (h' : (sigma.mat^k) *ᵥ E' - E' = ab U + ab G') :
     (sigma.mat^k) *ᵥ (E' - E) - (E' - E) = ab G' - ab G ∧ (E' = E ↔ ab G' = ab G) := by
@@ -114,18 +115,17 @@ theorem gap_residual (lengths : sigma.LengthVec beta ell) (faithful : ∀ D, obs
     rw [sub_self, Matrix.mulVec_zero, sub_zero] at e
     exact (sub_eq_zero.mp e.symm)
   · rw [q, sub_self] at e
-    exact sub_eq_zero.mp (lap_injective lengths faithful big e)
+    exact sub_eq_zero.mp (lap_injective lengths pisot big e)
 
 /-- Nonunit form on any finite set of cuts: one modulus decides equality of cuts
 from the counts of their gaps. -/
-theorem gap_residue (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (k : ℕ) (S : Finset (Fin n → ℤ)) :
+theorem gap_residue (deep : NoDivisible sigma.mat) (k : ℕ) (S : Finset (Fin n → ℤ)) :
     ∃ s : ℕ, ∀ E ∈ S, ∀ E' ∈ S, ∀ U G G' : List (Fin n),
       (sigma.mat^k) *ᵥ E - E = ab U + ab G → (sigma.mat^k) *ᵥ E' - E' = ab U + ab G' →
       ((∃ D, (sigma.mat^s) *ᵥ D = ab G' - ab G) ↔ ab G' = ab G) := by
   classical
   let V := (S ×ˢ S).image fun p => (sigma.mat^k) *ᵥ (p.2-p.1) - (p.2-p.1)
-  obtain ⟨s,test⟩ := finite_envelope_alignment sigma.mat irreducible nonunit V
+  obtain ⟨s,test⟩ := finite_envelope_alignment sigma.mat deep V
   refine ⟨s,fun E hE E' hE' U G G' h h' => ?_⟩
   have e : (sigma.mat^k) *ᵥ (E' - E) - (E' - E) = ab G' - ab G := by
     rw [Matrix.mulVec_sub]
@@ -154,15 +154,60 @@ theorem midpoint_parity {Y Y' : List (Fin n)} {E : Fin n → ℤ} (h : E + E = a
 
 variable {P Q X Y X' Y' : Tile n} {B lo hi : ℝ} {m k : ℕ} {g : ℕ → Rec n} {U U' : List (Fin n)} {D : Fin n → ℤ}
 
+/-- The original pairs have no common cut position in the growing window (`row_free_pos`). -/
+theorem _root_.PisotSpec.CentreChart.Itin.origP (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
+    (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) (N : ℕ) (E : Fin n → ℤ)
+    (W : Win sigma beta ell k U B N E) :
+    (∀ Z Z', Z <+: (g N).τ → Z' <+: (g N).υ → observedLength ell E = len ell Z →
+        observedLength ell E = observedLength ell (D + ab Z') → False) ∧
+      (∀ Z Z', Z <+: (g N).τ' → Z' <+: (g N).υ' → observedLength ell E = len ell Z →
+        observedLength ell E = observedLength ell (D + ab Z') → False) := by
+  classical
+  have hb := zero_lt_one.trans pisot.2.1
+  have inS (Z : Tile n) (h : Z = P ∨ Z = Q) : Z ∈ ({P,Q} : Finset (Tile n)) := by
+    rw [Finset.mem_insert, Finset.mem_singleton]; exact h
+  have arms (X Y : Tile n) (h : X = P ∧ Y = Q ∨ X = Q ∧ Y = P) :
+      X ∈ ({P,Q} : Finset (Tile n)) ∧ Y ∈ ({P,Q} : Finset (Tile n)) ∧ X ≠ Y := by
+    rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · exact ⟨inS _ (Or.inl rfl),inS _ (Or.inr rfl),I.ne⟩
+    · exact ⟨inS _ (Or.inr rfl),inS _ (Or.inl rfl),I.ne.symm⟩
+  obtain ⟨hX,hY,ne⟩ := arms X Y I.arms
+  obtain ⟨hX',hY',ne'⟩ := arms X' Y' I.arms'
+  have room := I.room 0
+  rw [zero_mul, add_zero] at room
+  obtain ⟨s₁,s₂,s₃,s₄,_⟩ := I.adv N
+  have l := I.links 0 N
+  rw [zero_add] at l
+  have p₁ := congrArg (observedLength ell) l.2.1
+  have p₂ := congrArg (observedLength ell) l.1
+  rw [length_add, length_pow lengths] at p₁
+  rw [length_pow lengths] at p₂
+  have pN := pow_pos hb (N*k)
+  have t₁ := mul_le_mul_of_nonneg_left room.2.2.1 pN.le
+  have t₂ := mul_le_mul_of_nonneg_left room.2.2.2 pN.le
+  have e : beta^(m+N*k) = beta^(N*k) * beta^m := by rw [pow_add, mul_comm]
+  have R := I.room N
+  constructor
+  · intro Z Z' z z' c c'
+    refine row_free_pos pisot lengths I.family hX hY ne s₁ s₂ z z' c (by rw [I.disp]; exact c') R.1 ?_
+    rw [e, mul_assoc, p₁]
+    linarith [W.2]
+  · intro Z Z' z z' c c'
+    refine row_free_pos pisot lengths I.family hX' hY' ne' s₃ s₄ z z' c ?_ (by rw [length_add]; exact R.2.1) ?_
+    · rw [add_sub_add_right_eq_sub, I.disp]; exact c'
+    · rw [length_add, e, mul_assoc, p₁, p₂]
+      linarith [W.2]
+
 /-- The strict retained straddler of an advancing cut of the first occurrence: an
 actual indexed tile `q` after the prefix `Z`, with both integer residuals nonzero. -/
 theorem straddler (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) {E : Fin n → ℤ}
     (W : Win sigma beta ell k U B 0 E) (c : Cuts (g 0).τ 0 E) :
     ∃ Z q, Z ++ [q] <+: (g 0).υ ∧ observedLength ell (D + ab Z) < observedLength ell E ∧
       observedLength ell E < observedLength ell (D + ab (Z ++ [q])) ∧ D + ab Z - E ≠ 0 ∧ D + ab (Z ++ [q]) - E ≠ 0 := by
   have free := (I.orig lengths hb 0 E W).1
+  have freeP := (I.origP pisot lengths 0 E W).1
   obtain ⟨E0,top⟩ := W
   simp only [laps, zero_mul, pow_zero, one_mul] at top
   rw [← len_ab, len_nil, zero_add] at top
@@ -186,7 +231,12 @@ theorem straddler (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
   have l₂ : observedLength ell E < observedLength ell (D + ab (Z ++ [q])) := by
     rw [length_add, ← len_ab, len_append, len_cons, len_nil]; linarith
   have ne : D + ab Z - E ≠ 0 := fun z => free ⟨c,Z,(List.prefix_append Z [q]).trans h,(sub_eq_zero.mp z).symm⟩
-  refine ⟨Z,q,h,lt_of_le_of_ne l₁ fun e => ne (faithful _ (by rw [length_sub, e, sub_self])),l₂,ne,fun z => ?_⟩
+  have apart : observedLength ell (D + ab Z) ≠ observedLength ell E := by
+    intro e
+    obtain ⟨Zc,zc,hE⟩ := c
+    exact freeP Zc Z zc ((List.prefix_append Z [q]).trans h)
+      (by rw [hE, zero_add, ← len_ab]) e.symm
+  refine ⟨Z,q,h,lt_of_le_of_ne l₁ apart,l₂,ne,fun z => ?_⟩
   have := sub_eq_zero.mp z
   rw [this] at l₂
   exact lt_irrefl _ l₂
@@ -210,7 +260,7 @@ first sweep has received the digit `a` and the second has not. The retained tile
 the advancing tile `a'`. Any retained cut between the two boundaries is never
 their midpoint. -/
 theorem first_discrepancy (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) {a a' : Fin n} {s s' : List (Fin n)}
     (hA : (g 0).τ = a::s) (hC : (g 0).τ' = a'::s') (short : ell a < ell a') (room : ell a < B) :
     ∃ Z q, Z ++ [q] <+: (g 0).υ ∧
@@ -226,7 +276,7 @@ theorem first_discrepancy (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     refine ⟨by rw [la]; exact (lengths.1 a).le,?_⟩
     simp only [laps, zero_mul, pow_zero, one_mul]
     rw [← len_ab, len_nil, zero_add, la]; exact room
-  obtain ⟨Z,q,h,x,y,n₁,n₂⟩ := straddler lengths hb faithful I W c
+  obtain ⟨Z,q,h,x,y,n₁,n₂⟩ := straddler lengths hb pisot I W c
   rw [la] at x y
   refine ⟨Z,q,h,x,y,n₁,n₂,?_,fun E _ => no_midpoint ne E⟩
   rintro E ⟨T,hT,rfl⟩ le
@@ -261,7 +311,7 @@ when the words following them at the next lap, each as long as its scaled distan
 to the centre, have equal counts. The original pair therefore never shows such a
 pair of equal-count words inside the window. -/
 theorem original_gap (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (I : Itin sigma beta ell P Q B lo hi m k X Y X' Y' g U U' D) {Y₀ Z : List (Fin n)}
     (y : Y₀ <+: (g 0).τ) (z : Z <+: (g 0).υ) (ry : len ell Y₀ < B) (rz : len ell Z ≤ B)
     (cy : 0 ≤ ctr beta ell k U (0 + ab Y₀)) (cz : 0 ≤ ctr beta ell k U (D + ab Z)) :
@@ -271,7 +321,7 @@ theorem original_gap (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) (expan
   obtain ⟨tA,_,tB,_⟩ := I.tracks
   obtain ⟨_,G,_,_,p,l,e⟩ := gap_right lengths tA y ry.le cy
   obtain ⟨_,G',_,_,p',l',e'⟩ := gap_right lengths tB z rz cz
-  obtain ⟨r,i⟩ := gap_residual lengths faithful (I.big expands) e e'
+  obtain ⟨r,i⟩ := gap_residual lengths pisot (I.big expands) e e'
   refine ⟨G,G',p,p',l,l',r,fun q => ?_⟩
   have eq := i.mpr q
   refine (I.orig lengths hb 0 (0 + ab Y₀) ⟨?_,?_⟩).1 ⟨⟨Y₀,y,rfl⟩,⟨Z,z,eq.symm⟩⟩

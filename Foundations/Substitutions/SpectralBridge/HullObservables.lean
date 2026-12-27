@@ -267,7 +267,17 @@ theorem change_le (a : A) {h : ℝ → ℝ} {lo hi b : ℝ} (supp : ∀ s, h s �
     ext s
     simp only [Set.mem_inter_iff, Set.mem_Icc, Finset.coe_union, Finset.coe_sdiff, Set.mem_union, Set.mem_diff,
       Finset.mem_coe, m₁, m₀, mismatch, Set.mem_ofPred_eq]
-    tauto
+    constructor
+    · rintro ⟨hm, hl, hh⟩
+      by_cases hA : (s,a) ∈ tiles T
+      · exact Or.inr ⟨⟨hA, hl, hh⟩, fun h => hm ⟨fun _ => h.1, fun _ => hA⟩⟩
+      · have hB : (s+τ,a) ∈ tiles T := by
+          by_contra hB
+          exact hm ⟨fun h => absurd h hA, fun h => absurd h hB⟩
+        exact Or.inl ⟨⟨hB, hl, hh⟩, fun h => hA h.1⟩
+    · rintro (⟨⟨hB, hl, hh⟩, hn⟩ | ⟨⟨hA, hl, hh⟩, hn⟩)
+      · exact ⟨fun h => hn ⟨h.mpr hB, hl, hh⟩, hl, hh⟩
+      · exact ⟨fun h => hn ⟨h.mp hA, hl, hh⟩, hl, hh⟩
   rw [set, Set.ncard_coe_finset, Finset.card_union_of_disjoint dis]
   have c₁ := card (S₁ \ S₀)
   have c₂ := card (S₀ \ S₁)

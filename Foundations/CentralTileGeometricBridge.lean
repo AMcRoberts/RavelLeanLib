@@ -283,7 +283,7 @@ theorem FourierAnnihilator_antitone
 §15. Duality isomorphism: conjugacy as a first-class object
 ========================================================================= -/
 
-/-- An actual conjugacy, not a theorem-shaped placeholder. -/
+/-- Conjugacy between the source action and its geometric realization. -/
 structure DynamicalConjugacy {X Y : Type*}
     (f : X → X) (g : Y → Y) where
   equiv : X ≃ Y

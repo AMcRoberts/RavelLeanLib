@@ -33,7 +33,7 @@ theorem paid_child (d : ℕ) (b : Fin F.roots) (j : F.Index (d+1) b)
     coincident (F.node (d+1) b j) := by
   obtain ⟨l,_,e⟩ := (F.parent_iff d b (F.parent d b j) j).mpr rfl
   apply child_coincident P.lengths h
-  apply P.sigma.trapSub_mem P.lengths (zero_lt_one.trans P.pisot.2.1) (F.overlaps _ _ _)
+  apply P.sigma.trapSub_mem P.lengths (zero_lt_one.trans_le P.one_le) (F.overlaps _ _ _)
   rw [e]
   exact List.get_mem _ _
 

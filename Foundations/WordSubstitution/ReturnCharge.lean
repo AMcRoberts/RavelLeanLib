@@ -145,24 +145,41 @@ theorem dual_eventually_periodic : ∃ r s : ℕ, r < s ∧
     C.language.first C.language.inflate C.language.right
   exact ⟨r,s,less,repeats C.eta C.height C.onPairs⟩
 
-/-- A nontrivial certified charge PRODUCES a nonzero original dual carrier
-and forces original reducibility. No charge-existence, eigenvalue, or
-finite-order assertion is hidden among the premises. -/
+/-- **Every certified source.** A nontrivial certified charge PRODUCES a nonzero original
+dual carrier, namely the certified cochain itself, together with its period under the
+original dual action. No spectral hypothesis. -/
+theorem nontrivial_source_charge_periodic_carrier
+    (plus minus : A) (D : StrandLattice A)
+    (nonzero : C.evaluate D-C.height minus+C.height plus ≠ 0) :
+    C.eta ≠ 0 ∧ ∃ r s : ℕ, r < s ∧ (action sigma)^[r] C.eta = (action sigma)^[s] C.eta := by
+  refine ⟨fun zero => ?_, C.dual_eventually_periodic⟩
+  have heights := C.height_constant_of_eta_zero zero plus minus
+  apply nonzero
+  simp [evaluate,zero,heights]
+
+/-- The produced carrier forces an ORIGINAL eigenvalue `0` or root of unity. No
+charge-existence, eigenvalue, or finite-order assertion is hidden among the premises. -/
+theorem nontrivial_source_charge_forces_periodic_eigenvalue
+    (plus minus : A) (D : StrandLattice A)
+    (nonzero : C.evaluate D-C.height minus+C.height plus ≠ 0) :
+    ¬ OriginalAperiodic sigma := by
+  intro aper
+  obtain ⟨ne,r,s,less,repeats⟩ := C.nontrivial_source_charge_periodic_carrier plus minus D nonzero
+  apply ne
+  apply aper.action C.eta r s less
+  simp only [Module.End.pow_apply]
+  change (action sigma)^[r] C.eta = (action sigma)^[s] C.eta
+  exact repeats
+
+/-- In particular original reducibility: the Perron root is a real root `> 1`. -/
 theorem nontrivial_source_charge_forces_original_reducibility
     (P : Foundations.Spectral.PerronData sigma) (root : A)
     (plus minus : A) (D : StrandLattice A)
     (nonzero : C.evaluate D-C.height minus+C.height plus ≠ 0) :
-    ¬ Irreducible (originalMatrix sigma).charpoly := by
-  intro irreducible
-  have zero := no_coboundary_of_irreducible sigma C.language.first
-    C.language.inflate C.language.right
-    (by simpa only [action_charpoly] using irreducible) P.lam P.lam_gt_one
-    (by simpa only [action_charpoly] using
-      Foundations.Substitutions.UniformSourceLanguage.original_perron_root sigma P root)
-    C.onPairs
-  have heights := C.height_constant_of_eta_zero zero plus minus
-  apply nonzero
-  simp [evaluate,zero,heights]
+    ¬ Irreducible (originalMatrix sigma).charpoly := fun irreducible =>
+  C.nontrivial_source_charge_forces_periodic_eigenvalue plus minus D nonzero
+    (originalAperiodic_of_irreducible sigma irreducible P.lam P.lam_gt_one
+      (Foundations.Substitutions.UniformSourceLanguage.original_perron_root sigma P root))
 
 end Certificate
 end Foundations.WordSubstitution.ReturnCharge

@@ -519,9 +519,9 @@ theorem adj_step (hℓ : σ.LengthVec β ℓ) (hβ : 0 < β) {o₁ o₂ : Overla
     have hEq : pos ℓ (σ.img o₁.1) (j' + 1) = β * o₁.2.2 + pos ℓ (σ.img o₁.2.1) (k' + 1) := by
       rcases lt_trichotomy (pos ℓ (σ.img o₁.1) (j' + 1))
           (β * o₁.2.2 + pos ℓ (σ.img o₁.2.1) (k' + 1)) with hlt | heq | hgt
-      · have := lenEnd _ (term.1 hlt); nlinarith
+      · have := lenEnd _ (term.1 hlt); linarith
       · exact heq
-      · have := lenEndY _ (term.2.1 hgt); nlinarith
+      · have := lenEndY _ (term.2.1 hgt); linarith
     have hnn : 0 ≤ β * o₂.2.2 := by rw [hu]; simp
     have hX0 := len_img_pos hℓ hβ o₂.1
     have hj0 : idx ℓ (σ.img o₂.1) (β * o₂.2.2) = 0 := by
@@ -874,10 +874,10 @@ theorem trap_aeval_beta (hne : T.Nonempty) :
 end TrapWord
 
 open Polynomial in
-/-- **A real trap carries a full copy of the Perron factor.**  For an irreducible Pisot
+/-- **A real trap carries a full copy of the Perron factor.**  For an invertible Pisot
 substitution, the characteristic polynomial of `M` divides that of the trap transfer: the trap
 duplicates the Perron information already carried by the coincident overlaps. -/
-theorem trap_carries_perron_factor (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem trap_carries_perron_factor (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T) (hne : T.Nonempty) :
@@ -906,13 +906,13 @@ theorem trap_carries_perron_factor (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n
   exact trap_aeval_beta hℓ hβ T hTo hT hne
 
 open Matrix in
-/-- Distinct letters of an irreducible Pisot substitution have distinct lengths. -/
-theorem length_injective_of_irredPisot (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+/-- Distinct letters of an invertible Pisot substitution have distinct lengths. -/
+theorem length_injective_of_invertiblePisot (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) : Function.Injective ℓ := by
   classical
   intro a b hab
   by_contra hne
-  have h0 := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have h0 := σ.lam_injective_of_invertiblePisot hσ hP hℓ
     (fun c => (if c = a then 1 else 0) - (if c = b then 1 else 0)) (by
       simp only [Int.cast_sub, Int.cast_ite, Int.cast_one, Int.cast_zero, mul_sub, mul_ite,
         mul_one, mul_zero, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
@@ -921,8 +921,8 @@ theorem length_injective_of_irredPisot (hσ : σ.IrredPisot) {β : ℝ} {ℓ : F
   simp [hne] at this
 
 open Matrix in
-/-- **Real traps of irreducible Pisot substitutions carry a nilpotent–cyclotomic register.** -/
-theorem irredPisot_trap_register (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+/-- **Real traps of invertible Pisot substitutions carry a nilpotent–cyclotomic register.** -/
+theorem invertiblePisot_trap_register (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T) (hne : T.Nonempty) :
@@ -931,7 +931,7 @@ theorem irredPisot_trap_register (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n �
           (trapWord hℓ (by linarith [hP.2.1]) T hTo hT).mat ^ i ᵥ*
           (trapWord hℓ (by linarith [hP.2.1]) T hTo hT).mat ^ p =
         WordSystem.bdry P N ᵥ* (trapWord hℓ (by linarith [hP.2.1]) T hTo hT).mat ^ i :=
-  trap_boundary_register hℓ _ T hTo hT (length_injective_of_irredPisot hσ hP hℓ) hne
+  trap_boundary_register hℓ _ T hTo hT (length_injective_of_invertiblePisot hσ hP hℓ) hne
 
 /-! ## The nilpotent case: a vanishing register aligns the sheets -/
 

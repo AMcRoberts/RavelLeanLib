@@ -49,49 +49,13 @@ end General
 
 section Pisot
 
-variable (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
-
-/-- The native forms of the theorem, for the packet of all realized overlaps. -/
-theorem packet_consequences : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    let C := packet pisot det lengths
-    ¬ C.HasClosedNCClass ∧ ¬ HasClosedClass C.ncKernel () ∧ (∀ ω, ¬ SourceMassBudget.Packet.ReachesTrap C ω) ∧
-      Tendsto (SourceMassBudget.surviving C.ncKernel) atTop (𝓝 0) ∧
-      (∀ [Nonempty C.NC], C.neutralH.PosDef ∧ C.ncCountMatrix.charpoly.eval C.system.beta ≠ 0 ∧
-        Function.Bijective ((1 : Module.End ℝ (C.NC → ℝ)) - kernelLinearTransfer C.ncKernel ())) := by
-  letI := nodeFintype pisot det lengths
-  letI := Classical.decEq (Node σ β ℓ)
-  intro C
-  have paths : ∀ i : C.NC, C.ReachesCoincidence i := access pisot det lengths
-  refine ⟨fun h => C.closed_nc_iff_not_all_reach.mp h paths,no_closed_kernel C paths,no_reaches_trap C paths,
-    surviving_tendsto_zero C paths,fun {_} => ⟨C.neutral_posDef_of_all_reach paths,
-      C.neutral_charpoly_nonzero_iff_all_reach.mpr paths,
-      (boundary_bijective_iff_no_closed_class C.ncKernel ()).mpr (no_closed_kernel C paths)⟩⟩
+variable (one_le : 1 ≤ β) (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (lengths : σ.LengthVec β ℓ)
 
 end Pisot
 
 section Budget
 
 open PisotSpec.SourceMassBudget PisotSpec.SourceMassBudget.Native
-
-/-- With realized seeds, the source kernel of any finite complete carrier has no closed class: all mass escapes. -/
-theorem source_budget (hσ : σ.IrredPisot) (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    (D : Finset (Overlap n)) (closed : ∀ o ∈ D, ∀ t, σ.IsChild β ℓ o t → t ∈ D) (seed : Overlap n → Prop)
-    (real : ∀ o, seed o → σ.RealOverlap β ℓ o) (covered : ∀ o, seed o → o ∈ proper ℓ D) :
-    let K := Packet.kernel (Native.packet σ β ℓ pisot.2.1 lengths D closed) (seedSet ℓ D seed)
-    ¬ HasClosedClass K () ∧ verdict K = 0 ∧ Tendsto (surviving K) atTop (𝓝 0) := by
-  intro K
-  have no : ¬ HasClosedClass K () := by
-    intro h
-    obtain ⟨T,ok,cl,v,hv,s,hs,path⟩ := (packet_owns_iff σ β ℓ pisot.2.1 lengths D closed seed covered).mp
-      ((Packet.kernel_closed_iff_owns _ _).mp h)
-    have actual : ∀ w, Relation.ReflTransGen (σ.IsChild β ℓ) s w → σ.RealOverlap β ℓ w := by
-      intro w path
-      induction path with
-      | refl => exact real s hs
-      | tail _ step ih => exact realOverlap_child_realized σ β (zero_lt_one.trans pisot.2.1) ℓ lengths ih step
-    exact Resolution.pisot_conjecture n σ hσ ⟨β,ℓ,pisot,lengths,T,⟨v,hv,actual v path⟩,ok,cl⟩
-  have zero : verdict K = 0 := if_neg no
-  exact ⟨no,zero,zero ▸ surviving_tendsto K⟩
 
 end Budget
 

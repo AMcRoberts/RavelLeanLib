@@ -75,67 +75,6 @@ theorem vertical (x y : Fin n) (ne : x ≠ y) (k j : ℕ) :
   simp only [cell,List.singleton_append,chain,Pi.sub_apply,Pi.add_apply,
     Pi.single_eq_same,Pi.single_eq_of_ne ne.symm,add_zero,zero_add,step]
 
-theorem sheet_slow (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) (x y : Fin n)
-    (ν : History.Law) (i K : ℕ) :
-    TileChains.Slow sigma beta (sheet x y ν i K) :=
-  every_closed_slow hn pisot irreducible lengths _ (sheet_closed x y ν i K)
-
-/-- The dichotomy used in NoRealTrap.no_real_trap, applied to the two
-first letters of the transposed return pair. -/
-theorem common_origin (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) {x y : Fin n} (ne : x ≠ y) :
-    ∃ m A, Below sigma m (y,0) A ∧ Below sigma m (x,0) A := by
-  classical
-  by_contra! no
-  let lo := lft ell ((y,0) : Tile n)
-  let hi := min (rgt ell ((y,0) : Tile n)) (rgt ell ((x,0) : Tile n))
-  have eq : lft ell ((x,0) : Tile n) = lo := rfl
-  have room : lo < hi := lt_min (lft_lt_rgt lengths _)
-    (eq ▸ lft_lt_rgt lengths ((x,0) : Tile n))
-  have sep : ((y,0) : Tile n) ≠ (x,0) :=
-    fun e => ne (congrArg Prod.fst e).symm
-  have F : Family sigma beta ell (fun a b => a = b) lo hi
-      ({(y,0),(x,0)} : Finset (Tile n)) := by
-    refine ⟨room,?_,?_⟩
-    · intro P hP
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hP
-      rcases hP with rfl|rfl
-      · exact ⟨le_rfl,min_le_left _ _⟩
-      · exact ⟨eq.le,min_le_right _ _⟩
-    · intro P hp Q hq pq m A B ha hb _ _ same label
-      have e : A = B := Prod.ext label same
-      subst B
-      simp only [Finset.mem_insert,Finset.mem_singleton] at hp hq
-      rcases hp with rfl|rfl <;> rcases hq with rfl|rfl
-      · exact pq rfl
-      · exact no m A ha hb
-      · exact no m A hb ha
-      · exact pq rfl
-  exact not_slow lengths pisot.2.1 sep F
-    (u₁ := [y]++[x]) (u₂ := [x]++[y]) (D₀ := 0)
-    ⟨0,by simp⟩ ⟨0,by simp⟩ (by simp [cut,ab_nil]) (by simp [cut,ab_nil])
-    (every_closed_slow hn pisot irreducible lengths _ (pair_closed [y] [x] 0))
-
-/-- The displacement from one initial label to the other is zero at
-every occupied site. Translate back only after choosing the common
-descendant. Depth is independent of mark, edge, and horizon. -/
-theorem all_sites (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) {x y : Fin n} (ne : x ≠ y) :
-    ∃ m A, ∀ k j : ℕ, ∃ B,
-      B = shift ((sigma.mat^m) *ᵥ site x y k j) A ∧
-      Below sigma m (y,site x y k j) B ∧ Below sigma m (x,site x y k j) B := by
-  obtain ⟨m,A,left,right⟩ := common_origin hn pisot irreducible lengths ne
-  refine ⟨m,A,fun k j => ⟨_,rfl,?_,?_⟩⟩
-  · simpa only [ResetBranching.shift,zero_add] using below_shift (site x y k j) left
-  · simpa only [ResetBranching.shift,zero_add] using below_shift (site x y k j) right
-
 /-- The signed erasure step in UnmatchedDecay, before evaluation.
 Both occurrences are removed from their original indexed rows. -/
 theorem erase_shared (lengths : sigma.LengthVec beta ell)
@@ -172,28 +111,6 @@ theorem erased_cell (lengths : sigma.LengthVec beta ell)
     abel
   rw [split,infl_add,erase_shared lengths left right,infl_sub,infl_tl lengths,infl_tl lengths]
   rfl
-
-/-- One depth is chosen before the record, starting radius and horizon.
-The two tails and the complementary descendants retain their signs. -/
-theorem erased_sheet (hn : 2 ≤ n)
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) {x y : Fin n} (ne : x ≠ y) :
-    ∃ (m : ℕ) (A : Tile n), ∀ (ν : History.Law) (i K : ℕ),
-      infl sigma m (sheet x y ν i K) =
-        ∑ k ∈ Finset.range K, ∑ j ∈ free ν i k,
-          remainder sigma m x y (site x y k j)
-            (ResetBranching.shift ((sigma.mat^m) *ᵥ site x y k j) A) := by
-  obtain ⟨m,A,sites⟩ := all_sites hn pisot irreducible lengths ne
-  refine ⟨m,A,fun ν i K => ?_⟩
-  rw [sheet,infl_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [infl_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  obtain ⟨B,rfl,left,right⟩ := sites k j
-  exact erased_cell lengths left right
 
 /-- Refine the two words of the cell first, then cancel at their shared
 addresses. This is the two-order step of no_real_trap under infl_chain. -/

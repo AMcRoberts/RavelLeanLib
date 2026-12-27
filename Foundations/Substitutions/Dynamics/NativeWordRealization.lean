@@ -368,8 +368,9 @@ theorem native_trap_fully_realized_graph (sigma : Subst n)
         (letI : Fintype W := finite.fintype;
           sigma.mat.charpoly.map (Int.castRingHom ℚ) ∣
             (originalGraphMatrix sigma ell W closedW).charpoly.map (Int.castRingHom ℚ)) := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   obtain ⟨V,finite,nonempty,lift,within,reaches,legalV,closedV⟩ :=
-    native_trap_has_finite_original_lift sigma irreducible beta ell lengths T seed root realized legal closed
+    native_trap_has_finite_original_lift sigma beta ell lengths faithful T seed root realized legal closed
   have realizedV (v : OriginalOverlap n) (hv : v∈V) :=
     nativeReach_realized sigma beta positive_beta ell lengths seed realized (reaches v hv)
   let W := exchangeClosure V

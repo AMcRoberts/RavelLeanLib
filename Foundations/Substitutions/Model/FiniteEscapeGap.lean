@@ -92,7 +92,7 @@ theorem fixed_zero_of_block_escape (K : Kernel Node Act Edge) (a : Act)
   rw [iterNeg h] at down
   have mass := mul_le_mul_of_nonneg_left (escape s) (abs_nonneg (f s))
   have bound : |f s| ≤ |f s| * q := abs_le.mpr ⟨by linarith,by linarith⟩
-  nlinarith
+  exact lt_irrefl (0:ℝ) (by linear_combination bound + mul_pos positive (sub_pos.mpr strict))
 
 /-- The finite survival operator on real node observables. -/
 def kernelLinearTransfer (K : Kernel Node Act Edge) (a : Act) : Module.End ℝ (Node → ℝ) where

@@ -173,14 +173,14 @@ theorem modulus_mul_le_one (μ : Measure T) [μ.IsAddHaarMeasure] (φ : T ≃+ T
       subst h1; subst h2
       refine ⟨⟨a, ha, rfl⟩, ?_⟩
       simp only [Set.mem_Ioo] at hb ⊢
-      constructor <;> nlinarith [hb.1, hb.2]
+      exact ⟨by linear_combination mul_lt_mul_of_pos_left hb.1 hk, mul_lt_mul_of_pos_left hb.2 hk⟩
     · rintro ⟨⟨a, ha, rfl⟩, h⟩
       simp only [Set.mem_Ioo] at h
       refine ⟨(a, t / lam ^ k), ⟨ha, ?_⟩, ?_⟩
       · simp only [Set.mem_Ioo]
         constructor
-        · rw [lt_div_iff₀ hk]; nlinarith [h.1]
-        · rw [div_lt_iff₀ hk]; nlinarith [h.2]
+        · rw [lt_div_iff₀ hk]; linear_combination h.1
+        · rw [div_lt_iff₀ hk]; linear_combination h.2
       · rw [hFform]
         simp only
         congr 1

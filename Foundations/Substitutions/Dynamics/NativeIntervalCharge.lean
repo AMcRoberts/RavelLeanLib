@@ -71,12 +71,11 @@ theorem Lam_intervalCharge (ell : Fin n → ℝ)
   rw [Lam_maxLift,Lam_sub,Lam_minLift,Lam_maxLift,Lam_add,Lam_add,Lam_single,Lam_single]
   simp [Lam]
 
-theorem intervalCharge_swap (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+theorem intervalCharge_swap
+    (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell))
     (D : Fin n → ℚ) (a : Fin n) (E : Fin n → ℚ) (b : Fin n) :
     intervalCharge ell D a E b=intervalCharge ell E b D a := by
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   rw [Lam_intervalCharge,Lam_intervalCharge]
   unfold intervalOverlap
   rw [min_comm (Lam ell E+ell b) (Lam ell D+ell a),max_comm (Lam ell E) (Lam ell D)]
@@ -100,11 +99,9 @@ theorem originalIntervalCharge_observed_exchange (ell : Fin n → ℝ)
   rw [min_comm (Lam ell v.2.2 + ell v.2.1) (Lam ell 0 + ell v.1),
     max_comm (Lam ell v.2.2) (Lam ell 0)]
 
-/-- The interval copy is EVEN under exchanging the two sheets. It must
-not be counted as the missing antisymmetric carrier or extra original factor. -/
-theorem originalIntervalCharge_exchange (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+/-- The interval charge is invariant under sheet exchange. -/
+theorem originalIntervalCharge_exchange
+    (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell))
     (v : OriginalOverlap n) :
     originalIntervalCharge ell (v.2.1,v.1,-v.2.2)=originalIntervalCharge ell v := by
   have translated := intervalCharge_translate ell 0 v.2.1 (-v.2.2) v.1 v.2.2
@@ -112,7 +109,7 @@ theorem originalIntervalCharge_exchange (sigma : Subst n)
   unfold originalIntervalCharge
   change intervalCharge ell 0 v.2.1 (-v.2.2) v.1=intervalCharge ell 0 v.1 v.2.2 v.2.1
   rw [← translated]
-  exact intervalCharge_swap sigma irreducible beta ell lengths _ _ _ _
+  exact intervalCharge_swap ell faithful _ _ _ _
 
 def nativeGeometry (sigma : Subst n) (beta : ℝ) (ell : Fin n → ℝ) :
     SubstitutionData (Fin n) ℝ := ⟨beta,sigma.img,ell⟩
@@ -192,6 +189,19 @@ theorem originalIntervalCharge_nonzero (sigma : Subst n) (beta : ℝ)
   intro zero
   simp [zero,Lam] at positive
 
+/-- A legal overlap has POSITIVE observed interval mass. -/
+theorem originalIntervalCharge_observed_pos (sigma : Subst n) (beta : ℝ)
+    (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell) (v : OriginalOverlap n)
+    (legal : Subst.IsOverlap ell (originalProjection ell v)) :
+    0 < Lam ell (originalIntervalCharge ell v) := by
+  have geometric : InteriorOverlap (nativeGeometry sigma beta ell) (nativePairState ell v) := by
+    dsimp only [InteriorOverlap,nativeGeometry,nativePairState]
+    change Lam ell v.2.2<ell v.1 ∧ -ell v.2.1<Lam ell v.2.2 at legal
+    constructor <;> linarith [legal.1,legal.2]
+  have positive := overlap_mass_positive (nativeGeometry sigma beta ell) lengths.1
+    (nativePairState ell v) geometric
+  rwa [← Lam_originalIntervalCharge sigma beta ell v] at positive
+
 /-- Zero physical overlap is an observation in the length quotient,
 independently of the additional original factors. -/
 theorem originalIntervalCharge_observed_zero_of_nonoverlap (sigma : Subst n)
@@ -210,11 +220,10 @@ theorem originalIntervalCharge_observed_zero_of_nonoverlap (sigma : Subst n)
 /-- Removing a genuinely nonoverlapping cell loses the ZERO original
 vector. This does not remove any coincidence or positive-mass exit. -/
 theorem originalIntervalCharge_zero_of_nonoverlap (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (beta : ℝ) (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell))
     (v : OriginalOverlap n) (notOverlap : ¬Subst.IsOverlap ell (originalProjection ell v)) :
     originalIntervalCharge ell v=0 := by
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   simpa [Lam] using originalIntervalCharge_observed_zero_of_nonoverlap sigma beta ell v notOverlap
 
 theorem Lam_list_sum (ell : Fin n → ℝ) (xs : List (Fin n → ℚ)) :
@@ -258,13 +267,13 @@ theorem original_interval_conservation_observed (sigma : Subst n)
 contribute zero mass. Injectivity forces the full ORIGINAL vector identity.
 This is the first incidence copy, not an extra original factor. -/
 theorem original_interval_conservation (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (v : OriginalOverlap n) :
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (v : OriginalOverlap n) :
     ((allIndexPairs (nativeGeometry sigma beta ell) (nativePairState ell v)).map
       (rawIntervalCharge sigma ell v)).sum =
         (sigma.mat.map (Int.castRingHom ℚ)).mulVec (originalIntervalCharge ell v) := by
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   rw [Lam_mulVec sigma.mat beta ell lengths.2]
   exact original_interval_conservation_observed sigma beta beta_nonnegative ell lengths v
 

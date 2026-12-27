@@ -338,7 +338,7 @@ def Chain : List (PTile Label) → ℝ → ℝ → Prop
   | [], a, b => a = b
   | u :: l, a, b => u.left = a ∧ Chain l (u.left + sys.length u.label) b
 
-variable (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+variable (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a)
 
 include hell hb hlen in
@@ -462,7 +462,7 @@ theorem sub_sorted : ∀ (n : ℕ) (t : PTile Label), (sub sys n t).Pairwise (Be
     have bn : 0 ≤ sys.beta ^ n := pow_nonneg (by linarith) n
     have := mul_le_mul_of_nonneg_left hcd bn
     unfold Before at *
-    nlinarith
+    linear_combination x2 + this + y1
 
 end TranslateCover
 
@@ -519,7 +519,7 @@ theorem disjoint_before (hell : ∀ a, 0 < sys.length a) {c d : PTile Label}
     refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
   exact Set.disjoint_iff.mp h hmem
 
-variable (hell : ∀ a, 0 < sys.length a) (hb : 1 < sys.beta)
+variable (hell : ∀ a, 0 < sys.length a) (hb : 0 < sys.beta)
     (hlen : ∀ a, wordLength sys.length (sys.word a) = sys.beta * sys.length a)
 
 open Classical in
@@ -547,11 +547,11 @@ theorem subFamily_disjoint (n : ℕ) (F : Finset (PTile Label)) (hF : TileDisjoi
     · apply before_disjoint sys
       unfold Before at h ⊢
       have := mul_le_mul_of_nonneg_left h bn
-      nlinarith
+      linear_combination x2 + this + y1
     · apply (before_disjoint sys _).symm
       unfold Before at h ⊢
       have := mul_le_mul_of_nonneg_left h bn
-      nlinarith
+      linear_combination y2 + this + x1
 
 /-- Finite-complement covering. -/
 def CoversFin (F : Finset (PTile Label)) (J : Set ℝ) : Prop :=

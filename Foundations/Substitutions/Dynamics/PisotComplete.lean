@@ -42,7 +42,7 @@ theorem completeness : Completeness := by
     · exact ⟨m, rfl⟩
   classical
   set M := σ.mat
-  obtain ⟨w, lam, hlam, hw⟩ := exact_lengths M β hP hdet ℓ hLV.1 hLV.2
+  obtain ⟨w, lam, hlam, hw⟩ := exact_lengths M β hP ℓ hLV.1 hLV.2
   obtain ⟨L, Lq, D, Dq, i0, hD, hDq, hLq, hS⟩ := stein_cert_of_pisot M (Nat.succ_pos m) β hP hdet
   have hirr := irreducible_rat_of_pisot M β hP hdet
   have hβR := pisot_real_root _ β hP
@@ -59,7 +59,7 @@ theorem completeness : Completeness := by
     have : realVal (u.2.2 - u'.2.2) β = 0 := by
       rw [realVal_sub]; field_simp at h3; linarith
     have := hind _ this
-    ext <;> simp_all [sub_eq_zero]
+    exact Prod.ext h1 (Prod.ext h2 (sub_eq_zero.mp this))
   set DS : Finset (Fin (m + 1) × Fin (m + 1) × (Fin (m + 1) → ℚ)) := T.preimage g hginj
   let c0 : Cert m := ⟨σ.img, fun i => M.charpoly.coeff i, 0, 0, L, Lq, D, Dq, i0, w, k, a0, wi, wj, r1, r2,
     DS.toList⟩

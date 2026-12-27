@@ -82,9 +82,9 @@ theorem cnt_children_zero (W : A → ℝ) (hW : ∀ a, 0 ≤ W a) (σ : A → Li
     apply hn
     constructor
     · -- t.1 < s.1 + W s.2
-      have : lam * t.1 < lam * (s.1 + W s.2) := by nlinarith
+      have : lam * t.1 < lam * (s.1 + W s.2) := by linear_combination e1 + h1 + c2
       exact lt_of_mul_lt_mul_left this hlam.le
-    · have : lam * s.1 < lam * (t.1 + W t.2) := by nlinarith
+    · have : lam * s.1 < lam * (t.1 + W t.2) := by linear_combination c1 + h2 + e2
       exact lt_of_mul_lt_mul_left this hlam.le
   simp [this]
 

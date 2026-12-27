@@ -96,14 +96,13 @@ theorem in_envelope {D : Finset (Addr n)} (sub : S ⊆ D) {j : Fin n}
 
 /-- One finite-place resolution works for every legal cut and every
 observation time in the given chart, with no bound on elapsed time. -/
-theorem finite_phase_replay (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |σ.mat.det|) (D : Finset (Addr n)) :
+theorem finite_phase_replay (deep : NoDivisible σ.mat) (D : Finset (Addr n)) :
     ∃ k : ℕ, ∀ (S V : Finset (Addr n)), S ⊆ D → V ⊆ D → ConvexCut S → ConvexCut V →
       ∀ (u : Fin n → ℝ) (t : ℝ), 0 ≤ t →
       future S (date S u) t = future V (date V u) t →
       sameMarks (phase σ k) S V u t →
       ∀ y ∈ future S (date S u) t, date S u y = date V u y := by
-  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat irr nonunit (envelope (envelope D))
+  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat deep (envelope (envelope D))
   refine ⟨k,fun S V sd vd cs cv u t now eq marks => replay cs cv now eq ?_⟩
   intro x hx j hj
   have mem := sd (Finset.mem_filter.mp hj).1
@@ -237,10 +236,9 @@ theorem event_cursor {D : Finset (Addr n)} (sd : S ⊆ D) (hx : x ∈ S) (u : Fi
     ⟨sd hx, sd (origin_spec u hx).1⟩,rfl⟩,(date_legal S u).1 _ hx,rfl⟩
 
 theorem relative_phase_separates
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |σ.mat.det|) (D : Finset (Addr n)) :
+    (deep : NoDivisible σ.mat) (D : Finset (Addr n)) :
     ∃ k, Set.InjOn (phase σ k) (↑(envelope (envelope D)) : Set (Addr n)) := by
-  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat irr nonunit
+  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat deep
     (envelope (envelope (envelope D)))
   refine ⟨k,fun a ha b hb eq => ?_⟩
   rw [phase,phase,QuotientAddGroup.eq_iff_sub_mem] at eq

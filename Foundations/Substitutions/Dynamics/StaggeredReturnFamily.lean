@@ -473,7 +473,7 @@ theorem finite_returns_of_connected_expansion [Finite A] [Nonempty A] (F : A →
       cases rest with
       | nil =>
         simp [edges,same] at total
-        nlinarith [positive mark]
+        exact (lt_irrefl (0:ℝ) (by linear_combination mul_lt_mul_of_pos_right greater (positive mark) - total)).elim
       | cons b tail => simp
   have full : ∀ a, (∃ m, a ∈ wordIter H m mark) → mark ∈ H a := by
     intro a ha

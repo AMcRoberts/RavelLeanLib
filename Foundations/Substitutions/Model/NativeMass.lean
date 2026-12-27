@@ -47,8 +47,8 @@ theorem row_bound (p u : V → ℝ) (k : V) (p0 : ∀ i, 0 ≤ p i) (p1 : ∑ i,
       have kj : k ≠ j := fun h => hj (h ▸ rfl)
       by_cases e : i = j
       · subst e
-        simp [x,y,hi]
-        nlinarith
+        simp only [x, y, if_neg hi, if_true, eq_self_iff_true]
+        exact le_of_eq (by ring)
       · by_cases ij : u i = u j
         · simp [x,y,hi,hj,ki,kj,e,ij]
           exact mul_nonneg (p0 i) (p0 j)
@@ -73,7 +73,7 @@ theorem row_bound (p u : V → ℝ) (k : V) (p0 : ∀ i, 0 ≤ p i) (p1 : ∑ i,
     simp
   rw [expand]
   change _ ≤ -∑ i, y i^2
-  nlinarith
+  linear_combination (-2 * ∑ i, y i) * X + mul_nonneg Y0 Y0 + 2 * mul_le_mul_of_nonneg_left p1 Y0
 
 end Row
 
@@ -146,47 +146,7 @@ end Packet
 
 section Pisot
 
-variable (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
-
-theorem velocity_ne_zero (size : 2 ≤ n) : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    velocity (packet pisot det lengths) ≠ 0 := by
-  let _ := nodeFintype pisot det lengths
-  let _ := Classical.decEq (Node σ β ℓ)
-  intro zero
-  let C := packet pisot det lengths
-  have hb := zero_lt_one.trans pisot.2.1
-  have no (i : Node σ β ℓ) : C.coincidence i = false ↔ ¬ coincident i.1 := by
-    rw [← coincidence_iff pisot det lengths i,Bool.not_eq_true]
-  apply OffsetMotion.not_still size pisot (Resolution.rational_irreducible det pisot) det lengths
-  intro o c ro no' child nc
-  have rc := realOverlap_child_realized σ β hb ℓ lengths ro child
-  by_contra ne
-  let a : C.NC := ⟨⟨o,ro⟩,(no _).mpr no'⟩
-  let b : C.NC := ⟨⟨c,rc⟩,(no _).mpr nc⟩
-  obtain ⟨e,he,eq⟩ := mem_of_child child
-  have hit : C.target a.val e.1 = b.val := C.state_injective ((C.child_normalises a.val e he).symm.trans eq)
-  have positive : 0 < C.neutralSurvival a b := C.full_entry_positive_of_child a.val b.val ⟨e,he,hit⟩
-  have z := edge_of_velocity_zero C zero a b (by
-    change c.2.2 - 0 ≠ o.2.2 - 0
-    rwa [sub_zero,sub_zero])
-  exact positive.ne' z
-
-/-- The native mass gap of every irreducible Pisot substitution on at least two letters is positive. -/
-theorem massGap_pos (size : 2 ≤ n) : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∃ _ : Nonempty (packet pisot det lengths).NC, 0 < massGap (packet pisot det lengths) := by
-  let _ := nodeFintype pisot det lengths
-  let _ := Classical.decEq (Node σ β ℓ)
-  have ne := nc_nonempty pisot det lengths size
-  exact ⟨ne,(massGap_pos_iff _ (access pisot det lengths)).mpr (velocity_ne_zero pisot det lengths size)⟩
-
-/-- The same, with the inflation factor and the tile lengths supplied by the substitution. -/
-theorem irreduciblePisot_massGap (size : 2 ≤ n) (hσ : σ.IrredPisot) :
-    ∃ (β : ℝ) (ℓ : Fin n → ℝ) (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ),
-      letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-      ∃ _ : Nonempty (packet pisot det lengths).NC, 0 < massGap (packet pisot det lengths) := by
-  obtain ⟨det,β,pisot⟩ := hσ
-  obtain ⟨ℓ,lengths⟩ := Resolution.exists_lengthVec det pisot
-  exact ⟨β,ℓ,pisot,det,lengths,massGap_pos pisot det lengths size⟩
+variable (one_le : 1 ≤ β) (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (lengths : σ.LengthVec β ℓ)
 
 end Pisot
 

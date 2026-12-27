@@ -43,7 +43,7 @@ theorem separation (T : ℕ) : ∀ X : Fin n → List (Fin n), (countMat X).det 
         (Finset.mem_univ b)).trans total
     wlog short : (X a).length ≤ (X c).length generalizing a c s t
     · exact this c a t s ne.symm len' len eq.symm (by omega)
-    have KT : T+1 ≤ K := by nlinarith
+    have KT : T+1 ≤ K := (Nat.le_mul_of_pos_right (T+1) (Nat.succ_pos _)).trans big.le
     have pre (b : Fin n) (u : List (Fin n)) : ((b::u).flatMap X).take K =
         X b ++ (u.flatMap X).take (K - (X b).length) := by
       rw [List.flatMap_cons, List.take_append, List.take_of_length_le ((each b).trans KT)]
@@ -116,9 +116,12 @@ theorem separation (T : ℕ) : ∀ X : Fin n → List (Fin n), (countMat X).det 
       rw [List.length_append]
       omega
     have big' : T*(T+1) < K - (X a).length := by
-      have := each a
-      have : T*(T+1) + (T+1) < K := by nlinarith
-      omega
+      apply Nat.lt_sub_iff_add_lt.mpr
+      calc
+        T*(T+1) + (X a).length ≤ T*(T+1) + (T+1) := Nat.add_le_add_left (each a) _
+        _ = (T+1)*(T+1) := (Nat.succ_mul T (T+1)).symm
+        _ ≤ (T+1)*(T+1+1) := Nat.mul_le_mul_left _ (Nat.le_succ _)
+        _ < K := big
     rw [← re s] at tailEq lenS
     cases hs : s.flatMap ρ with
     | nil => rw [hs] at lenS; simp at lenS; omega
@@ -156,12 +159,16 @@ theorem first_difference (K : ℕ) : ∀ w w' : List (Fin n), K ≤ w.length →
           exact ⟨c::h,d,r,d',r',by simp [e₁],by simp [e₂],e₃,by simpa using e₄⟩
         · exact ⟨[],c,w,c',w',rfl,rfl,e,by simp⟩
 
-/-- The same statement for one literal substitution level. -/
-theorem image_split (sigma : Subst n) (det : sigma.mat.det ≠ 0) :
-    ∃ K, ∀ (a c : Fin n) (s t : List (Fin n)), a ≠ c →
+/-- **Letter separation at one level**: the images of two words with different first letters
+part within `K` letters. -/
+def ImageSplit (sigma : Subst n) : Prop :=
+  ∃ K, ∀ (a c : Fin n) (s t : List (Fin n)), a ≠ c →
       K ≤ ((a::s).flatMap (sigma.iter 1)).length → K ≤ ((c::t).flatMap (sigma.iter 1)).length →
       ∃ h d r d' r', (a::s).flatMap (sigma.iter 1) = h ++ d::r ∧
-        (c::t).flatMap (sigma.iter 1) = h ++ d'::r' ∧ d ≠ d' ∧ h.length < K := by
+        (c::t).flatMap (sigma.iter 1) = h ++ d'::r' ∧ d ≠ d' ∧ h.length < K
+
+/-- An invertible matrix separates letters at one literal substitution level. -/
+theorem image_split (sigma : Subst n) (det : sigma.mat.det ≠ 0) : ImageSplit sigma := by
   have one (a : Fin n) : sigma.iter 1 a = sigma.img a := by simp [Subst.iter]
   have det' : (countMat (sigma.iter 1)).det ≠ 0 := by
     have e : countMat (sigma.iter 1) = sigma.mat := by
@@ -341,7 +348,7 @@ set_option maxHeartbeats 2000000 in
 /-- A fork is followed by a fork one level deeper, within `K` tiles of the old
 reset. Arms and both occurrences are kept; the advancing arm may change. -/
 theorem adv_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0)
+    (pisot : IsPisotPoly sigma.mat.charpoly beta)
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) (roof : ℝ) (cap : ∀ a, ell a ≤ roof)
     (K : ℕ) (split : ∀ (a c : Fin n) (s t : List (Fin n)), a ≠ c →
       K ≤ ((a::s).flatMap (sigma.iter 1)).length → K ≤ ((c::t).flatMap (sigma.iter 1)).length →
@@ -395,7 +402,7 @@ theorem adv_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     have : (w.length:ℝ)*roof < K*roof := mul_lt_mul_of_pos_right (by exact_mod_cast lt) roof0
     linarith
   obtain ⟨h,d,t,d',t',ew,ew',dd',hK⟩ := split a a' s s' aa'
-    (count _ (by rw [← eτ, hw]; nlinarith)) (count _ (by rw [← eτ', hw']; nlinarith))
+    (count _ (by rw [← eτ, hw]; linear_combination rX + top₁ + far + roof0 - endw)) (count _ (by rw [← eτ', hw']; linear_combination rX' + top₁' + far + roof0 - endw'))
   rw [← eτ, hw] at ew
   rw [← eτ', hw'] at ew'
   have hlen : len ell h ≤ K*roof := (len_le ell roof cap h).trans
@@ -405,18 +412,16 @@ theorem adv_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   obtain ⟨f,hf⟩ : ∃ f, f = beta*observedLength ell x + len ell h := ⟨_,rfl⟩
   have flo : beta*observedLength ell x ≤ f := by linarith
   have fhi : f ≤ beta*observedLength ell x + K*roof := by linarith
-  have fin₁ : f < beta*(beta^m*hi) := by nlinarith
-  have fin₂ : f + beta*observedLength ell v < beta*(beta^m*hi) := by nlinarith
+  have fin₁ : f < beta*(beta^m*hi) := by linear_combination fhi + top₁ + far + roof0
+  have fin₂ : f + beta*observedLength ell v < beta*(beta^m*hi) := by linear_combination fhi + top₁' + far + roof0
   have wpos (w : List (Fin n)) (i : ℕ) : observedLength ell (ab (w.take i)) = pos ell w i :=
     (pos_cut ell w i).symm
   -- no common cut
   have seam (A B : Tile n) (hA : Below sigma (m+1) X A) (hB : Below sigma (m+1) Y B)
       (p : beta*observedLength ell x ≤ lft ell A) (p' : lft ell A ≤ f) : lft ell A ≠ lft ell B := by
     intro e
-    refine F.free X hX Y hY ne (m+1) A B hA hB (by rw [pm, mul_assoc]; linarith)
-      (by rw [pm, mul_assoc]; linarith) ?_ trivial
-    simp only [lft] at e
-    exact sub_eq_zero.mp (faithful _ (by rw [length_sub, e, sub_self]))
+    exact F.free_lft pisot lengths hX hY ne hA hB (by rw [pm, mul_assoc]; linarith)
+      (by rw [pm, mul_assoc]; linarith) e
   have tz : f - beta*observedLength ell y < pos ell z z.length := by rw [pos_all]; linarith
   have bz : 0 ≤ f - beta*observedLength ell y := by
     have := mul_lt_mul_of_pos_left yx hb
@@ -568,7 +573,7 @@ theorem Adv.lt {m : ℕ} {X Y X' Y' : Tile n} {r : Rec n} (A : Adv sigma ell m X
 
 set_option maxHeartbeats 1000000 in
 theorem fork_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) {lo hi : ℝ} {S : Finset (Tile n)}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) {lo hi : ℝ} {S : Finset (Tile n)}
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) (roof : ℝ) (cap : ∀ a, ell a ≤ roof)
     (roof0 : 0 < roof)
     (K : ℕ) (split : ∀ (a c : Fin n) (s t : List (Fin n)), a ≠ c →
@@ -585,7 +590,7 @@ theorem fork_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   have k0 : 0 < ((K:ℝ)+1)*roof := by positivity
   have ρ0 : 0 < ρ := by
     by_contra! le
-    nlinarith
+    exact lt_irrefl (0:ℝ) (by linear_combination k0 + rρ + mul_le_mul_of_nonneg_left le (sub_nonneg.mpr expands.le))
   have far : ((K:ℝ)+1)*roof < beta*ρ := by linarith
   have pm : beta^(m+1) = beta*beta^m := pow_succ' _ _
   have Kr : (K:ℝ)*roof ≤ (K+1)*roof := by linarith
@@ -604,7 +609,7 @@ theorem fork_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   rcases side with A | A
   · have er : ev ell r = observedLength ell r.x := max_eq_left A.lt.le
     rw [er] at g₁ g₂ g₃ g₄ wrap ⊢
-    obtain ⟨r₁,link,⟨B,b₁,b₂⟩ | ⟨B,b₁,b₂⟩⟩ := adv_step lengths expands faithful F roof cap K split
+    obtain ⟨r₁,link,⟨B,b₁,b₂⟩ | ⟨B,b₁,b₂⟩⟩ := adv_step lengths expands pisot F roof cap K split
       hX hY hX' hY' ne A g₁ g₂ g₃ far
     · have w := wrap _ r₁ link.1 (max_eq_left B.lt.le) b₁ b₂
       exact ⟨r₁,link,⟨Or.inl B,w.1⟩,w.2⟩
@@ -612,7 +617,7 @@ theorem fork_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
       exact ⟨r₁,link,⟨Or.inr B,w.1⟩,w.2⟩
   · have er : ev ell r = observedLength ell r.y := max_eq_right A.lt.le
     rw [er] at g₁ g₂ g₃ g₄ wrap ⊢
-    obtain ⟨r₁,link,⟨B,b₁,b₂⟩ | ⟨B,b₁,b₂⟩⟩ := adv_step lengths expands faithful F roof cap K split
+    obtain ⟨r₁,link,⟨B,b₁,b₂⟩ | ⟨B,b₁,b₂⟩⟩ := adv_step lengths expands pisot F roof cap K split
       hY hX hY' hX' ne.symm A g₁ g₂ g₃ far
     · have w := wrap _ r₁.swap link.1 (max_eq_right B.lt.le) b₁ b₂
       exact ⟨r₁.swap,link.swap,⟨Or.inr B,w.1⟩,w.2⟩
@@ -622,7 +627,7 @@ theorem fork_step (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
 set_option maxHeartbeats 1000000 in
 /-- The branch on a two-member family is a fork with all four placed arms. -/
 theorem branch_fork (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) {lo hi : ℝ} {S : Finset (Tile n)}
+    (pisot : IsPisotPoly sigma.mat.charpoly beta) {lo hi : ℝ} {S : Finset (Tile n)}
     (F : Family sigma beta ell (fun _ _ => True) lo hi S) (two : S.card = 2)
     {m : ℕ} {e w : ℝ} {v : Fin n → ℤ} {γ : Tile n} (br : Branch sigma beta ell lo hi S m e w v γ) :
     ∃ X ∈ S, ∃ Y ∈ S, ∃ X' ∈ S, ∃ Y' ∈ S, X ≠ Y ∧ X' ≠ Y' ∧ ∃ r : Rec n, r.v = v ∧
@@ -631,11 +636,11 @@ theorem branch_fork (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   have hb := zero_lt_one.trans expands
   have e₂ := br.room.trans_le br.top
   have e₂' : e + observedLength ell v < beta^m*hi := by linarith [br.room, br.top']
-  obtain ⟨α,hα,hαe⟩ := br.first
-  have same : α.2 = γ.2 := by
+  obtain ⟨α,hα,same⟩ := br.twin
+  have hαe : lft ell α = e := by
     have := br.start
-    simp only [lft] at hαe this
-    exact sub_eq_zero.mp (faithful _ (by rw [length_sub, hαe, this, sub_self]))
+    simp only [lft] at this ⊢
+    rw [same, this]
   have differ : α.1 ≠ γ.1 := by
     intro l
     apply br.fresh
@@ -644,7 +649,7 @@ theorem branch_fork (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   have card := cfg_card lengths expands (fun _ => trivial) F br.inside.le e₂
   rw [two] at card
   obtain ⟨δ,hδ,nδ⟩ := Finset.exists_mem_ne (by omega : 1 < (cfg sigma ell S m e).card) α
-  obtain ⟨δe,hδ'⟩ := one_sided lengths hb faithful F br hα same δ hδ nδ
+  obtain ⟨δe,hδ'⟩ := one_sided lengths hb pisot F br hα same δ hδ nδ
   obtain ⟨X,hX,x₁,x₂,x₃⟩ := (mem_cfg lengths hb F br.inside.le e₂ α).mp hα
   obtain ⟨Y,hY,y₁,y₂,y₃⟩ := (mem_cfg lengths hb F br.inside.le e₂ δ).mp hδ
   obtain ⟨X',hX',x₁',x₂',x₃'⟩ := (mem_cfg lengths hb F br.inside'.le e₂' _).mp br.licensed
@@ -668,25 +673,12 @@ theorem branch_fork (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   · change lft ell α < rgt ell δ
     rw [hαe]; exact y₃
 
-theorem mat_det (sigma : Subst n) {beta : ℝ} {ell : Fin n → ℝ} (hb : 0 < beta)
-    (lengths : sigma.LengthVec beta ell)
-    (faithful : ∀ D, observedLength ell D = 0 → D = 0) : sigma.mat.det ≠ 0 := by
-  intro z
-  obtain ⟨v,v0,kern⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr z
-  apply v0
-  apply faithful
-  have := length_pow lengths 1 v
-  rw [pow_one, pow_one, kern] at this
-  have z : observedLength ell (0 : Fin n → ℤ) = 0 := by simp [observedLength]
-  rw [z] at this
-  exact (mul_eq_zero.mp this.symm).resolve_left hb.ne'
-
 set_option maxHeartbeats 2000000 in
 /-- On the original return pair: an endless chain of forks, one at each level,
 each refining the previous one. The four arms do not change along the chain. -/
 theorem fork_chain (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -705,8 +697,7 @@ theorem fork_chain (hn : 2 ≤ n)
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
-  obtain ⟨K,split⟩ := image_split sigma (mat_det sigma hb lengths faithful)
+  obtain ⟨K,split⟩ := split
   obtain ⟨d,root,i,j,r,s,P,Q,lo,hi,same,hP,hQ,PQ,F⟩ := return_family (R := fun _ _ => True) lengths hb
     (fun _ => trivial) (fun _ _ _ => trivial) trap (fun a ha z _ => noSeam a ha z) o ho real
   let roof := ∑ a : Fin n, ell a
@@ -729,7 +720,7 @@ theorem fork_chain (hn : 2 ≤ n)
     · intro C hC D hD ne k A B a b x y
       refine F.free C hC D hD ne k A B a b x (y.trans ?_)
       exact mul_lt_mul_of_pos_left (by simp only [mid]; linarith) (pow_pos hb k)
-  obtain ⟨M,br⟩ := branch_tile o.1 hn pisot irreducible lengths (fun _ => trivial) F'
+  obtain ⟨M,br⟩ := branch_tile o.1 hn pisot irr lengths (fun _ => trivial) F'
     ⟨P,Finset.mem_insert_self _ _⟩
   obtain ⟨M',hM'⟩ := pow_unbounded_of_one_lt (ρ/(hi-mid)) expands
   let m := max (max M M') D₀
@@ -738,7 +729,7 @@ theorem fork_chain (hn : 2 ≤ n)
     have := hM'.trans_le (pow_le_pow_right₀ expands.le (show M' ≤ m by omega))
     rw [div_lt_iff₀ (by simp only [mid]; linarith)] at this
     exact this.le
-  obtain ⟨X,hX,Y,hY,X',hX',Y',hY',XY,XY',r₀,hv,he,A⟩ := branch_fork lengths expands faithful F'
+  obtain ⟨X,hX,Y,hY,X',hX',Y',hY',XY,XY',r₀,hv,he,A⟩ := branch_fork lengths expands pisot F'
     (Finset.card_pair PQ) br
   have pairs (Z W : Tile n) (hZ : Z ∈ ({P,Q} : Finset (Tile n))) (hW : W ∈ ({P,Q} : Finset (Tile n)))
       (ne : Z ≠ W) : Z = P ∧ W = Q ∨ Z = Q ∧ W = P := by
@@ -759,7 +750,7 @@ theorem fork_chain (hn : 2 ≤ n)
   let Good (k : ℕ) := {r : Rec n // Fork sigma beta ell lo hi ρ X Y X' Y' (m+k) r}
   have next (k : ℕ) (r : Good k) : ∃ r₁ : Good (k+1), Link sigma 1 r.1 r₁.1 ∧
       beta*ev ell r.1 ≤ ev ell r₁.1 ∧ ev ell r₁.1 ≤ beta*ev ell r.1 + K*roof := by
-    obtain ⟨r₁,l,g,e⟩ := fork_step lengths expands faithful F roof cap roof0 K split hX hY hX' hY' XY rρ r.2
+    obtain ⟨r₁,l,g,e⟩ := fork_step lengths expands pisot F roof cap roof0 K split hX hY hX' hY' XY rρ r.2
     exact ⟨⟨r₁,g⟩,l,e⟩
   choose nx hnx using next
   let f : (k : ℕ) → Good k := fun k => Nat.rec ⟨r₀,start⟩ (fun k r => nx k r) k
@@ -785,7 +776,7 @@ The displacement `D` satisfies `M^k D - D = ab U - ab U'`, is not zero, and the
 retained arm emits the strictly longer word. Units and nonunits are included. -/
 theorem periodic_fork (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -807,8 +798,8 @@ theorem periodic_fork (hn : 2 ≤ n)
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
-  obtain ⟨_,d,root,i,j,r,s,P,Q,lo,hi,_,same,hP,hQ,_,chain⟩ := fork_chain hn pisot irreducible lengths trap noSeam o ho real
+  obtain ⟨I,fI,H,B,B0,cutB,decay,fin,_,_⟩ := contracted_data sigma o.1 pisot lengths
+  obtain ⟨_,d,root,i,j,r,s,P,Q,lo,hi,_,same,hP,hQ,_,chain⟩ := fork_chain hn pisot irr split lengths trap noSeam o ho real
   refine ⟨d,root,i,j,r,s,P,Q,same,hP,hQ,fun D₀ => ?_⟩
   obtain ⟨M₁,small₁⟩ := decay P.2
   obtain ⟨M₂,small₂⟩ := decay Q.2
@@ -892,7 +883,7 @@ theorem periodic_fork (hn : 2 ≤ n)
     · have h := congrArg (observedLength ell) eqn
       rw [length_sub ell _ (a.y-a.x), length_sub ell (ab U), length_pow lengths, ← len_ab, ← len_ab] at h
       have big := one_lt_pow₀ expands (show k ≠ 0 by omega)
-      nlinarith
+      linear_combination -h + mul_lt_mul_of_pos_left neg (sub_pos.mpr big)
   have assoc : m+(p+k) = m+p+k := by omega
   have forkq := (run (p+k)).1.1
   rw [assoc] at forkq
@@ -919,27 +910,26 @@ theorem periodic_fork (hn : 2 ≤ n)
         rw [← neg_sub (f (p+k)).y, ← neg_sub (f p).y, disp]
 
 /-- A uniform run length: two chains of displacements with the same digit
-differences along `r₀` steps are equal. The bounds are those of the row, and no
-unit hypothesis is used. -/
+differences along `r₀` steps differ by a length-zero ghost, so their `Mⁿ`-images are
+equal (the chains themselves are equal when `ℓ` separates integer vectors). The bounds
+are those of the row, and no unit hypothesis is used. -/
 theorem digits_determine (hn : 2 ≤ n) (letter : Fin n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
     (lengths : sigma.LengthVec beta ell) (c : ℝ) (V : Finset (Fin n → ℤ)) :
     ∃ r₀, ∀ D D' δ : ℕ → Fin n → ℤ, D 0 ∈ V → D' 0 ∈ V →
       (∀ k, k < r₀ → D (k+1) = sigma.mat *ᵥ D k + δ k) →
       (∀ k, k < r₀ → D' (k+1) = sigma.mat *ᵥ D' k + δ k) →
       |observedLength ell (D r₀)| ≤ c → |observedLength ell (D' r₀)| ≤ c →
-      ∀ k, k ≤ r₀ → D k = D' k := by
+      ∀ k, k ≤ r₀ → (sigma.mat^n) *ᵥ D k = (sigma.mat^n) *ᵥ D' k := by
   classical
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma letter hn pisot irreducible lengths
-  let G := ((V ×ˢ V).image fun p => p.1-p.2).erase 0
+  let G := ((V ×ˢ V).image fun p => p.1-p.2).filter fun E => observedLength ell E ≠ 0
   obtain ⟨g,g0,hg⟩ : ∃ g : ℝ, 0 < g ∧ ∀ E ∈ G, g ≤ |observedLength ell E| := by
     rcases G.eq_empty_or_nonempty with e | ne
     · exact ⟨1,one_pos,by simp [e]⟩
     · obtain ⟨E,hE,least⟩ := Finset.exists_min_image G (fun E => |observedLength ell E|) ne
-      refine ⟨_,abs_pos.mpr fun z => Finset.ne_of_mem_erase hE (faithful _ z),least⟩
+      exact ⟨_,abs_pos.mpr (Finset.mem_filter.mp hE).2,least⟩
   obtain ⟨r₀,hr⟩ := pow_unbounded_of_one_lt (2*c/g) expands
   rw [div_lt_iff₀ g0] at hr
   refine ⟨r₀,fun D D' δ v v' h h' b b' => ?_⟩
@@ -948,10 +938,10 @@ theorem digits_determine (hn : 2 ≤ n) (letter : Fin n)
     | zero => simp
     | succ k ih =>
       rw [h k hk, h' k hk, pow_succ', ← Matrix.mulVec_mulVec, ← ih (by omega), Matrix.mulVec_sub]; abel
-  have zero : D 0 - D' 0 = 0 := by
+  have zero : observedLength ell (D 0 - D' 0) = 0 := by
     by_contra ne
-    have inG : D 0 - D' 0 ∈ G := Finset.mem_erase.mpr ⟨ne,Finset.mem_image.mpr
-      ⟨(D 0,D' 0),Finset.mem_product.mpr ⟨v,v'⟩,rfl⟩⟩
+    have inG : D 0 - D' 0 ∈ G := Finset.mem_filter.mpr ⟨Finset.mem_image.mpr
+      ⟨(D 0,D' 0),Finset.mem_product.mpr ⟨v,v'⟩,rfl⟩,ne⟩
     have e := congrArg (fun E => |observedLength ell E|) (diff r₀ le_rfl)
     simp only [length_pow lengths, abs_mul, abs_of_pos (pow_pos hb r₀)] at e
     have big := mul_le_mul_of_nonneg_left (hg _ inG) (pow_pos hb r₀).le
@@ -962,7 +952,8 @@ theorem digits_determine (hn : 2 ≤ n) (letter : Fin n)
       rw [abs_le]; constructor <;> linarith [b.1,b.2,b'.1,b'.2]
     linarith
   intro k hk
-  exact sub_eq_zero.mp (by rw [diff k hk, zero, Matrix.mulVec_zero])
+  rw [← sub_eq_zero, ← Matrix.mulVec_sub, diff k hk, Matrix.mulVec_mulVec, ← pow_add, add_comm,
+    pow_add, ← Matrix.mulVec_mulVec, ghosts_die pisot lengths _ zero, Matrix.mulVec_zero]
 
 end Chain
 

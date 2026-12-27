@@ -6,7 +6,7 @@ open Matrix Betti TraceComparison CategoryTheory AlgebraicGeometry Spin
 open scoped CategoryTheory.MonObj
 noncomputable section
 
-theorem all_prime_balance (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem all_prime_balance (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     let Y := X + Matrix.single i j 1

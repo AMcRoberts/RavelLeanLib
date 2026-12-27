@@ -11,18 +11,5 @@ if [[ ! -f "$lib" ]]; then
   echo 'Install libpari-dev or set PARI_PREFIX to an extracted PARI installation.' >&2
   exit 1
 fi
-python3 - "$backend/places.gp" > "$out/places.inc" <<'PY'
-import json,sys
-print("static const char *program[] = {")
-lines=[]
-for line in open(sys.argv[1]):
-    line=line.strip()
-    if not line or line.startswith(chr(92)):continue
-    lines.append(line)
-    if line=='}' or (len(lines)==1 and not line.endswith('{')):
-        print(json.dumps(' '.join(lines).replace('{','').replace('}',''))+',')
-        lines=[]
-assert not lines
-print("NULL};")
-PY
+awk -f "$backend/embed.awk" "$backend/scalar.gp" "$backend/places.gp" > "$out/places.inc"
 gcc -O2 -fPIC -I"$out" -I"$(lean --print-prefix)/include" -I"$pari/include/$arch" -I"$pari/include" -c "$backend/places.c" -o "$out/places.o"

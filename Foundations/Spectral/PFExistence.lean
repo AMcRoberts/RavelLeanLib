@@ -301,7 +301,7 @@ theorem perron_exists_of_irreducible
       dsimp [y']
       rw [Matrix.mulVec_smul]
       simp only [Pi.smul_apply, smul_eq_mul]
-      nlinarith [inv_pos.mpr hsy_pos]
+      linear_combination mul_le_mul_of_nonneg_left hs (inv_nonneg.mpr hsy_pos.le)
     have hr'_nonneg : 0 ≤ r' := by
       have hAy_nonneg : 0 ≤ A.mulVec y imax2 := by
         exact Finset.sum_nonneg (fun j _ => mul_nonneg (hNonneg imax2 j) (hy_pos j).le)
@@ -346,7 +346,7 @@ theorem perron_exists_of_irreducible
       exact lt_of_lt_of_le hsingle
         (Finset.single_le_sum hterms (Finset.mem_univ j))
     rw [heig_mulVec i0] at hAxpos
-    nlinarith [hx_pos i0]
+    exact lt_of_mul_lt_mul_right (by linear_combination hAxpos) (hx_pos i0).le
   refine ⟨x, r, hr_pos, hx_pos, ?_⟩
   intro i
   simpa [Matrix.mulVec, dotProduct] using heig_mulVec i

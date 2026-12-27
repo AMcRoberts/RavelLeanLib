@@ -2,17 +2,17 @@ import Foundations.Substitutions.Dynamics.BoundaryConnectivity
 import Foundations.Substitutions.Dynamics.RealPatches
 
 /-!
-# The Parikh return lattice of an irreducible Pisot substitution is all of `ℤⁿ`
+# The Parikh return lattice of an invertible Pisot substitution is all of `ℤⁿ`
 
 A *return word* is the stretch of a legal word between two occurrences of the same letter.
-`returnSum_zero`: for an irreducible Pisot substitution, a letter weight `φ : Fin n → G` into
+`returnSum_zero`: for an invertible Pisot substitution, a letter weight `φ : Fin n → G` into
 ANY additive group whose sum over every return word is `0` is itself `0`.
 `parikhReturn_closure_eq_top`: the Parikh vectors of return words generate `ℤⁿ` (index one,
 not only full rank).
 
 Consequence for traps: the Parikh-coset invariant `κ = Δ − π(b) + π(a)` mod `P_R` (diary
 2026-10-18), which is nonzero on every state of every virtual-only (unrealised) trap class in
-the data, is identically `0` for irreducible Pisot `σ`. The torsion / flat obstruction has no
+the data, is identically `0` for invertible Pisot `σ`. The torsion / flat obstruction has no
 room: there is no nonzero quotient of `ℤⁿ` in which the return words are silent.
 
 Proof: prefix sums of `φ` along one deep supertile `U` that contains every legal two-letter
@@ -37,13 +37,13 @@ theorem psum_succ {G : Type*} [AddCommGroup G] (φ : Fin n → G) (w : List (Fin
     add_zero]
 
 /-- Every letter weight that sums to zero over every return word vanishes. -/
-theorem returnSum_zero (hσ : σ.IrredPisot) {G : Type*} [AddCommGroup G] (φ : Fin n → G)
+theorem returnSum_zero (hσ : σ.InvertiblePisot) {G : Type*} [AddCommGroup G] (φ : Fin n → G)
     (hret : ∀ k c i j (hi : i < (σ.iter k c).length) (hj : j < (σ.iter k c).length),
       (σ.iter k c)[i] = (σ.iter k c)[j] → psum φ (σ.iter k c) i = psum φ (σ.iter k c) j) :
     ∀ a, φ a = 0 := by
   classical
   obtain ⟨hdet, β, hP⟩ := hσ
-  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive ⟨hdet, β, hP⟩)
+  obtain ⟨p, hp⟩ := σ.iter_mem_of_isPrimitive (σ.invertiblePisot_isPrimitive ⟨hdet, β, hP⟩)
   have hne : ∀ a, σ.img a ≠ [] := by
     intro b hb
     apply hdet
@@ -101,7 +101,7 @@ theorem returnSum_zero (hσ : σ.IrredPisot) {G : Type*} [AddCommGroup G] (φ : 
 def parikh (w : List (Fin n)) : Fin n → ℤ := fun a => (w.count a : ℤ)
 
 /-- **The Parikh return lattice is `ℤⁿ`.** -/
-theorem parikhReturn_closure_eq_top (hσ : σ.IrredPisot) :
+theorem parikhReturn_closure_eq_top (hσ : σ.InvertiblePisot) :
     AddSubgroup.closure {v | ∃ k c i j, ∃ (hi : i < (σ.iter k c).length)
       (hj : j < (σ.iter k c).length), i ≤ j ∧ (σ.iter k c)[i] = (σ.iter k c)[j] ∧
         v = parikh (((σ.iter k c).take j).drop i)} = ⊤ := by

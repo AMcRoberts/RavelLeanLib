@@ -676,10 +676,10 @@ theorem recurrent_cut_free_boundary_survives_incidence_filter
   exact ⟨fun H equation => incidence_filter_mul C M H equation,readout,
     readout.symm ▸ smul_ne_zero value nonzero⟩
 
-/-- A cut-free recurrent trap for an irreducible Pisot substitution
+/-- A cut-free recurrent trap for an invertible Pisot substitution
 carries the original Pisot factor and a distinct X - 1 factor. -/
 theorem recurrent_cut_free_transfer_has_perron_and_boundary_factors
-    (irred : sigma.IrredPisot) {beta : ℝ} {ell : Fin n → ℝ}
+    (irred : sigma.InvertiblePisot) {beta : ℝ} {ell : Fin n → ℝ}
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T) (nonempty : T.Nonempty)
     (connected : ∀ s ∈ T, ∀ t ∈ T, Relation.ReflTransGen (sigma.IsChild beta ell) s t)
@@ -711,7 +711,7 @@ same minus letter while the plus sheet follows its initial letters.
 The minus prefix lies in the image of the original integer operator
 (M^p-I), with a strictly positive preimage in the tile's interior. -/
 theorem recurrent_cut_free_periodic_interior_prefix
-    (irred : sigma.IrredPisot) {beta : ℝ} {ell : Fin n → ℝ}
+    (irred : sigma.InvertiblePisot) {beta : ℝ} {ell : Fin n → ℝ}
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (connected : ∀ s ∈ T, ∀ t ∈ T, Relation.ReflTransGen (sigma.IsChild beta ell) s t)
@@ -824,7 +824,7 @@ theorem recurrent_cut_free_periodic_interior_prefix
   have arithmetic : (sigma.mat ^ walk.length) *ᵥ D - D =
         ab (sigma.indexedPrefixWord false walk) := by
     apply sub_eq_zero.mp
-    apply sigma.lam_injective_of_irredPisot irred pisot lengths
+    apply sigma.lam_injective_of_invertiblePisot irred pisot lengths
     simp only [Pi.sub_apply,Int.cast_sub,mul_sub,Finset.sum_sub_distrib]
     rw [powers, hD, ← sum_map_eq_ab]
     change beta ^ walk.length * -s.2.2 - -s.2.2 - len ell (sigma.indexedPrefixWord false walk) = 0

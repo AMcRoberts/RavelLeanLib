@@ -94,92 +94,11 @@ theorem residual_integral (g : GaugeGroup) (slope : ℝ) (low : 2 ≤ l)
 def fraction (F : Forest P) (b : Fin F.roots) (d : ℕ) :=
   F.liveWidth b d / ovLen P.ell (F.seed b)
 
-/-- A single block depth and one rate for every realized root, strip,
-mesh, volume and positive coupling slope. -/
-theorem pisot_planes (P : Target) :
-    ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
-      ∀ (F : Forest P) (b : Fin F.roots) (d : ℕ),
-      ∀ (g : GaugeGroup) (slope : ℝ), 0 < slope →
-      ∀ (N p l r : ℕ), 2 ≤ l → l ≤ r → 2*r+1 ≤ (p+1)*(N+2) →
-        let left := ∫ U, residual g slope N p l r (fraction F b (d*K)) U ∂law g slope N p
-        0 ≤ left ∧ left ≤ θ^d * ∑ q ∈ Finset.Ico l r, hazard g slope N p q := by
-  obtain ⟨K,θ,kp,tn,ts,decay⟩ := unmatched_decay P.pisot P.irreducible P.nonsingular P.lengths
-  refine ⟨K,θ,kp,tn,ts,?_⟩
-  intro F b d g slope hs N p l r low lr high
-  have nn : 0 ≤ fraction F b (d*K) := div_nonneg (F.live_nn b _) (F.root_pos b).le
-  have le : fraction F b (d*K) ≤ θ^d := by
-    apply (div_le_iff₀ (F.root_pos b)).mpr
-    apply (div_le_iff₀ (pow_pos (zero_lt_one.trans P.pisot.2.1) (d*K))).mpr
-    exact (decay _ (F.realized b) d).trans_eq (by ring)
-  have bound := tail_comparison (g := g) hs (by omega : 1 ≤ l) lr high nn
-    (le.trans (pow_le_one₀ tn ts.le))
-  dsimp only
-  rw [residual_integral g slope low high]
-  refine ⟨bound.1,bound.2.trans (mul_le_mul_of_nonneg_right le ?_)⟩
-  apply Finset.sum_nonneg
-  intro q h
-  obtain ⟨a,b⟩ := Finset.mem_Ico.mp h
-  exact (hazard_range hs (by omega : 1 ≤ q) (by omega)).1
-
 def leftOn (F : Forest P) (b : Fin F.roots) (d : ℕ)
     (g : GaugeGroup) (slope : ℝ) (N p i : ℕ) (w : ℕ × ℕ) :=
   ∫ U, residual g slope N p (oddScale (radius (i+(w.1+w.2-2))) N)
     (oddScale (middle (i+w.1+1) (i+(w.1+w.2-2))) N)
     (fraction F b d) U ∂law g slope N p
-
-/-- The depth index in this sum counts Pisot blocks. Both endpoints
-and every clover insertion stay on the original conditioned grid. -/
-theorem strip_remainder_series (P : Target) :
-    ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
-      ∀ (F : Forest P) (b : Fin F.roots) (s : ℝ), 0 < s →
-      ∀ (g : GaugeGroup) (N p l r : ℕ), 2 ≤ l → l ≤ r → 2*r+1 ≤ (p+1)*(N+2) →
-        let R := fun d : ℕ => ∫ U, residual g s N p l r (fraction F b (d*K)) U ∂law g s N p
-        let T := ∑ q ∈ Finset.Ico l r, hazard g s N p q
-        Summable R ∧ (∑' d, R d) ≤ (1-θ)⁻¹*T ∧ ∀ d : ℕ, (1-θ^d)*T ≤ T-R d := by
-  obtain ⟨K,θ,kp,tn,ts,est⟩ := pisot_planes P
-  refine ⟨K,θ,kp,tn,ts,?_⟩
-  intro F b s hs g N p l r low lr high R T
-  have pay (d : ℕ) : 0 ≤ R d ∧ R d ≤ θ^d*T := est F b d g s hs N p l r low lr high
-  have geom := (hasSum_geometric_of_lt_one tn ts).mul_right T
-  have sm := Summable.of_nonneg_of_le (fun d => (pay d).1)
-    (fun d => (pay d).2) geom.summable
-  refine ⟨sm,(sm.tsum_le_tsum (fun d => (pay d).2) geom.summable).trans_eq geom.tsum_eq,?_⟩
-  intro d
-  rw [sub_mul,one_mul]
-  exact sub_le_sub_left (pay d).2 _
-
-/-- A uniform comparison on the actual response. Only the strip is
-fixed before taking the grid filter. The depth is still free afterwards. -/
-theorem native_block (P : Target) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius) :
-    ∃ (K : ℕ) (θ : ℝ), 0 < K ∧ 0 ≤ θ ∧ θ < 1 ∧
-      ∀ (w : ℕ × ℕ), 8 ≤ w.2 → ∀ᶠ a in nested,
-        ∀ (F : Forest P) (b : Fin F.roots) (d : ℕ),
-          let T := ∫ U, packet g slope (m a.2) (o a.1) i [w] U ∂law g slope (m a.2) (o a.1)
-          let R := leftOn F b (d*K) g slope (m a.2) (o a.1) i w
-          0 ≤ R ∧ (1-θ^d)*T ≤ T-R := by
-  obtain ⟨K,θ,kp,tn,ts,est⟩ := pisot_planes P
-  refine ⟨K,θ,kp,tn,ts,fun w long => ?_⟩
-  let j := i+w.1+1
-  let n := i+(w.1+w.2-2)
-  have le : j ≤ n := by unfold j n; omega
-  have sm : middle j n ≤ traceRadius := by
-    unfold middle
-    linarith only [radius_anti le,(radius_anti (show i ≤ j by unfold j; omega)).trans fit]
-  have mp : 0 < middle j n := add_pos (half_pos (radius_positive _)) (half_pos (radius_positive _))
-  have small := (radius_anti (show i ≤ n by unfold n; omega)).trans fit
-  filter_upwards [pair_eventually S.pair.axial small 2,strip_value hs C fit w long,
-    strip_on_planes hs C fit w long] with a ord row planes F b d
-  let l := oddScale (radius n) (m a.2)
-  let r := oddScale (middle j n) (m a.2)
-  have low : 2 ≤ l := ord.1.trans (odd_mono (radius_anti (Nat.le_succ n)))
-  have lr : l ≤ r := odd_mono (by unfold middle; linarith only [radius_anti le])
-  have hi : 2*r+1 ≤ (o a.1+1)*(m a.2+2) :=
-    (address_fit mp sm).trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
-  have e := est F b d g slope hs _ _ l r low lr hi
-  dsimp only
-  rw [← planes,row,sub_mul,one_mul]
-  exact ⟨e.1,sub_le_sub_left e.2 _⟩
 
 end GridProduct
 end

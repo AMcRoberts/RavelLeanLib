@@ -123,11 +123,13 @@ theorem legal_infix {w z : List (Fin n)} (hw : σ.LegalWord w) (h : z <:+: w) : 
   exact ⟨k,c,h.trans e⟩
 
 /-- A legal word occurs in every sufficiently long legal word. -/
-theorem recurs (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+theorem recurs (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
     {z : List (Fin n)} (hz : σ.LegalWord z) : ∃ N, ∀ w, σ.LegalWord w → N ≤ w.length → z <:+: w := by
   classical
-  have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨_,primitive⟩ := σ.iter_mem_of_isPrimitive (σ.irredPisot_isPrimitive ⟨det,β,pisot⟩)
+  have hb : 0 < β := by
+    obtain ⟨_, c, _⟩ := hz
+    exact zero_lt_one.trans_le (lengths.one_le_of_isPrimitive prim c)
+  obtain ⟨_,primitive⟩ := σ.iter_mem_of_isPrimitive prim
   obtain ⟨K,hK⟩ := σ.legal_infix_deep (native_image_nonempty σ β hb ℓ lengths) primitive hz
   obtain ⟨M,hM⟩ := iter_bound σ K
   choose Ms hMs using iter_bound σ
@@ -179,91 +181,6 @@ theorem pos_le_mul (roof : ℝ) (cap : ∀ a, ℓ a ≤ roof) (roof0 : 0 ≤ roo
     rw [← add_assoc]
     linarith
 
-/-- Distances between two occurrences of one letter in one legal word have bounded gaps. -/
-theorem dense_returns (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) (c : Fin n) :
-    ∃ G : ℝ, ∀ y : ℝ, 0 ≤ y → ∃ (z : List (Fin n)) (r s : Fin z.length), σ.LegalWord z ∧ z.get r = z.get s ∧
-      pos ℓ z s - pos ℓ z r ≤ y ∧ y ≤ pos ℓ z s - pos ℓ z r + G := by
-  classical
-  have expands := pisot.2.1
-  have hb := zero_lt_one.trans expands
-  have legalc : σ.LegalWord [c] := ⟨0,c,by simp [Subst.iter]⟩
-  obtain ⟨N,hN⟩ := recurs pisot det lengths legalc
-  let roof := ∑ a : Fin n, ℓ a
-  have cap (a : Fin n) : ℓ a ≤ roof := Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
-  have roof0 : 0 < roof := (lengths.1 c).trans_le (cap c)
-  refine ⟨(N+2)*roof,fun y y0 => ?_⟩
-  obtain ⟨D,hD⟩ := pow_unbounded_of_one_lt ((y + (2*N+4)*roof)/ℓ c) expands
-  rw [div_lt_iff₀ (lengths.1 c)] at hD
-  obtain ⟨z,hz⟩ : ∃ z, z = σ.iter D c := ⟨_,rfl⟩
-  have legalz : σ.LegalWord z := ⟨D,c,by rw [hz]⟩
-  have whole : pos ℓ z z.length = β^D*ℓ c := by rw [PisotSpec.pos_length, hz]; exact σ.len_iter lengths D c
-  have find (i : ℕ) (hi : i + N ≤ z.length) : ∃ r, i ≤ r ∧ r < i + N ∧ ∃ h : r < z.length, z[r] = c := by
-    have leg : σ.LegalWord ((z.drop i).take N) := legal_infix legalz ((List.take_prefix _ _).isInfix.trans (List.drop_suffix _ _).isInfix)
-    obtain ⟨p,q,e⟩ := hN _ leg (by rw [List.length_take, List.length_drop]; omega)
-    have l := congrArg List.length e
-    rw [List.length_append, List.length_append, List.length_take, List.length_drop] at l
-    simp only [List.length_singleton] at l
-    have g : ((z.drop i).take N)[p.length]'(by rw [List.length_take, List.length_drop]; omega) = c := by
-      simp only [← e]
-      rw [List.getElem_append_left (by simp), List.getElem_append_right (by omega)]
-      simp
-    rw [List.getElem_take, List.getElem_drop] at g
-    exact ⟨i+p.length,by omega,by omega,by omega,g⟩
-  have upper (i s : ℕ) := pos_le_mul (ℓ := ℓ) roof cap roof0.le z i s
-  have long : N ≤ z.length := by
-    by_contra! lt
-    have h := upper 0 z.length
-    rw [zero_add, PisotSpec.pos_zero, whole] at h
-    have : (z.length : ℝ) ≤ N := by exact_mod_cast lt.le
-    have := mul_le_mul_of_nonneg_right this roof0.le
-    nlinarith
-  obtain ⟨r,_,hr,hrl,er⟩ := find 0 (by omega)
-  let P : ℕ → Prop := fun i => pos ℓ z i ≤ pos ℓ z r + y
-  let i₁ := Nat.findGreatest P z.length
-  have Pi : P i₁ := Nat.findGreatest_spec (P := P) (m := r) hrl.le (by simp only [P]; linarith)
-  have ri : r ≤ i₁ := Nat.le_findGreatest hrl.le (by simp only [P]; linarith)
-  have rpos : pos ℓ z r ≤ N*roof := by
-    have h := upper 0 r
-    rw [zero_add, PisotSpec.pos_zero] at h
-    have : (r:ℝ) ≤ N := by exact_mod_cast (by omega : r ≤ N)
-    have := mul_le_mul_of_nonneg_right this roof0.le
-    linarith
-  have il : i₁ < z.length := by
-    by_contra! ge
-    have e : i₁ = z.length := le_antisymm (Nat.findGreatest_le _) ge
-    have h : pos ℓ z i₁ ≤ pos ℓ z r + y := Pi
-    rw [e, whole] at h
-    nlinarith
-  have next : pos ℓ z r + y < pos ℓ z (i₁+1) := by
-    by_contra! le
-    exact Nat.findGreatest_is_greatest (P := P) (Nat.lt_succ_self _) il le
-  have up₁ := upper i₁ 1
-  push_cast at up₁
-  by_cases near : i₁ < r + N
-  · refine ⟨z,⟨r,hrl⟩,⟨r,hrl⟩,legalz,rfl,by simp only; linarith,?_⟩
-    simp only
-    have h := upper r (i₁+1-r)
-    rw [show r+(i₁+1-r) = i₁+1 by omega] at h
-    have : ((i₁+1-r : ℕ) : ℝ) ≤ N+1 := by exact_mod_cast (by omega : i₁+1-r ≤ N+1)
-    have := mul_le_mul_of_nonneg_right this roof0.le
-    nlinarith
-  · rw [not_lt] at near
-    obtain ⟨s,hs₁,hs₂,hsl,es⟩ := find (i₁+1-N) (by omega)
-    have si : s ≤ i₁ := by omega
-    refine ⟨z,⟨r,hrl⟩,⟨s,hsl⟩,legalz,?_,?_,?_⟩
-    · simp only [List.get_eq_getElem]
-      rw [er, es]
-    · simp only
-      have : pos ℓ z s ≤ pos ℓ z i₁ := pos_mono ℓ lengths.1 z si
-      have h : pos ℓ z i₁ ≤ pos ℓ z r + y := Pi
-      linarith
-    · simp only
-      have h := upper s (i₁+1-s)
-      rw [show s+(i₁+1-s) = i₁+1 by omega] at h
-      have : ((i₁+1-s : ℕ) : ℝ) ≤ N := by exact_mod_cast (by omega : i₁+1-s ≤ N)
-      have := mul_le_mul_of_nonneg_right this roof0.le
-      nlinarith
-
 theorem inflate_legal {w : List (Fin n)} (hw : σ.LegalWord w) (k : ℕ) : σ.LegalWord (inflatePatch σ k w) := by
   induction k with
   | zero => exact hw
@@ -278,11 +195,10 @@ theorem ovLen_pos {o : Overlap n} (h : IsOverlap ℓ o) (pos : ∀ a, 0 < ℓ a)
   exact ⟨lt_min a (by linarith),lt_min h₁ (by linarith)⟩
 
 /-- Overlaps realised in the source have a common positive length. -/
-theorem overlap_floor (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly)) (lengths : σ.LengthVec β ℓ) :
+theorem overlap_floor (lengths : σ.LengthVec β ℓ) (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ o, σ.RealOverlap β ℓ o → ε ≤ ovLen ℓ o := by
   classical
-  have fin := realized_finite pisot irr lengths
+  have fin := finite
   rcases fin.toFinset.eq_empty_or_nonempty with e | ne
   · refine ⟨1,one_pos,fun o ho => ?_⟩
     have : o ∈ fin.toFinset := fin.mem_toFinset.mpr ho
@@ -313,6 +229,143 @@ theorem window_legal (C : Configuration σ.img ℓ) (p : ℤ) (m : ℕ) : σ.Leg
   rw [iterate_eq] at h
   exact ⟨d,a,h⟩
 
+/-- **Without expansion the language is finite.** For `β ≤ 1` every iterate of a letter keeps the
+length of the letter, so legal words have bounded length. -/
+theorem legal_length_bound (lengths : σ.LengthVec β ℓ) (le : β ≤ 1) :
+    ∃ B : ℕ, ∀ w, σ.LegalWord w → w.length ≤ B := by
+  by_cases some : Nonempty (Fin n)
+  swap
+  · exact ⟨0, fun w ⟨_, c, _⟩ => (some ⟨c⟩).elim⟩
+  obtain ⟨b₀⟩ := some
+  obtain ⟨m, -, hm⟩ := Finset.exists_min_image Finset.univ ℓ ⟨b₀, Finset.mem_univ b₀⟩
+  let roof := ∑ a : Fin n, ℓ a
+  have cap (a : Fin n) : ℓ a ≤ roof := Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
+  have m0 := lengths.1 m
+  refine ⟨⌈roof / ℓ m⌉₊, fun w ⟨k, c, s, t, e⟩ => ?_⟩
+  have upper : len ℓ w ≤ roof := by
+    have whole := σ.len_iter lengths k c
+    have split : len ℓ (s ++ w ++ t) = len ℓ s + len ℓ w + len ℓ t := by simp [len]; ring
+    rw [← e, split] at whole
+    have nn (u : List (Fin n)) : 0 ≤ len ℓ u :=
+      List.sum_nonneg fun x hx => by obtain ⟨a, -, rfl⟩ := List.mem_map.mp hx; exact (lengths.1 a).le
+    have hs := nn s
+    have ht := nn t
+    have pk : β ^ k ≤ 1 := pow_le_one₀ (lengths.beta_nonneg b₀) le
+    linear_combination whole + hs + ht + mul_le_mul_of_nonneg_right pk (lengths.1 c).le + cap c
+  have lower : (w.length : ℝ) * ℓ m ≤ len ℓ w := by
+    have := List.card_nsmul_le_sum (w.map ℓ) (ℓ m) (by
+      intro x hx
+      obtain ⟨a, -, rfl⟩ := List.mem_map.mp hx
+      exact hm a (Finset.mem_univ a))
+    simpa [len, nsmul_eq_mul] using this
+  have : (w.length : ℝ) ≤ roof / ℓ m := by rw [le_div_iff₀ m0]; linarith
+  exact_mod_cast this.trans (Nat.le_ceil _)
+
+/-- **A configuration forces expansion**: its windows are legal words of every length. -/
+theorem one_lt_of_configuration (lengths : σ.LengthVec β ℓ) (C : Configuration σ.img ℓ) : 1 < β := by
+  by_contra le
+  obtain ⟨B, hB⟩ := legal_length_bound lengths (not_lt.mp le)
+  have := hB _ (window_legal C 0 (B+1))
+  rw [window_length] at this
+  omega
+
+/-- **A tiling forces expansion.** -/
+theorem one_lt_of_tiling (lengths : σ.LengthVec β ℓ) (T : PhysicalTiling σ.img ℓ) : 1 < β := by
+  obtain ⟨C, -⟩ := Quotient.exists_rep T
+  exact one_lt_of_configuration lengths C
+
+/-- Without expansion there is no tiling. -/
+theorem tiling_isEmpty (lengths : σ.LengthVec β ℓ) (le : β ≤ 1) : IsEmpty (PhysicalTiling σ.img ℓ) :=
+  ⟨fun T => absurd (one_lt_of_tiling lengths T) (not_lt.mpr le)⟩
+
+/-- Distances between two occurrences of one letter in one legal word have bounded gaps, whenever
+there is a tiling at all (a tiling forces `1 < β`, `one_lt_of_tiling`). -/
+theorem dense_returns (tiling : Nonempty (PhysicalTiling σ.img ℓ)) (prim : σ.mat.IsPrimitive)
+    (lengths : σ.LengthVec β ℓ) (c : Fin n) :
+    ∃ G : ℝ, ∀ y : ℝ, 0 ≤ y → ∃ (z : List (Fin n)) (r s : Fin z.length), σ.LegalWord z ∧ z.get r = z.get s ∧
+      pos ℓ z s - pos ℓ z r ≤ y ∧ y ≤ pos ℓ z s - pos ℓ z r + G := by
+  classical
+  have expands := one_lt_of_tiling lengths tiling.some
+  have hb := zero_lt_one.trans expands
+  have legalc : σ.LegalWord [c] := ⟨0,c,by simp [Subst.iter]⟩
+  obtain ⟨N,hN⟩ := recurs prim lengths legalc
+  let roof := ∑ a : Fin n, ℓ a
+  have cap (a : Fin n) : ℓ a ≤ roof := Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
+  have roof0 : 0 < roof := (lengths.1 c).trans_le (cap c)
+  refine ⟨(N+2)*roof,fun y y0 => ?_⟩
+  obtain ⟨D,hD⟩ := pow_unbounded_of_one_lt ((y + (2*N+4)*roof)/ℓ c) expands
+  rw [div_lt_iff₀ (lengths.1 c)] at hD
+  obtain ⟨z,hz⟩ : ∃ z, z = σ.iter D c := ⟨_,rfl⟩
+  have legalz : σ.LegalWord z := ⟨D,c,by rw [hz]⟩
+  have whole : pos ℓ z z.length = β^D*ℓ c := by rw [PisotSpec.pos_length, hz]; exact σ.len_iter lengths D c
+  have find (i : ℕ) (hi : i + N ≤ z.length) : ∃ r, i ≤ r ∧ r < i + N ∧ ∃ h : r < z.length, z[r] = c := by
+    have leg : σ.LegalWord ((z.drop i).take N) := legal_infix legalz ((List.take_prefix _ _).isInfix.trans (List.drop_suffix _ _).isInfix)
+    obtain ⟨p,q,e⟩ := hN _ leg (by rw [List.length_take, List.length_drop]; omega)
+    have l := congrArg List.length e
+    rw [List.length_append, List.length_append, List.length_take, List.length_drop] at l
+    simp only [List.length_singleton] at l
+    have g : ((z.drop i).take N)[p.length]'(by rw [List.length_take, List.length_drop]; omega) = c := by
+      simp only [← e]
+      rw [List.getElem_append_left (by simp), List.getElem_append_right (by omega)]
+      simp
+    rw [List.getElem_take, List.getElem_drop] at g
+    exact ⟨i+p.length,by omega,by omega,by omega,g⟩
+  have upper (i s : ℕ) := pos_le_mul (ℓ := ℓ) roof cap roof0.le z i s
+  have long : N ≤ z.length := by
+    by_contra! lt
+    have h := upper 0 z.length
+    rw [zero_add, PisotSpec.pos_zero, whole] at h
+    have : (z.length : ℝ) ≤ N := by exact_mod_cast lt.le
+    have := mul_le_mul_of_nonneg_right this roof0.le
+    exact lt_irrefl (0:ℝ) (by linear_combination h + this + hD + y0 + (N + 4) * roof0)
+  obtain ⟨r,_,hr,hrl,er⟩ := find 0 (by omega)
+  let P : ℕ → Prop := fun i => pos ℓ z i ≤ pos ℓ z r + y
+  let i₁ := Nat.findGreatest P z.length
+  have Pi : P i₁ := Nat.findGreatest_spec (P := P) (m := r) hrl.le (by simp only [P]; linarith)
+  have ri : r ≤ i₁ := Nat.le_findGreatest hrl.le (by simp only [P]; linarith)
+  have rpos : pos ℓ z r ≤ N*roof := by
+    have h := upper 0 r
+    rw [zero_add, PisotSpec.pos_zero] at h
+    have : (r:ℝ) ≤ N := by exact_mod_cast (by omega : r ≤ N)
+    have := mul_le_mul_of_nonneg_right this roof0.le
+    linarith
+  have il : i₁ < z.length := by
+    by_contra! ge
+    have e : i₁ = z.length := le_antisymm (Nat.findGreatest_le _) ge
+    have h : pos ℓ z i₁ ≤ pos ℓ z r + y := Pi
+    rw [e, whole] at h
+    exact lt_irrefl (0:ℝ) (by linear_combination h + rpos + hD + (N + 4) * roof0)
+  have next : pos ℓ z r + y < pos ℓ z (i₁+1) := by
+    by_contra! le
+    exact Nat.findGreatest_is_greatest (P := P) (Nat.lt_succ_self _) il le
+  have up₁ := upper i₁ 1
+  push_cast at up₁
+  by_cases near : i₁ < r + N
+  · refine ⟨z,⟨r,hrl⟩,⟨r,hrl⟩,legalz,rfl,by simp only; linarith,?_⟩
+    simp only
+    have h := upper r (i₁+1-r)
+    rw [show r+(i₁+1-r) = i₁+1 by omega] at h
+    have : ((i₁+1-r : ℕ) : ℝ) ≤ N+1 := by exact_mod_cast (by omega : i₁+1-r ≤ N+1)
+    have := mul_le_mul_of_nonneg_right this roof0.le
+    linear_combination next + h + this + roof0
+  · rw [not_lt] at near
+    obtain ⟨s,hs₁,hs₂,hsl,es⟩ := find (i₁+1-N) (by omega)
+    have si : s ≤ i₁ := by omega
+    refine ⟨z,⟨r,hrl⟩,⟨s,hsl⟩,legalz,?_,?_,?_⟩
+    · simp only [List.get_eq_getElem]
+      rw [er, es]
+    · simp only
+      have : pos ℓ z s ≤ pos ℓ z i₁ := pos_mono ℓ lengths.1 z si
+      have h : pos ℓ z i₁ ≤ pos ℓ z r + y := Pi
+      linarith
+    · simp only
+      have h := upper s (i₁+1-s)
+      rw [show s+(i₁+1-s) = i₁+1 by omega] at h
+      have : ((i₁+1-s : ℕ) : ℝ) ≤ N := by exact_mod_cast (by omega : i₁+1-s ≤ N)
+      have := mul_le_mul_of_nonneg_right this roof0.le
+      linear_combination next + h + this + 2 * roof0
+
+
 theorem window_pos (C : Configuration σ.img ℓ) (p : ℤ) (m j : ℕ) (h : j ≤ m) :
     pos ℓ (window C p m) j = C.endpoint (p+(j:ℤ)) - C.endpoint p := by
   induction j with
@@ -339,11 +392,13 @@ theorem strict_length {α : Type*} (f : α → ℕ) (l : List α) (B : ℕ) (inc
   exact this
 
 /-- Every pair of the inflated comparison is realised in the source. -/
-theorem flat_real (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) (k : ℕ)
+theorem flat_real (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ) (k : ℕ)
     {w' : List (Fin n)} (w'leg : σ.LegalWord w') (ia ib : Fin w'.length) (same : w'.get ia = w'.get ib)
     (X : List (Fin n)) (hX : X = inflatePatch σ k w') (v : ℝ) (hv : v = β^k*(pos ℓ w' ia - pos ℓ w' ib)) (P : Legal X X ℓ v) :
     σ.RealOverlap β ℓ (read ℓ v P.val) := by
-  have hb := zero_lt_one.trans pisot.2.1
+  have hb : 0 < β := by
+    obtain ⟨_, c, _⟩ := w'leg
+    exact zero_lt_one.trans_le (lengths.one_le_of_isPrimitive prim c)
   have leg : σ.LegalWord X := by rw [hX]; exact inflate_legal w'leg k
   rw [inflatePatch_eq] at hX
   subst hX
@@ -359,11 +414,11 @@ theorem flat_real (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠
     simp only [Fin.getElem_fin] at s ⊢
     simp only [s]
   subst e
-  exact shared_anchor_real pisot det lengths leg leg Ia Ib lab P
+  exact shared_anchor_real prim lengths leg leg Ia Ib lab P
 
 /-- Few noncoincident pairs in one inflated comparison. -/
-theorem bad_count (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly)) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+theorem bad_count (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : PisotSpec.SplitSlow.TrapFree σ β ℓ)
     {roof : ℝ} (cap : ∀ a, ℓ a ≤ roof) (roof0 : 0 ≤ roof) :
     ∃ (K : ℕ) (θ c : ℝ), 0 ≤ θ ∧ θ < 1 ∧ 0 < c ∧ ∀ (j : ℕ) (w' : List (Fin n)), σ.LegalWord w' →
       ∀ (ia ib : Fin w'.length), w'.get ia = w'.get ib → ∀ (X : List (Fin n)), X = inflatePatch σ (j*K) w' →
@@ -371,11 +426,13 @@ theorem bad_count (pisot : IsPisotPoly σ.mat.charpoly β)
       ∃ Bad : Finset (Legal X X ℓ v), (∀ P, ¬ coincident (read ℓ v P.val) → P ∈ Bad) ∧
         (Bad.card : ℝ) ≤ c * θ^j * (β^(j*K) * w'.length) := by
   classical
-  have hb := zero_lt_one.trans pisot.2.1
-  obtain ⟨K,θ,_,θ0,θ1,decay⟩ := inflated_patch_decay pisot irr det lengths
-  obtain ⟨ε₀,ε0,floor⟩ := overlap_floor pisot irr lengths
+  rcases isEmpty_or_nonempty (Fin n) with none | ⟨⟨a₀⟩⟩
+  · exact ⟨1, 0, 1, le_rfl, zero_lt_one, one_pos, fun j w' hw => by obtain ⟨_, c, _⟩ := hw; exact isEmptyElim c⟩
+  have hb := zero_lt_one.trans_le (lengths.one_le_of_isPrimitive prim a₀)
+  obtain ⟨K,θ,_,θ0,θ1,decay⟩ := inflated_patch_decay prim lengths finite noTrap
+  obtain ⟨ε₀,ε0,floor⟩ := overlap_floor lengths finite
   refine ⟨K,θ,2*roof/ε₀+1,θ0,θ1,by positivity,fun j w' leg ia ib same X hX v hv => ?_⟩
-  have real := flat_real pisot det lengths (j*K) leg ia ib same X hX v hv
+  have real := flat_real prim lengths (j*K) leg ia ib same X hX v hv
   subst hX hv
   obtain ⟨row,fine,_,all,sorted,sorted',bound⟩ := decay w' w' leg leg ia ib same j
   refine ⟨Finset.univ.filter fun P => ¬ coincident (read ℓ (β^(j*K)*(pos ℓ w' ia - pos ℓ w' ib)) P.val),fun P hP => Finset.mem_filter.mpr ⟨Finset.mem_univ _,hP⟩,?_⟩
@@ -433,26 +490,29 @@ theorem bad_count (pisot : IsPisotPoly σ.mat.charpoly β)
   have : θ^j*β^(j*K)*((2*w'.length)*roof)/ε₀ = 2*roof/ε₀*θ^j*(β^(j*K)*w'.length) := by ring
   rw [this]
   have nn : 0 ≤ θ^j*(β^(j*K)*w'.length) := by positivity
-  nlinarith
+  linear_combination nn
 
 set_option maxHeartbeats 4000000 in
 /-- Mismatched tile starts of an actual tiling and its translate by one inflated return.
 The constant in front of `θ^j` does not depend on the return, on the tiling or on `R`. -/
-theorem mismatch_bound (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly)) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) (b₀ : Fin n) :
+theorem mismatch_bound (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : PisotSpec.SplitSlow.TrapFree σ β ℓ) (b₀ : Fin n) :
     ∃ (K : ℕ) (θ c₀ : ℝ), 0 ≤ θ ∧ θ < 1 ∧ 0 < c₀ ∧
       ∀ j : ℕ, ∃ Cj : ℝ, ∀ (z : List (Fin n)) (r s : Fin z.length), σ.LegalWord z → z.get r = z.get s →
         ∃ R₀ : ℝ, ∀ R, R₀ ≤ R → ∀ (T : PhysicalTiling σ.img ℓ) (a : Fin n),
           ((mismatch (β^(j*K)*(pos ℓ z s - pos ℓ z r)) T a ∩ Set.Icc 0 R).ncard : ℝ) ≤
             c₀ * θ^j * (R + |β^(j*K)*(pos ℓ z s - pos ℓ z r)| + Cj) := by
   classical
-  have expands := pisot.2.1
+  by_cases expands : ¬ 1 < β
+  · haveI := tiling_isEmpty lengths (not_lt.mp expands)
+    exact ⟨1, 0, 1, le_rfl, zero_lt_one, one_pos, fun j => ⟨0, fun z r s _ _ => ⟨0, fun R _ T => isEmptyElim T⟩⟩⟩
+  push Not at expands
   have hb := zero_lt_one.trans expands
   have lpos := lengths.1
   let roof := ∑ a : Fin n, ℓ a
   have cap (a : Fin n) : ℓ a ≤ roof := Finset.single_le_sum (fun b _ => (lpos b).le) (Finset.mem_univ a)
   have roof0 : 0 < roof := (lpos b₀).trans_le (cap _)
-  obtain ⟨K,θ,c,θ0,θ1,c0,count⟩ := bad_count pisot irr det lengths cap roof0.le
+  obtain ⟨K,θ,c,θ0,θ1,c0,count⟩ := bad_count prim lengths finite noTrap cap roof0.le
   obtain ⟨b₁,_,least⟩ := Finset.exists_min_image (Finset.univ : Finset (Fin n)) ℓ ⟨b₀,Finset.mem_univ _⟩
   have μ0 := lpos b₁
   refine ⟨K,θ,2*c/ℓ b₁,θ0,θ1,by positivity,fun j => ?_⟩
@@ -460,7 +520,7 @@ theorem mismatch_bound (pisot : IsPisotPoly σ.mat.charpoly β)
   obtain ⟨M,hM⟩ := iter_bound σ k
   have pk := pow_pos hb k
   refine ⟨2*M*roof + 2 + 2*roof,fun z r s hz same => ?_⟩
-  obtain ⟨N,hN⟩ := recurs pisot det lengths hz
+  obtain ⟨N,hN⟩ := recurs prim lengths hz
   refine ⟨β^k*roof*(N+1) + 1,fun R hR T a => ?_⟩
   rw [← hk]
   obtain ⟨τ,hτ⟩ : ∃ τ, τ = β^k*(pos ℓ z s - pos ℓ z r) := ⟨_,rfl⟩
@@ -527,9 +587,8 @@ theorem mismatch_bound (pisot : IsPisotPoly σ.mat.charpoly β)
     rw [itlen] at h
     have h₁ : β^D ≤ β^k := pow_le_pow_right₀ expands.le lt.le
     have h₂ : β^D*ℓ e ≤ β^k*roof := mul_le_mul h₁ (cap e) (lpos e).le pk.le
-    have h₃ : β^k*roof ≤ β^k*roof*(N+1) := by
-      have : (0:ℝ) ≤ N := Nat.cast_nonneg N
-      nlinarith [mul_pos pk roof0]
+    have h₃ : β^k*roof ≤ β^k*roof*(N+1) :=
+      le_mul_of_one_le_right (mul_pos pk roof0).le (by linarith [(Nat.cast_nonneg N : (0:ℝ) ≤ N)])
     linarith
   obtain ⟨D',rfl⟩ : ∃ D', D = D'+k := ⟨D-k,by omega⟩
   rw [σ.iter_add] at inf
@@ -562,7 +621,7 @@ theorem mismatch_bound (pisot : IsPisotPoly σ.mat.charpoly β)
     have h₄ : (w'.map ℓ).sum ≤ N*roof := h₂.trans (mul_le_mul_of_nonneg_right h₃ roof0.le)
     have h₅ := mul_le_mul_of_nonneg_left h₄ pk.le
     have := mul_pos pk roof0
-    nlinarith
+    linarith
   obtain ⟨z₁,z₂,hz'⟩ := hN w' w'leg many
   have l' := congrArg List.length hz'
   rw [List.length_append, List.length_append] at l'
@@ -680,19 +739,24 @@ theorem mismatch_bound (pisot : IsPisotPoly σ.mat.charpoly β)
     _ = 2*c/ℓ b₁*θ^j*((w'.length:ℝ)*ℓ b₁*β^k) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left w'len (by positivity)
 
-/-- Small mismatch holds for every irreducible Pisot substitution. -/
-theorem smallMismatch (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly)) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) :
+/-- Small mismatch holds for every primitive substitution with finitely many, trap-free realized
+overlaps, at every eigenvalue: without expansion there is no tiling and the statement is empty
+(`tiling_isEmpty`). -/
+theorem smallMismatch (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ)
+    (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) (noTrap : PisotSpec.SplitSlow.TrapFree σ β ℓ) :
     SmallMismatch σ.img ℓ := by
   classical
-  have hb := zero_lt_one.trans pisot.2.1
   intro ε ε0
+  rcases isEmpty_or_nonempty (PhysicalTiling σ.img ℓ) with empty | tiling
+  · exact ⟨0,fun t => ⟨t,le_rfl,by linarith,0,fun R _ T => isEmptyElim T⟩⟩
+  have expands := one_lt_of_tiling lengths tiling.some
+  have hb := zero_lt_one.trans expands
   by_cases some : Nonempty (Fin n)
   swap
   · exact ⟨0,fun t => ⟨t,le_rfl,by linarith,0,fun R _ T a => (some ⟨a⟩).elim⟩⟩
   obtain ⟨b₀⟩ := some
-  obtain ⟨K,θ,c₀,θ0,θ1,c0,bound⟩ := mismatch_bound pisot irr det lengths b₀
-  obtain ⟨G,dense⟩ := dense_returns pisot det lengths b₀
+  obtain ⟨K,θ,c₀,θ0,θ1,c0,bound⟩ := mismatch_bound prim lengths finite noTrap b₀
+  obtain ⟨G,dense⟩ := dense_returns tiling prim lengths b₀
   have lim : Filter.Tendsto (fun j : ℕ => c₀*θ^j) Filter.atTop (nhds 0) := by
     have := (tendsto_pow_atTop_nhds_zero_of_lt_one θ0 θ1).const_mul c₀
     rwa [mul_zero] at this

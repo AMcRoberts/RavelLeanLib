@@ -525,9 +525,9 @@ theorem iter_letterComplete {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.LengthVe
   obtain ⟨t', ht', he, hp⟩ := flatMap_tile_mk ℓ (σ.iter p) (β ^ p) hf Z i j hi hj
   refine ⟨t', ht', by rw [he, hja], ?_, ?_⟩
   · rw [hp]
-    have := pos_nonneg ℓ hℓ.1 (σ.iter p Z[i]) j
-    have := hS Z[i]
-    nlinarith
+    have h1 := pos_nonneg ℓ hℓ.1 (σ.iter p Z[i]) j
+    have h2 := hS Z[i]
+    linear_combination hir' + mul_le_mul_of_nonneg_left h2 hβp.le + h1 - (rfl : t = P + β ^ p * S)
   · rw [pos_succ ℓ _ t' ht', hp, he]
     have h1 := pos_succ ℓ (σ.iter p Z[i]) j hj
     have h2 := pos_le_len ℓ hℓ.1 (σ.iter p Z[i]) (j + 1)
@@ -569,7 +569,7 @@ theorem letter_charge_vanishes {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.Lengt
   have hβm : 2 * W ≤ β ^ m * L := by
     have h1 : β ^ m₀ ≤ β ^ m := pow_le_pow_right₀ hβ.le (by omega)
     have h2 : 2 * W < β ^ m₀ * L := by rwa [div_lt_iff₀ hL0] at hm₀
-    nlinarith
+    exact h2.le.trans (mul_le_mul_of_nonneg_right h1 hL0.le)
   have hβm0 : 0 < β ^ m := pow_pos hβ0 m
   -- the charge on level-`m` tile pairs
   have hpair : PairCharge ℓ (σ.iter m x) (σ.iter m y) (β ^ m * u) h (ζ ^ m * (h x - h y)) := by
@@ -581,11 +581,11 @@ theorem letter_charge_vanishes {β : ℝ} {ℓ : Fin n → ℝ} (hℓ : σ.Lengt
     (by
       rw [σ.len_iter hℓ]
       have : L ≤ ℓ x - max 0 u := by rw [hL]; linarith [min_le_left (ℓ x) (u + ℓ y)]
-      nlinarith)
+      linear_combination mul_le_mul_of_nonneg_left this hβm0.le + hβm)
     (by
       rw [σ.len_iter hℓ]
       have : L ≤ u + ℓ y - max 0 u := by rw [hL]; linarith [min_le_right (ℓ x) (u + ℓ y)]
-      nlinarith)
+      linear_combination mul_le_mul_of_nonneg_left this hβm0.le + hβm)
     (σ.iter_letterComplete hℓ hβ0 hp (by omega) x) x
   exact hc ((mul_eq_zero.1 hzero).resolve_left (pow_ne_zero m hζ))
 

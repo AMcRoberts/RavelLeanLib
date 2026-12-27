@@ -95,44 +95,6 @@ theorem full_grid_stack (G : Grid) (fit : radius G.start ≤ traceRadius)
     (Finset.mem_univ t)
   exact (show (1:ℝ) = f t by simp [f,height]).trans_le le
 
-/-- A clock with summable Pisot weights cannot fund the artificial
-long stack at the unresolved end of every mesh. -/
-theorem finite_resolution (P : Target) (clock : Clock) (timing : clock.pays) :
-    ∃ N : ℕ, ∀ (G : Grid), radius G.start ≤ traceRadius →
-      G.denominator ≤ G.horizon → 8*(G.start+1) ≤ G.denominator →
-      N ≤ G.denominator → ¬ Nonempty (Plan P clock G) := by
-  obtain ⟨L,q,lp,qn,lt,decay⟩ := P.all_ranks
-  let f := fun r : ℕ => q^(clock.depth r / L)
-  have pay : Summable f := timing L lp q qn lt
-  obtain ⟨u,near⟩ := (pay.hasSum.tendsto_sum_nat.eventually
-    (lt_mem_nhds (show (∑' r, f r) - 1/16 < ∑' r, f r by linarith))).exists
-  refine ⟨16*(u+1),?_⟩
-  rintro G fit full large far ⟨p⟩
-  let D := G.denominator
-  let J := Finset.Ico u (D/8+1)
-  have enough : D ≤ 16*J.card := by
-    unfold J
-    rw [Nat.card_Ico]
-    change 16*(u+1) ≤ D at far
-    omega
-  have price (r : ℕ) (hr : r ∈ J) : (1:ℝ) ≤ f r * D := by
-    have upper := (Finset.mem_Ico.mp hr).2
-    have small : 8*r ≤ D := by omega
-    exact (full_grid_stack G fit full large r small).trans
-      (decay p fit G.denominator r full)
-  have lower := Finset.sum_le_sum price
-  rw [Finset.sum_const,nsmul_eq_mul,mul_one,← Finset.sum_mul] at lower
-  have bound : ∑ r ∈ J, f r < 1/16 := by
-    have top := pay.sum_le_tsum (Finset.range (D/8+1))
-      (fun r _ => show 0 ≤ f r from pow_nonneg qn _)
-    have le : u ≤ D/8+1 := by change 16*(u+1) ≤ D at far; omega
-    unfold J
-    rw [Finset.sum_Ico_eq_sub _ le]
-    linarith only [near,top]
-  have dp : (0:ℝ) < D := by unfold D Grid.denominator; positivity
-  have cmp : (D:ℝ) ≤ 16*J.card := by exact_mod_cast enough
-  linarith only [cmp,lower,mul_lt_mul_of_pos_right bound dp]
-
 /-- Each fixed prefix eventually consists entirely of distinct
 successive odd addresses, on precisely the ordered grid filter. -/
 theorem prefix_resolves {m : ℕ → ℕ} {i : ℕ} (hm : StrictMono m) (K : ℕ) :

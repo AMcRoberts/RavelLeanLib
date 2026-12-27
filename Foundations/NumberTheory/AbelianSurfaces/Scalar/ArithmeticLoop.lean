@@ -63,20 +63,20 @@ theorem strip_read (ne : a ≠ b) (ell : Fin n → ℝ) (read : ℕ → ℝ)
 
 variable {sigma : Subst n} {beta : ℝ} {ell : Fin n → ℝ}
 
-theorem strip_slow (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+theorem strip_slow (pisot : IsPisotPoly sigma.mat.charpoly beta)
+    (only : PisotSpec.NoRealTrap.OnlyLength sigma beta ell)
     (len : sigma.LengthVec beta ell) (read : ℕ → ℝ) (w : ℕ) :
-    Slow sigma beta (timeStrip a b read w) :=
-  NoRealTrap.every_closed_slow hn pisot irr len _ (strip_closed a b read w)
+    Slow sigma ell (timeStrip a b read w) :=
+  NoRealTrap.every_closed_slow pisot only len _ (strip_closed a b read w)
 
-theorem transverse_not_annihilator (ne : a ≠ b) (hn : 2 ≤ n)
+theorem transverse_not_annihilator (ne : a ≠ b)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (only : PisotSpec.NoRealTrap.OnlyLength sigma beta ell)
     (len : sigma.LengthVec beta ell) :
-    ¬ ∀ X : Fin n → Lau n, bd X = 0 → Slow sigma beta X → moment ell X b = 0 := by
+    ¬ ∀ X : Fin n → Lau n, bd X = 0 → Slow sigma ell X → moment ell X b = 0 := by
   intro kill
   have z := kill _ (square_closed a b 0)
-    (NoRealTrap.every_closed_slow hn pisot irr len _ (square_closed a b 0))
+    (NoRealTrap.every_closed_slow pisot only len _ (square_closed a b 0))
   rw [square_read a b ne] at z
   exact (len.1 a).ne z.symm
 end

@@ -165,10 +165,14 @@ theorem base_sub_eq_prefix_difference_of_sharesEdge
   rcases h with ⟨k, l, e, hk, hl⟩
   have hklt : k < γ.word.length := by
     unfold FiniteStrand.edgeAt at hk
-    split at hk <;> simp_all
+    split at hk
+    · assumption
+    · cases hk
   have hllt : l < η.word.length := by
     unfold FiniteStrand.edgeAt at hl
-    split at hl <;> simp_all
+    split at hl
+    · assumption
+    · cases hl
   have hedge :
       LabeledEdge.mk (γ.vertex k) (γ.word[k]'hklt) =
         LabeledEdge.mk (η.vertex l) (η.word[l]'hllt) := by

@@ -311,19 +311,21 @@ theorem moment_chi (φ : Fin n → ℝ) (F : Finset (Tile n)) :
     rw [Pi.single_eq_of_ne ne, ev_zero, mul_zero]
   · simp
 
-/-- The area estimate. A direction `φ` bounded by `b` on row tiles pairs with the
-loop moment as `-φ(v)` times the total length, up to a bounded error. -/
-theorem loop_area (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
+/-- **The exact loop area identity.** At two agreements whose loop moment `φ` kills, `φ(v)` times
+the total length of the shifted segment equals the difference of the weighted window sums
+`Σ_{Q ∈ seg} ℓ(Q.1) φ(Q.2)` at `a₁` and at `a₀`. -/
+theorem loop_area_eq (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     (F : Family sigma beta ell (fun a b => a = b) lo hi S) {M : ℕ} {a₀ a₁ roof : ℝ} (cap : ∀ a, ell a ≤ roof)
     (roof0 : 0 ≤ roof) (le : a₀ ≤ a₁) {v : Fin n → ℤ} (v0 : 0 ≤ observedLength ell v)
     (gap : a₀ + observedLength ell v ≤ a₁)
     (low : beta^M*lo + roof < a₀) (high : a₁ + observedLength ell v < beta^M*hi)
-    (A₀ : Agree sigma ell S M v a₀) (A₁ : Agree sigma ell S M v a₁) (φ : Fin n → ℝ) {b : ℝ}
-    (bound : ∀ Q, Row sigma M S 0 Q → |observedLength φ Q.2| ≤ b)
+    (A₀ : Agree sigma ell S M v a₀) (A₁ : Agree sigma ell S M v a₁) (φ : Fin n → ℝ)
     (zero : ∑ a, φ a * moment ell (loop sigma ell M S v a₀ a₁) a = 0) :
-    |observedLength φ v| * (S.card * (a₁ - a₀ - roof)) ≤ 2 * (b * (S.card * (observedLength ell v + roof))) := by
+    observedLength φ v *
+        (∑ Q ∈ seg sigma ell M S (a₀ + observedLength ell v) (a₁ + observedLength ell v), ell Q.1) =
+      (∑ Q ∈ seg sigma ell M S a₁ (a₁ + observedLength ell v), ell Q.1 * observedLength φ Q.2) -
+        ∑ Q ∈ seg sigma ell M S a₀ (a₀ + observedLength ell v), ell Q.1 * observedLength φ Q.2 := by
   classical
-  have hb := zero_lt_one.trans expands
   let ψ : Fin n → ℝ := fun a => ell a * φ a
   let g : (Fin n → ℤ) → ℝ := fun E => observedLength φ E * observedLength ell E - observedLength ψ E
   have dg (Q : Tile n) : g (Q.2 + Pi.single Q.1 1) - g Q.2 =
@@ -384,6 +386,28 @@ theorem loop_area (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   have s₂ : Gs (a₀ + observedLength ell v) (a₁ + observedLength ell v) =
       Gs (a₀ + observedLength ell v) a₁ + Gs a₁ (a₁ + observedLength ell v) :=
     add _ _ _ gap (by linarith) _
+  show observedLength φ v * Ls (a₀ + observedLength ell v) (a₁ + observedLength ell v) =
+    Gs a₁ (a₁ + observedLength ell v) - Gs a₀ (a₀ + observedLength ell v)
+  linarith
+
+/-- The area estimate. A direction `φ` bounded by `b` on row tiles pairs with the
+loop moment as `-φ(v)` times the total length, up to a bounded error. -/
+theorem loop_area (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
+    (F : Family sigma beta ell (fun a b => a = b) lo hi S) {M : ℕ} {a₀ a₁ roof : ℝ} (cap : ∀ a, ell a ≤ roof)
+    (roof0 : 0 ≤ roof) (le : a₀ ≤ a₁) {v : Fin n → ℤ} (v0 : 0 ≤ observedLength ell v)
+    (gap : a₀ + observedLength ell v ≤ a₁)
+    (low : beta^M*lo + roof < a₀) (high : a₁ + observedLength ell v < beta^M*hi)
+    (A₀ : Agree sigma ell S M v a₀) (A₁ : Agree sigma ell S M v a₁) (φ : Fin n → ℝ) {b : ℝ}
+    (bound : ∀ Q, Row sigma M S 0 Q → |observedLength φ Q.2| ≤ b)
+    (zero : ∑ a, φ a * moment ell (loop sigma ell M S v a₀ a₁) a = 0) :
+    |observedLength φ v| * (S.card * (a₁ - a₀ - roof)) ≤ 2 * (b * (S.card * (observedLength ell v + roof))) := by
+  classical
+  have hb := zero_lt_one.trans expands
+  let Gs : ℝ → ℝ → ℝ := fun x y => ∑ Q ∈ seg sigma ell M S x y, ell Q.1 * observedLength φ Q.2
+  let Ls : ℝ → ℝ → ℝ := fun x y => ∑ Q ∈ seg sigma ell M S x y, ell Q.1
+  have key : observedLength φ v * Ls (a₀ + observedLength ell v) (a₁ + observedLength ell v) =
+      Gs a₁ (a₁ + observedLength ell v) - Gs a₀ (a₀ + observedLength ell v) :=
+    loop_area_eq lengths expands F cap roof0 le v0 gap low high A₀ A₁ φ zero
   -- total length of a segment
   have total (x y : ℝ) (xy : x ≤ y) (lx : beta^M*lo + roof < x) (hy : y < beta^M*hi) :
       (S.card : ℝ) * (y - x - roof) ≤ Ls x y ∧ Ls x y ≤ S.card * (y - x + roof) := by
@@ -406,7 +430,7 @@ theorem loop_area (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     obtain ⟨q₁,q₂⟩ := cover y (by linarith) hy
     simp only [Ls]
     rw [t]
-    constructor <;> nlinarith
+    exact ⟨by linear_combination q₁ + p₂, by linear_combination q₂ + p₁⟩
   have small (x y : ℝ) (xy : x ≤ y) (lx : beta^M*lo + roof < x) (hy : y < beta^M*hi) (b0 : 0 ≤ b) :
       |Gs x y| ≤ b * (S.card * (y - x + roof)) := by
     calc |Gs x y| ≤ ∑ Q ∈ seg sigma ell M S x y, |ell Q.1 * observedLength φ Q.2| := Finset.abs_sum_le_sum_abs _ _
@@ -424,8 +448,6 @@ theorem loop_area (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   have g₁ := small a₀ (a₀ + observedLength ell v) (by linarith) low (by linarith) b0
   have g₂ := small a₁ (a₁ + observedLength ell v) (by linarith) (by linarith) high b0
   have g₃ := (total (a₀ + observedLength ell v) (a₁ + observedLength ell v) (by linarith) (by linarith) high).1
-  have key : observedLength φ v * Ls (a₀ + observedLength ell v) (a₁ + observedLength ell v) =
-      Gs a₁ (a₁ + observedLength ell v) - Gs a₀ (a₀ + observedLength ell v) := by linarith
   have L0 : 0 ≤ Ls (a₀ + observedLength ell v) (a₁ + observedLength ell v) :=
     Finset.sum_nonneg fun Q _ => (lengths.1 _).le
   have k := congrArg abs key

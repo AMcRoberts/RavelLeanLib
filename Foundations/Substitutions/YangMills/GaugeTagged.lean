@@ -107,17 +107,4 @@ theorem native_tagged_gap (paths : ∀ i : C.NC, C.ReachesCoincidence i) (link :
 
 end Native
 
-/-- For an irreducible Pisot substitution on at least two letters the bound is positive. -/
-theorem pisot_tagged_gap {n : ℕ} {σ : Subst n} {β : ℝ} {ℓ : Fin n → ℝ} (pisot : IsPisotPoly σ.mat.charpoly β)
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) (size : 2 ≤ n) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] :
-    letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∃ gap : ℝ, 0 < gap ∧ ∀ (link : (packet pisot det lengths).NC → (packet pisot det lengths).NC → E →L[ℂ] E),
-      (∀ s e v, ‖link s e v‖ ≤ ‖v‖) → ∀ f : (packet pisot det lengths).NC → E,
-        gap*(∑ s, ‖f s‖^2) ≤ ∑ s, ‖f s - taggedTransfer (packet pisot det lengths).ncKernel link () f s‖^2 := by
-  let _ := nodeFintype pisot det lengths
-  let _ := Classical.decEq (Node σ β ℓ)
-  have ne := nc_nonempty pisot det lengths size
-  exact ⟨_,ground_energy_pos pisot det lengths,fun link contract f =>
-    native_tagged_gap _ (access pisot det lengths) link contract f⟩
-
 end Foundations.Substitutions.YangMills

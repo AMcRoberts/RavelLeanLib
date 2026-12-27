@@ -78,8 +78,7 @@ theorem flat_closed_class_has_twisted_zero (K : Kernel Node Act Edge)
     fun injective => notSurjective ((LinearMap.injective_iff_surjective).mp injective)
   simp only [Function.Injective,not_forall] at notInjective
   obtain ⟨f,g,fail⟩ := notInjective
-  have equal : boundary f=boundary g := by tauto
-  have different : f≠g := by tauto
+  obtain ⟨equal, different⟩ := fail
   refine ⟨f-g,sub_ne_zero.mpr different,?_⟩
   have zero : boundary (f-g)=0 := by rw [map_sub,equal,sub_self]
   have hzero : (f-g)-twistedTransfer K phase a (f-g)=0 := zero
@@ -88,7 +87,7 @@ theorem flat_closed_class_has_twisted_zero (K : Kernel Node Act Edge)
 theorem complex_unit_disk_rigid (z : ℂ) (bound : ‖z‖ ≤ 1) (realPart : z.re=1) : z=1 := by
   have square := Complex.sq_norm_sub_sq_re z
   have imaginary : z.im=0 := by
-    nlinarith [sq_nonneg z.im,norm_nonneg z]
+    exact (pow_eq_zero_iff two_ne_zero).mp (le_antisymm (by linear_combination -square + mul_le_mul bound bound (norm_nonneg z) zero_le_one - (z.re + 1) * realPart) (sq_nonneg _))
   exact Complex.ext (by simpa using realPart) (by simpa using imaginary)
 
 /-- Equality at the extreme point 1 of the complex unit disk forces every

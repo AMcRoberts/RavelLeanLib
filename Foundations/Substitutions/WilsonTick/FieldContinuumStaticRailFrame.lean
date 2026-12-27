@@ -76,41 +76,6 @@ private theorem length_le_spatial_count_of_windows (a d : Axis) (ne : d ≠ a)
       rw [wl,Nat.mul_succ]
       omega
 
-/-- The same fixed-level block coverage used in the Pisot proof gives
-a uniform upper bound on the chronological span per spatial move.
-It is valid for every coarse source word and every deeper level. -/
-theorem pisot_rail_segment_span (sigma : PisotSpec.Subst 4)
-    {β : ℝ} {ℓ : Axis → ℝ} (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly β)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec β ℓ) (a : Axis) :
-    ∃ L k : ℕ, 0 < L ∧ ∀ m ≥ k, ∀ u P W S : List Axis,
-      u.flatMap (sigma.iter m) = P ++ W ++ S →
-      W.length ≤ L*(W.countP (fun r => r != a)+1) := by
-  obtain ⟨d,ne⟩ : ∃ d : Axis, d ≠ a := exists_ne a
-  obtain ⟨ε,ε0,k,grow⟩ := pisot_refined_direction_count_lower sigma pisot irr lengths d
-  let c := (∑ r : Axis, (sigma.iter k r).length)+1
-  have cpos : 0 < c := Nat.succ_pos _
-  have cap (r : Axis) : (sigma.iter k r).length ≤ c :=
-    (Finset.single_le_sum (f := fun r => (sigma.iter k r).length) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_univ r)).trans (Nat.le_succ _)
-  have each (r : Axis) : d ∈ sigma.iter k r := by
-    have v := grow k le_rfl r
-    have β0 : 0 < β := lt_trans zero_lt_one pisot.2.1
-    have b : 0 < ε*β^k := mul_pos ε0 (pow_pos β0 _)
-    have w : 0 < ((sigma.iter k r).count d:ℝ) := b.trans v
-    exact List.count_pos_iff.mp (by exact_mod_cast w)
-  refine ⟨2*c,k,by omega,fun m hm u P W S split => ?_⟩
-  let V := u.flatMap (sigma.iter (m-k))
-  have whole : u.flatMap (sigma.iter m) = V.flatMap (sigma.iter k) := by
-    unfold V
-    rw [List.flatMap_assoc]
-    congr 1
-    funext r
-    rw [← sigma.iter_add,Nat.sub_add_cancel hm]
-  refine length_le_spatial_count_of_windows a d ne _ (by omega) P W S (fun P' W' S' eq h => ?_)
-  exact rail_window_mem cpos cap each V P' W' S' (whole.symm.trans (split.trans eq)) h
-
-
 /-- Taxicab distance of the spatial projections in the integer cover. -/
 def railSpatialDistance (a : Axis) (x y : Cover) : ℤ :=
   ∑ d ∈ Finset.univ.erase a, |x d-y d|
@@ -149,23 +114,6 @@ theorem rail_spatial_distance_eq_count (a : Axis) (c : Cover) (P W S : List Axis
   simp only [Pi.add_apply]
   rw [show c d+(ab P d+ab W d)-(c d+ab P d) = ab W d by ring]
   exact abs_of_nonneg (Int.natCast_nonneg _)
-
-/-- In a fixed-width collar, spatially nearby anchors on the
-reference rail are also within a bounded chronological span. -/
-theorem pisot_rail_projected_span (sigma : PisotSpec.Subst 4)
-    {β : ℝ} {ℓ : Axis → ℝ} (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly β)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec β ℓ) (a : Axis) :
-    ∃ L k : ℕ, 0 < L ∧ ∀ m ≥ k, ∀ u P W S : List Axis,
-      u.flatMap (sigma.iter m) = P ++ W ++ S → ∀ c : Cover, ∀ B : ℕ,
-      railSpatialDistance a (c+cut (P++W++S) (P++W).length) (c+cut (P++W++S) P.length) ≤ B →
-      W.length ≤ L*(B+1) := by
-  obtain ⟨L,k,pos,span⟩ := pisot_rail_segment_span sigma pisot irr lengths a
-  refine ⟨L,k,pos,fun m hm u P W S eq c B close => ?_⟩
-  rw [rail_spatial_distance_eq_count] at close
-  exact (span m hm u P W S eq).trans (Nat.mul_le_mul_left L
-    (Nat.add_le_add_right (by exact_mod_cast close) 1))
-
 
 /-- Vertices of the integer cube around a marked reference occurrence. -/
 def railBoxVertices (r : ℕ) (p : Cover) : Finset Cover :=
@@ -292,77 +240,6 @@ private theorem rail_spatial_distance_of_coordinate_bound (a : Axis) (x y : Cove
   refine (Finset.sum_le_sum fun d _ => h d).trans (bound.trans_eq ?_)
   simp [Axis,Finset.sum_const]
 
-/-- The projected-span estimate also controls the *recorded
-time* of nearby tube links. The two box offsets are charged once
-and the remaining time is the positive reference segment. -/
-theorem pisot_rail_tube_time_span (sigma : PisotSpec.Subst 4)
-    {β : ℝ} {ℓ : Axis → ℝ} (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly β)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec β ℓ) (a : Axis) :
-    ∃ L k : ℕ, 0 < L ∧ ∀ m ≥ k, ∀ (u v : List Axis) (c : Cover) (r D : ℕ),
-      let w := u.flatMap (sigma.iter m)
-      ∀ x ∈ railTubeLinks a r c w v, ∀ y ∈ railTubeLinks a r c w v,
-        railSpatialDistance a x.1 y.1 ≤ D →
-        |x.1 a-y.1 a| ≤ ((2*(r+1)+L*(D+8*(r+1)+1) : ℕ):ℤ) := by
-  obtain ⟨L,k,positive,span⟩ := pisot_rail_projected_span sigma pisot irr lengths a
-  refine ⟨L,k,positive,fun m hm u v c r D => ?_⟩
-  intro w x hx y hy close
-  obtain ⟨i,ix⟩ := rail_tube_member_has_reference a r c w v x hx
-  obtain ⟨j,jy⟩ := rail_tube_member_has_reference a r c w v y hy
-  let p := c+cut w i
-  let q := c+cut w j
-  have sym (x y : Cover) : railSpatialDistance a x y = railSpatialDistance a y x := by
-    unfold railSpatialDistance
-    exact Finset.sum_congr rfl (fun d _ => abs_sub_comm _ _)
-  have near₁ : railSpatialDistance a p x.1 ≤ 4*((r+1:ℕ):ℤ) := by
-    rw [sym]
-    exact rail_spatial_distance_of_coordinate_bound a x.1 p (r+1) (by simpa only [Nat.cast_succ] using ix)
-  have near₂ : railSpatialDistance a y.1 q ≤ 4*((r+1:ℕ):ℤ) :=
-    rail_spatial_distance_of_coordinate_bound a y.1 q (r+1) (by simpa only [Nat.cast_succ] using jy)
-  have budget : railSpatialDistance a p q ≤ ((D+8*(r+1):ℕ):ℤ) := by
-    have s₁ := rail_spatial_distance_triangle a p x.1 q
-    have s₂ := rail_spatial_distance_triangle a x.1 y.1 q
-    refine (s₁.trans (add_le_add near₁ (s₂.trans (add_le_add close near₂)))).trans_eq ?_
-    push_cast
-    ring
-  have bound {i j : ℕ} (ij : i ≤ j) (jw : j ≤ w.length)
-      (proj : railSpatialDistance a (c+cut w j) (c+cut w i) ≤ ((D+8*(r+1):ℕ):ℤ)) :
-      |(c+cut w i) a-(c+cut w j) a| ≤ (L*(D+8*(r+1)+1):ℕ) := by
-    let P := w.take i
-    let W := (w.drop i).take (j-i)
-    let S := w.drop j
-    have pre : P++W = w.take j := by
-      unfold P W
-      rw [← List.take_add,Nat.add_sub_cancel' ij]
-    have lenP : P.length = i := by simp [P,Nat.min_eq_left (ij.trans jw)]
-    have lenPW : (P++W).length = j := by rw [pre,List.length_take,Nat.min_eq_left jw]
-    have all : w = P++W++S := by rw [pre]; exact (List.take_append_drop j w).symm
-    have near : railSpatialDistance a (c+cut (P++W++S) (P++W).length)
-        (c+cut (P++W++S) P.length) ≤ ((D+8*(r+1):ℕ):ℤ) := by
-      rwa [← all,lenP,lenPW]
-    have long := span m hm u P W S all c (D+8*(r+1)) near
-    have diff : cut w j = cut w i+ab W := by
-      change ab (w.take j) = ab P+ab W
-      rw [← pre,ab_append]
-    have nonneg : 0 ≤ ab W a := Int.natCast_nonneg _
-    rw [diff,Pi.add_apply,Pi.add_apply,Pi.add_apply,
-      show c a+cut w i a-(c a+(cut w i a+ab W a)) = -(ab W a) by ring,
-      abs_neg,abs_of_nonneg nonneg]
-    change (W.count a:ℤ) ≤ _
-    exact_mod_cast (List.count_le_length (a := a) (l := W)).trans long
-  have inner : |p a-q a| ≤ (L*(D+8*(r+1)+1):ℕ) := by
-    rcases le_total i.val j.val with h|h
-    · exact bound h j.isLt.le ((sym p q).symm ▸ budget)
-    · rw [abs_sub_comm]
-      exact bound h i.isLt.le budget
-  have q₁ := abs_sub_le (x.1 a) (p a) (y.1 a)
-  have q₂ := abs_sub_le (p a) (q a) (y.1 a)
-  have b₂ : |q a-y.1 a| ≤ (r:ℤ)+1 := by rw [abs_sub_comm]; exact jy a
-  have b₁ : |x.1 a-p a| ≤ (r:ℤ)+1 := ix a
-  refine (q₁.trans (add_le_add b₁ (q₂.trans (add_le_add inner b₂)))).trans_eq ?_
-  push_cast
-  ring
-
 end Foundations.Substitutions.WilsonTick
 
 namespace Foundations.Substitutions.WilsonTick
@@ -370,79 +247,5 @@ namespace Foundations.Substitutions.WilsonTick
 open YM YM.Lattice YM.Wilson YM.Next.Foundations
 open PisotSpec.Subst PisotSpec.OrderedResidueSupport
 open scoped BigOperators
-
-/-- A segment on one native date contains no clock letter. Once
-every fixed-depth Pisot block contains that letter, such segments
-have uniformly bounded length. -/
-theorem pisot_fixed_date_occurrence_bound (σ : PisotSpec.Subst 4)
-    {lambda : ℝ} {ell : Axis → ℝ}
-    (pisot : PisotSpec.IsPisotPoly σ.mat.charpoly lambda)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : σ.LengthVec lambda ell) (a : Axis) :
-    ∃ L depth : ℕ, 0 < L ∧ ∀ m ≥ depth, ∀ (u : List Axis) (b : Cover) (clock : ℤ),
-      let w := u.flatMap (σ.iter m)
-      ((Finset.univ : Finset (Fin w.length)).filter
-        (fun (i : Fin w.length) => (b+cut w i) a = clock)).card ≤ L := by
-  classical
-  obtain ⟨ε,ε0,k,grow⟩ := pisot_refined_direction_count_lower σ pisot irr lengths a
-  let c := (∑ r : Axis, (σ.iter k r).length)+1
-  have cpos : 0 < c := Nat.succ_pos _
-  have cap (r : Axis) : (σ.iter k r).length ≤ c :=
-    (Finset.single_le_sum (f := fun r => (σ.iter k r).length) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_univ r)).trans (Nat.le_succ _)
-  have each (r : Axis) : a ∈ σ.iter k r := by
-    have p := (mul_pos ε0 (pow_pos (zero_lt_one.trans pisot.2.1) k)).trans (grow k le_rfl r)
-    exact List.count_pos_iff.mp (by exact_mod_cast p)
-  refine ⟨2*c,k,by omega,fun m hm u b clock => ?_⟩
-  intro w
-  let V := u.flatMap (σ.iter (m-k))
-  have whole : w = V.flatMap (σ.iter k) := by
-    unfold w V
-    rw [List.flatMap_assoc]
-    congr 1
-    funext r
-    rw [← σ.iter_add,Nat.sub_add_cancel hm]
-  let I := (Finset.univ : Finset (Fin w.length)).filter
-    (fun (i : Fin w.length) => (b+cut w i) a = clock)
-  change I.card ≤ 2*c
-  by_cases nonempty : I.Nonempty
-  · let i := I.min' nonempty
-    let j := I.max' nonempty
-    have ilo := I.min'_mem nonempty
-    have jhi := I.max'_mem nonempty
-    have ij : i.val ≤ j.val := I.min'_le j jhi
-    let P := w.take i.val
-    let W := (w.drop i.val).take (j.val-i.val)
-    let S := w.drop j.val
-    have pre : P++W = w.take j.val := by
-      unfold P W
-      rw [← List.take_add,Nat.add_sub_cancel' ij]
-    have split : w = P++W++S := by rw [pre]; exact (List.take_append_drop j.val w).symm
-    have len : W.length = j.val-i.val := by
-      rw [List.length_take,List.length_drop,Nat.min_eq_left (Nat.sub_le_sub_right j.isLt.le _)]
-    have diff : cut w j = cut w i+ab W := by
-      change ab (w.take j.val) = ab P+ab W
-      rw [← pre,ab_append]
-    have x := (Finset.mem_filter.mp ilo).2
-    have y := (Finset.mem_filter.mp jhi).2
-    rw [diff] at y
-    simp only [Pi.add_apply] at x y
-    have absent : a ∉ W := by
-      intro on
-      have ct : 0 < W.count a := List.count_pos_iff.mpr on
-      change b a + cut w i a = clock at x
-      change b a + (cut w i a + (W.count a:ℤ)) = clock at y
-      omega
-    have short : j.val-i.val < 2*c := by
-      by_contra! h
-      exact absent (rail_window_mem cpos cap each V P W S (whole.symm.trans split) (len.symm ▸ h))
-    have sub : I.image Fin.val ⊆ Finset.Icc i.val j.val := by
-      intro p hp
-      obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hp
-      exact Finset.mem_Icc.mpr ⟨I.min'_le v hv,I.le_max' v hv⟩
-    have card := Finset.card_le_card sub
-    rw [Finset.card_image_of_injective _ Fin.val_injective,Nat.card_Icc] at card
-    omega
-  · simp [Finset.not_nonempty_iff_eq_empty.mp nonempty]
 
 end Foundations.Substitutions.WilsonTick

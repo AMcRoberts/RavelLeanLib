@@ -26,7 +26,7 @@ theorem full_entry_positive_of_child (i j : Node)
   have count : 0<C.countMatrix i j := (C.count_positive_iff_child i j).mpr child
   have positive : (0:ℝ)<C.countMatrix i j := by exact_mod_cast count
   exact div_pos (mul_pos positive (C.mass_positive j))
-    (mul_pos (lt_trans zero_lt_one C.beta_gt_one) (C.mass_positive i))
+    (mul_pos (zero_lt_one.trans_le C.one_le_beta) (C.mass_positive i))
 
 theorem child_of_full_entry_positive (i j : Node)
     (positive : 0<survivalMatrix C.system.beta C.mass (fun x y => (C.countMatrix x y:ℝ)) i j) :

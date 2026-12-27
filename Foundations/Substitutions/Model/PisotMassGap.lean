@@ -2,7 +2,8 @@ import Foundations.Substitutions.Dynamics.PisotResolution
 import Foundations.Substitutions.Model.NeutralSpectrum
 import Foundations.Substitutions.Model.UnmatchedOverlap
 
-/-! The gap of the native overlap Hamiltonian for irreducible Pisot substitutions.
+/-! The gap of the native overlap Hamiltonian, in full generality (any expanding substitution with
+finitely many, trap-free realized overlaps; every Pisot substitution, no irreducibility).
 
 The nodes are all realized overlaps of the substitution, and the outgoing edges are all
 overlapping pairs of subtiles. Deleting the coincidences leaves the matrix of unmatched
@@ -85,9 +86,11 @@ theorem real_overlap {o : Overlap n} (real : σ.RealOverlap β ℓ o) : IsOverla
 /-- The realized overlaps. -/
 abbrev Node (σ : Subst n) (β : ℝ) (ℓ : Fin n → ℝ) := {o : Overlap n // σ.RealOverlap β ℓ o}
 
-noncomputable def nodeFintype (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0)
-    (lengths : σ.LengthVec β ℓ) : Fintype (Node σ β ℓ) :=
-  (realized_finite pisot (Resolution.rational_irreducible det pisot) lengths).fintype
+/-- The realized overlaps as a finite type, from the acceptance criterion `finite` (for every Pisot
+characteristic polynomial: `OverlapCoincidence.realized_finite pisot lengths`). -/
+noncomputable def nodeFintype (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite) :
+    Fintype (Node σ β ℓ) :=
+  finite.fintype
 
 open Classical in
 /-- The target of an edge; off the actual edges the value is irrelevant. -/
@@ -109,15 +112,17 @@ theorem target_spec (hb : 0 < β) (lengths : σ.LengthVec β ℓ) (i : Node σ �
 
 section Packet
 
-variable (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+variable (one_le : 1 ≤ β) (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite)
+  (lengths : σ.LengthVec β ℓ)
 
-/-- The complete native packet of an irreducible Pisot substitution. -/
-noncomputable def packet : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
+/-- The complete native packet of any expanding substitution with finitely many realized overlaps
+(every Pisot substitution, with `realized_finite`; no irreducibility, any determinant). -/
+noncomputable def packet : letI := nodeFintype finite; letI := Classical.decEq (Node σ β ℓ)
     CompletePacket (Fin n) (Node σ β ℓ) ℝ :=
-  letI := nodeFintype pisot det lengths
+  letI := nodeFintype finite
   letI := Classical.decEq (Node σ β ℓ)
   { system := data σ β ℓ
-    beta_gt_one := pisot.2.1
+    one_le_beta := one_le
     length_positive := lengths.1
     substitution_length := fun a => (wordLength_eq ℓ _).trans (σ.len_img lengths a)
     state := fun i => place i.1
@@ -125,24 +130,24 @@ noncomputable def packet : letI := nodeFintype pisot det lengths; letI := Classi
     normalised := fun i => by simp [normalise,separation,place]
     overlap := fun i => (overlap_iff i.1).mpr (real_overlap i.2)
     target := target
-    child_normalises := fun i e he => target_spec (zero_lt_one.trans pisot.2.1) lengths i e he }
+    child_normalises := fun i e he => target_spec (zero_lt_one.trans_le one_le) lengths i e he }
 
 theorem coincidence_iff (i : Node σ β ℓ) :
-    letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    (packet pisot det lengths).coincidence i = true ↔ coincident i.1 := by
+    letI := nodeFintype finite; letI := Classical.decEq (Node σ β ℓ)
+    (packet one_le finite lengths).coincidence i = true ↔ coincident i.1 := by
   simp [CompletePacket.coincidence,packet,place,separation,coincident]
 
-/-- Every unmatched node has a path to a coincidence: this is the no-trap theorem. -/
-theorem access : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∀ i : (packet pisot det lengths).NC, (packet pisot det lengths).ReachesCoincidence i := by
-  letI := nodeFintype pisot det lengths
+/-- Trap freedom gives every unmatched node a path to a coincidence. -/
+theorem access (noTrap : PisotSpec.SplitSlow.TrapFree σ β ℓ) : letI := nodeFintype finite; letI := Classical.decEq (Node σ β ℓ)
+    ∀ i : (packet one_le finite lengths).NC, (packet one_le finite lengths).ReachesCoincidence i := by
+  letI := nodeFintype finite
   letI := Classical.decEq (Node σ β ℓ)
-  have hb := zero_lt_one.trans pisot.2.1
-  let C := packet pisot det lengths
+  have hb := zero_lt_one.trans_le one_le
+  let C := packet one_le finite lengths
   have no (i : Node σ β ℓ) : C.coincidence i = false ↔ ¬ coincident i.1 := by
-    rw [← coincidence_iff pisot det lengths i,Bool.not_eq_true]
+    rw [← coincidence_iff one_le finite lengths i,Bool.not_eq_true]
   rintro ⟨⟨o,real⟩,nc⟩
-  obtain ⟨c,path,same⟩ := reaches_coincidence pisot (Resolution.rational_irreducible det pisot) det lengths real
+  obtain ⟨c,path,same⟩ := reaches_coincidence hb lengths finite noTrap real
   have main : ∀ (a : Overlap n), Relation.ReflTransGen (σ.IsChild β ℓ) a c →
       ∀ (ra : σ.RealOverlap β ℓ a) (na : C.coincidence ⟨a,ra⟩ = false), C.ReachesCoincidence ⟨⟨a,ra⟩,na⟩ := by
     intro a h
@@ -162,14 +167,6 @@ theorem access : letI := nodeFintype pisot det lengths; letI := Classical.decEq 
       | false => exact .step _ ⟨⟨b,rb⟩,hc⟩ e he hit (ih rb hc)
   exact main o path real nc
 
-/-- The least eigenvalue of the native Hamiltonian is positive. -/
-theorem ground_energy_pos : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∀ [Nonempty (packet pisot det lengths).NC], 0 < (packet pisot det lengths).neutralGroundEnergy := by
-  letI := nodeFintype pisot det lengths
-  letI := Classical.decEq (Node σ β ℓ)
-  intro _
-  exact (packet pisot det lengths).neutral_ground_positive_iff_access.mpr (access pisot det lengths)
-
 end Packet
 
 section Transfer
@@ -182,7 +179,7 @@ theorem transfer_radius (paths : ∀ i : C.NC, C.ReachesCoincidence i) :
     ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < C.system.beta ∧ ∀ (μ : ℂ) (f : C.NC → ℂ), f ≠ 0 →
       (∀ i, ∑ j, (C.ncCountMatrix i j : ℂ) * f j = μ * f i) → ‖μ‖ ≤ ρ := by
   classical
-  have β0 : 0 < C.system.beta := zero_lt_one.trans C.beta_gt_one
+  have β0 : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
   rcases isEmpty_or_nonempty C.NC with empty | _
   · exact ⟨0,le_rfl,β0,fun μ f hf _ => (hf (Subsingleton.elim _ _)).elim⟩
   let K := C.ncKernel
@@ -248,23 +245,17 @@ end Transfer
 
 section Gap
 
-variable (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ)
+variable (one_le : 1 ≤ β) (finite : {o : Overlap n | σ.RealOverlap β ℓ o}.Finite)
+  (lengths : σ.LengthVec β ℓ)
 
-/-- The unmatched overlaps grow strictly more slowly than the tiling. -/
-theorem transfer_gap : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∃ ρ : ℝ, 0 ≤ ρ ∧ 0 < β - ρ ∧ ∀ (μ : ℂ) (f : (packet pisot det lengths).NC → ℂ), f ≠ 0 →
-      (∀ i, ∑ j, ((packet pisot det lengths).ncCountMatrix i j : ℂ) * f j = μ * f i) → ‖μ‖ ≤ ρ := by
-  letI := nodeFintype pisot det lengths
+/-- An unmatched real overlap is an unmatched node (for an invertible Pisot substitution on at
+least two letters it is supplied by `UnmatchedOverlap.exists_unmatched`). -/
+theorem nc_nonempty (unmatched : ∃ o, σ.RealOverlap β ℓ o ∧ ¬ coincident o) :
+    letI := nodeFintype finite; letI := Classical.decEq (Node σ β ℓ)
+    Nonempty (packet one_le finite lengths).NC := by
+  letI := nodeFintype finite
   letI := Classical.decEq (Node σ β ℓ)
-  obtain ⟨ρ,h0,h1,h⟩ := transfer_radius (packet pisot det lengths) (access pisot det lengths)
-  exact ⟨ρ,h0,sub_pos.mpr h1,h⟩
-
-/-- On at least two letters there are unmatched overlaps. -/
-theorem nc_nonempty (size : 2 ≤ n) : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    Nonempty (packet pisot det lengths).NC := by
-  letI := nodeFintype pisot det lengths
-  letI := Classical.decEq (Node σ β ℓ)
-  obtain ⟨o,real,no⟩ := UnmatchedOverlap.exists_unmatched size pisot (Resolution.rational_irreducible det pisot) det lengths
+  obtain ⟨o,real,no⟩ := unmatched
   refine ⟨⟨⟨o,real⟩,?_⟩⟩
   rw [← Bool.not_eq_true,coincidence_iff]
   exact no
@@ -318,22 +309,5 @@ theorem massGap_pos_iff (paths : ∀ i : C.NC, C.ReachesCoincidence i) : 0 < mas
   · exact div_pos E
 
 end Speed
-
-/-- Irreducible Pisot substitutions on at least two letters, of any degree and determinant: the
-native overlap Hamiltonian has a positive least eigenvalue, the unmatched overlaps grow strictly
-slower than the tiling, and the native mass gap is positive exactly when the native velocity is
-not zero. -/
-theorem pisot_gap (size : 2 ≤ n) (pisot : IsPisotPoly σ.mat.charpoly β) (det : σ.mat.det ≠ 0)
-    (lengths : σ.LengthVec β ℓ) : letI := nodeFintype pisot det lengths; letI := Classical.decEq (Node σ β ℓ)
-    ∃ _ : Nonempty (packet pisot det lengths).NC,
-      0 < (packet pisot det lengths).neutralGroundEnergy ∧
-      (∃ ρ : ℝ, 0 ≤ ρ ∧ 0 < β - ρ ∧ ∀ (μ : ℂ) (f : (packet pisot det lengths).NC → ℂ), f ≠ 0 →
-        (∀ i, ∑ j, ((packet pisot det lengths).ncCountMatrix i j : ℂ) * f j = μ * f i) → ‖μ‖ ≤ ρ) ∧
-      (0 < massGap (packet pisot det lengths) ↔ velocity (packet pisot det lengths) ≠ 0) := by
-  letI := nodeFintype pisot det lengths
-  letI := Classical.decEq (Node σ β ℓ)
-  have ne := nc_nonempty pisot det lengths size
-  exact ⟨ne,ground_energy_pos pisot det lengths,transfer_gap pisot det lengths,
-    massGap_pos_iff _ (access pisot det lengths)⟩
 
 end Foundations.Substitutions.Model.PisotMassGap

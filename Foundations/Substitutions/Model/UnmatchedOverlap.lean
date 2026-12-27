@@ -1,10 +1,13 @@
 import Foundations.Substitutions.SpectralBridge.PisotMismatch
 
-/-! An irreducible Pisot substitution on at least two letters has an unmatched overlap.
+/-! A primitive substitution with an irrational inflation factor has an unmatched overlap (no
+irreducibility, no determinant; for an invertible Pisot substitution on at least two letters the
+factor is irrational by `SplitMahler.pisot_pow_irrational`).
 
 If every realized overlap were a coincidence, each return would be a period of every long
-iterate. Comparing the periods given by a return word and by its image makes the letter
-counts of the return word a rational eigenvector, so the inflation factor is rational. -/
+iterate. Comparing the periods given by a return word and by its image, and pairing the letter
+counts with the positive left eigenvector `ℓ`, makes the inflation factor the rational ratio of
+the two return lengths. -/
 
 namespace Foundations.Substitutions.Model.UnmatchedOverlap
 
@@ -137,118 +140,5 @@ theorem period (lengths : σ.LengthVec β ℓ) (all : ∀ o, σ.RealOverlap β �
     · simpa using lengths.1 _
     · simpa using lengths.1 _)).1
   rw [List.getElem?_eq_getElem h,List.getElem?_eq_getElem (by omega : i < X.length),t]
-
-theorem exists_unmatched (size : 2 ≤ n) (pisot : IsPisotPoly σ.mat.charpoly β)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly)) (det : σ.mat.det ≠ 0)
-    (lengths : σ.LengthVec β ℓ) : ∃ o, σ.RealOverlap β ℓ o ∧ ¬ coincident o := by
-  classical
-  by_contra! all
-  have hb := zero_lt_one.trans pisot.2.1
-  have a₀ : Fin n := ⟨0,by omega⟩
-  let roof := ∑ a : Fin n, ℓ a
-  have cap (a : Fin n) : ℓ a ≤ roof := Finset.single_le_sum (fun b _ => (lengths.1 b).le) (Finset.mem_univ a)
-  have roof0 : 0 < roof := (lengths.1 a₀).trans_le (cap a₀)
-  have long (L : ℕ) : ∃ k, L ≤ (σ.iter k a₀).length := by
-    obtain ⟨k,hk⟩ := pow_unbounded_of_one_lt (L*roof/ℓ a₀) pisot.2.1
-    rw [div_lt_iff₀ (lengths.1 a₀)] at hk
-    refine ⟨k,?_⟩
-    have total : len ℓ (σ.iter k a₀) = β^k*ℓ a₀ := σ.len_iter lengths k a₀
-    have up : len ℓ (σ.iter k a₀) ≤ (σ.iter k a₀).length*roof := by
-      unfold len
-      have := List.sum_le_card_nsmul ((σ.iter k a₀).map ℓ) roof (by
-        intro x hx
-        obtain ⟨b,_,rfl⟩ := List.mem_map.mp hx
-        exact cap b)
-      rwa [List.length_map,nsmul_eq_mul] at this
-    by_contra! lt
-    have : ((σ.iter k a₀).length : ℝ)*roof < L*roof := mul_lt_mul_of_pos_right (by exact_mod_cast lt) roof0
-    linarith
-  -- a return word in some iterate
-  obtain ⟨k,hk⟩ := long (n+1)
-  obtain ⟨P,c,R,Q,e⟩ : ∃ P c R Q, σ.iter k a₀ = P ++ ((c::R) ++ (c::Q)) := by
-    obtain ⟨Y,hY⟩ : ∃ Y, Y = σ.iter k a₀ := ⟨_,rfl⟩
-    rw [← hY] at hk ⊢
-    obtain ⟨i,j,ne,same⟩ := Fintype.exists_ne_map_eq_of_card_lt (fun i : Fin Y.length => Y.get i)
-      (by rw [Fintype.card_fin,Fintype.card_fin]; omega)
-    wlog lt : i < j generalizing i j
-    · exact this j i ne.symm same.symm (lt_of_le_of_ne (not_lt.mp lt) ne.symm)
-    have hi : Y.drop i.1 = Y.get i :: Y.drop (i.1+1) := List.drop_eq_getElem_cons i.2
-    have hj : Y.drop j.1 = Y.get i :: Y.drop (j.1+1) := by
-      rw [show Y.get i = Y.get j from same]
-      exact List.drop_eq_getElem_cons j.2
-    have l : i.1 < j.1 := lt
-    refine ⟨Y.take i.1,Y.get i,(Y.drop (i.1+1)).take (j.1-i.1-1),Y.drop (j.1+1),?_⟩
-    have d : (Y.drop (i.1+1)).drop (j.1-i.1-1) = Y.drop j.1 := by
-      rw [List.drop_drop]
-      congr 1
-      omega
-    calc Y = Y.take i.1 ++ Y.drop i.1 := (List.take_append_drop _ _).symm
-      _ = Y.take i.1 ++ (Y.get i :: ((Y.drop (i.1+1)).take (j.1-i.1-1) ++ (Y.drop (i.1+1)).drop (j.1-i.1-1))) := by
-        rw [List.take_append_drop (j.1-i.1-1) (Y.drop (i.1+1)),← hi,List.take_append_drop]
-      _ = _ := by rw [d,hj]; rfl
-  -- the image of the first letter is not empty
-  obtain ⟨d,t,hd⟩ : ∃ d t, σ.img c = d::t := List.exists_cons_of_ne_nil (by
-    intro h
-    have := σ.len_img_pos lengths hb c
-    rw [h] at this
-    simp at this)
-  have e' : σ.iter (k+1) a₀ = P.flatMap σ.img ++ ((d::(t ++ R.flatMap σ.img)) ++ (d::(t ++ Q.flatMap σ.img))) := by
-    rw [PisotSpec.Subst.iter_succ,e]
-    simp [List.flatMap_append,List.flatMap_cons,hd]
-  let v := c::R
-  let v' := d::(t ++ R.flatMap σ.img)
-  have image : v' = v.flatMap σ.img := by simp [v,v',List.flatMap_cons,hd]
-  -- both return words occur in one very long iterate
-  obtain ⟨N₁,h₁⟩ := SpectralBridge.PisotMismatch.recurs pisot det lengths (z := σ.iter k a₀) ⟨k,a₀,List.infix_rfl⟩
-  obtain ⟨N₂,h₂⟩ := SpectralBridge.PisotMismatch.recurs pisot det lengths (z := σ.iter (k+1) a₀) ⟨k+1,a₀,List.infix_rfl⟩
-  obtain ⟨m,hm⟩ := long (N₁+N₂+v.length*v'.length)
-  have legal : σ.LegalWord (σ.iter m a₀) := ⟨m,a₀,List.infix_rfl⟩
-  obtain ⟨A₁,B₁,f₁⟩ := h₁ _ legal (by omega)
-  obtain ⟨A₂,B₂,f₂⟩ := h₂ _ legal (by omega)
-  have w₁ : σ.iter m a₀ = (A₁ ++ P) ++ ((c::R) ++ (c::(Q ++ B₁))) := by rw [← f₁,e]; simp
-  have w₂ : σ.iter m a₀ = (A₂ ++ P.flatMap σ.img) ++ ((d::(t ++ R.flatMap σ.img)) ++ (d::(t ++ Q.flatMap σ.img ++ B₂))) := by
-    rw [← f₂,e']; simp
-  have p₁ := period lengths all w₁
-  have p₂ := period lengths all w₂
-  have count (b : Fin n) : v'.length*v.count b = v.length*v'.count b := by
-    have i₁ := window_infix (A₁ ++ P) (c::R) (c::(Q ++ B₁)) b
-    have i₂ := window_infix (A₂ ++ P.flatMap σ.img) (d::(t ++ R.flatMap σ.img)) (d::(t ++ Q.flatMap σ.img ++ B₂)) b
-    rw [← w₁,window_slide p₁ b _ (by rw [w₁]; simp; omega)] at i₁
-    rw [← w₂,window_slide p₂ b _ (by rw [w₂]; simp; omega)] at i₂
-    have m₁ := window_mul p₁ b v'.length (by rw [mul_comm]; exact (Nat.le_add_left (v.length*v'.length) (N₁+N₂)).trans hm)
-    have m₂ := window_mul p₂ b v.length (le_trans (Nat.le_add_left _ _) hm)
-    rw [i₁] at m₁
-    rw [i₂] at m₂
-    rw [← m₁,← m₂,show v.length*(d::(t ++ R.flatMap σ.img)).length = v'.length*(c::R).length from mul_comm _ _]
-  -- a rational eigenvector
-  let M := σ.mat.map (Int.castRingHom ℚ)
-  let x : Fin n → ℚ := fun b => (v.count b : ℚ)
-  have x0 : x ≠ 0 := by
-    intro h
-    have : (v.count c : ℚ) = 0 := congrFun h c
-    simp [v] at this
-    exact absurd this (by positivity)
-  have L0 : (v.length : ℚ) ≠ 0 := by simp [v]; positivity
-  let q : ℚ := v'.length/v.length
-  have eig : M.mulVec x = q • x := by
-    funext b
-    have c₁ : (v'.count b : ℚ) = ∑ a, (σ.mat b a : ℚ) * (v.count a : ℚ) := by
-      rw [image]
-      have := σ.count_flatMap b v
-      exact_mod_cast this
-    have c₂ : (v'.length : ℚ)*v.count b = v.length*v'.count b := by exact_mod_cast count b
-    change ∑ a, (σ.mat b a : ℚ) * (v.count a : ℚ) = v'.length/v.length*v.count b
-    rw [← c₁]
-    field_simp
-    linarith
-  have root : M.charpoly.IsRoot q := by
-    rw [Polynomial.IsRoot,Matrix.eval_charpoly]
-    apply Matrix.exists_mulVec_eq_zero_iff.mp
-    refine ⟨x,x0,?_⟩
-    rw [Matrix.sub_mulVec,eig,Matrix.scalar_apply,Matrix.diagonal_const_mulVec,sub_self]
-  have one := Polynomial.degree_eq_one_of_irreducible_of_root irr root
-  rw [Matrix.charpoly_degree_eq_dim,Fintype.card_fin] at one
-  have : n = 1 := by exact_mod_cast one
-  omega
 
 end Foundations.Substitutions.Model.UnmatchedOverlap

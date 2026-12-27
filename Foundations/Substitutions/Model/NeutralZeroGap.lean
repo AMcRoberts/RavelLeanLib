@@ -75,69 +75,8 @@ theorem place_readOverlap (i : Node) : place (P.readOverlap i) = P.state i :=
 def ClosedNC (S : Finset P.NC) : Prop :=
   S.Nonempty ∧ ∀ i ∈ S, ∀ e ∈ P.children i.val, ∃ j ∈ S, P.target i.val e.1 = j.val
 
-theorem carrier_of_closed_real (sys : P.system = data σ β ℓ)
-    (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    {S : Finset P.NC} (closed : P.ClosedNC S)
-    (real : ∃ i ∈ S, σ.RealOverlap β ℓ (P.readOverlap i.val)) :
-    HasCarrier ℓ := by
-  classical
-  let T := S.image (fun i => P.readOverlap i.val)
-  apply LinearCarrier.linearCarrierPrinciple n σ β ℓ pisot lengths
-  refine ⟨T,?_,?_,?_⟩
-  · obtain ⟨i,hi,r⟩ := real
-    exact ⟨_,Finset.mem_image_of_mem _ hi,r⟩
-  · intro o ho
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp ho
-    have ov := P.overlap i.val
-    rw [sys] at ov
-    refine ⟨(separation_overlap (σ := σ) (β := β) (ℓ := ℓ) _).mp ov,?_⟩
-    have h := i.property
-    simpa only [coincidence,decide_eq_false_iff_not,readOverlap,coincident] using h
-  · intro o ho c edge
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ho
-    obtain ⟨e,he,eq⟩ := mem_of_child edge
-    rw [place_readOverlap,← sys] at he
-    obtain ⟨j,hj,ej⟩ := closed.2 i hi e he
-    refine Finset.mem_image.mpr ⟨j,hj,place_injective ?_⟩
-    rw [place_readOverlap,← ej,← P.child_normalises i.val e he,eq]
-
 variable [Nonempty P.NC]
 
-theorem zero_gap_to_carrier (sys : P.system = data σ β ℓ)
-    (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    (zero : P.neutralGroundEnergy = 0) :
-    HasCarrier ℓ ∨ ∃ S : Finset P.NC, P.ClosedNC S ∧
-      ∀ i ∈ S, ¬ σ.RealOverlap β ℓ (P.readOverlap i.val) := by
-  classical
-  obtain ⟨S,cl⟩ := P.neutral_zero_iff_closed.mp zero
-  by_cases r : ∃ i ∈ S, σ.RealOverlap β ℓ (P.readOverlap i.val)
-  · exact Or.inl (P.carrier_of_closed_real sys pisot lengths cl r)
-  · exact Or.inr ⟨S,cl,fun i hi h => r ⟨i,hi,h⟩⟩
-
-theorem realized_zero_carrier (sys : P.system = data σ β ℓ)
-    (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    (real : ∀ i : P.NC, σ.RealOverlap β ℓ (P.readOverlap i.val))
-    (zero : P.neutralGroundEnergy = 0) : HasCarrier ℓ := by
-  rcases P.zero_gap_to_carrier sys pisot lengths zero with h|⟨S,cl,miss⟩
-  · exact h
-  obtain ⟨i,hi⟩ := cl.1
-  exact (miss i hi (real i)).elim
-
-theorem realized_mode_carrier (sys : P.system = data σ β ℓ)
-    (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    (real : ∀ i : P.NC, σ.RealOverlap β ℓ (P.readOverlap i.val))
-    (v : P.NC → ℝ) (nz : v ≠ 0) (fixed : P.neutralSurvival *ᵥ v = v) : HasCarrier ℓ := by
-  apply P.realized_zero_carrier sys pisot lengths real
-  refine P.neutral_zero_iff_mode.mpr ⟨v,nz,fixed,?_⟩
-  change ((1-P.neutralSurvival)ᵀ * (1-P.neutralSurvival)) *ᵥ v = 0
-  rw [← mulVec_mulVec,sub_mulVec,one_mulVec,fixed,sub_self,mulVec_zero]
-
-theorem realized_mass_zero_carrier (sys : P.system = data σ β ℓ)
-    (pisot : IsPisotPoly σ.mat.charpoly β) (lengths : σ.LengthVec β ℓ)
-    (real : ∀ i : P.NC, σ.RealOverlap β ℓ (P.readOverlap i.val))
-    (speed : velocity P ≠ 0) (zero : massGap P = 0) : HasCarrier ℓ :=
-  P.realized_zero_carrier sys pisot lengths real
-    (P.neutral_zero_iff_closed.mpr ((P.native_mass_zero_iff.mp zero).resolve_right speed))
 end Source
 end CompletePacket
 end

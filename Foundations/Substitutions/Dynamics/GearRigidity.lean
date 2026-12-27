@@ -184,7 +184,7 @@ theorem permMat_pow (ρ : Equiv.Perm (Fin n)) (k : ℕ) : permMat ρ ^ k = permM
 
 /-- **No letter symmetry for an irreducible gear.**  If a letter permutation `τ` satisfies
 `σ(τ a) = map τ (σ a)` for every letter (the Thue–Morse mechanism), then `τ` is the identity. -/
-theorem letter_symmetry_trivial (σ : Subst n) (hσ : σ.IrredPisot) (hn : 0 < n)
+theorem letter_symmetry_trivial (σ : Subst n) (hσ : σ.InvertiblePisot) (hn : 0 < n)
     (τ : Equiv.Perm (Fin n)) (hτ : ∀ a, σ.img (τ a) = (σ.img a).map τ) : τ = 1 := by
   classical
   obtain ⟨hdet, β, hP⟩ := hσ

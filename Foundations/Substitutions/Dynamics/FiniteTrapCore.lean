@@ -171,7 +171,7 @@ theorem recurrent_coordinate_bound (U : Finset W) (hne : U.Nonempty)
   have hprod := mul_le_mul_of_nonneg_left (hmax u hu) hr0
   have hbound : size vmax ≤ D / (1 - r) := by
     apply (le_div_iff₀ (by linarith : 0 < 1 - r)).mpr
-    nlinarith
+    linear_combination hstep + hprod
   intro v hv
   exact (hmax v hv).trans hbound
 

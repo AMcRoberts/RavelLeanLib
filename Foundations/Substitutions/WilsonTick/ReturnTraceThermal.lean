@@ -156,51 +156,6 @@ theorem wilson_return_moment_of_receipts (hn : 2 ≤ n.val)
     _ = (cells.length : ℝ)*(β*(∫ U, ∑ k, P k U ∂wmeas β)) := by ring
     _ ≤ _ := (mul_le_mul_of_nonneg_left all (Nat.cast_nonneg _)).trans_eq (by ring)
 
-/-- The normalized Pisot filling contraction holds for the thermal
-moment of actual ordered torus Wilson returns. Only the original
-substitution words and the original Wilson density enter. -/
-theorem pisot_native_wilson_return_thermal (sigma : PisotSpec.Subst 4)
-    {lambda : ℝ} {ell : Fin 4 → ℝ}
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell) :
-    ∃ k : ℕ, 0 < k ∧ ∀ (b : Cover) (w : Walk), stop b w = b → ∃ C : ℕ,
-      ∀ (m : ℕ) (n : Side), 2 ≤ n.val → ∀ {β : ℝ}, 1 ≤ β →
-        β * (∫ U : Config SUtwo n,
-          SUtwo.price (travel (substitutionTorusReturnField sigma m U) (exchangeTorusSite n b) w)
-            ∂wmeas β) / lambda^(2*m) ≤
-          ((C:ℝ)*(1/2)^(m/k))^2 * thermalPlaquetteBudget n β := by
-  obtain ⟨k,k0,receipt⟩ := pisot_geometric_return_receipts sigma pisot irreducible lengths
-  refine ⟨k,k0,fun b w hw => ?_⟩
-  obtain ⟨C,count⟩ := receipt b w hw
-  refine ⟨C,fun m n hn β hβ => ?_⟩
-  obtain ⟨cells,cost,pay⟩ := count m
-  let mapCell (c : Cover × Axis × Axis) := (exchangeTorusSite n c.1,c.2.1,c.2.2)
-  have point (U : Config SUtwo n) :=
-    pay (fun c => U (exchangeTorusSite n c.1,c.2))
-  have reading (U : Config SUtwo n) : returnChord
-      (travel U (exchangeTorusSite n ((sigma.mat^m).mulVec b))
-        (refineReturnWalk (substitutionReturnPath sigma m) w)) 1 ≤
-      ((cells.map mapCell).map fun c => returnChord (travel U c.1 (square c.2.1 c.2.2)) 1).sum := by
-    rw [List.map_map]
-    simpa only [exchange_torus_travel,Function.comp_def,mapCell] using point U
-  have moment := wilson_return_moment_of_receipts hn hβ _ _ (cells.map mapCell) reading
-  simp only [List.length_map] at moment
-  have lambda_pos := zero_lt_one.trans pisot.2.1
-  have b0 : 0 ≤ thermalPlaquetteBudget n β :=
-    (mul_nonneg (zero_le_one.trans hβ)
-      (integral_nonneg fun U => (SUtwo.price_range (faceValue U
-        ((0 : Site n),⟨(0,1),by decide⟩))).1)).trans
-      (wilson_plaquette_thermal_moment hn hβ ((0 : Site n),⟨(0,1),by decide⟩))
-  simp_rw [substitution_torus_return_field_read]
-  rw [mul_comm 2 m,pow_mul]
-  calc
-    _ ≤ ((cells.length:ℝ)^2*thermalPlaquetteBudget n β)/(lambda^m)^2 :=
-      div_le_div_of_nonneg_right moment (sq_nonneg _)
-    _ = ((cells.length:ℝ)/lambda^m)^2*thermalPlaquetteBudget n β := by rw [div_pow,mul_div_right_comm]
-    _ ≤ _ := mul_le_mul_of_nonneg_right
-      (pow_le_pow_left₀ (div_nonneg (Nat.cast_nonneg _) (pow_nonneg lambda_pos.le _)) cost 2) b0
-
 /-- A bounded nonwrapping chart has an incoming discrepancy
 majorant with a native thermal first moment. One gauge works
 throughout the chart. Its bound is the sum of the separate

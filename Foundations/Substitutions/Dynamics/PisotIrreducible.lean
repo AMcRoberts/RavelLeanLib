@@ -112,4 +112,13 @@ theorem irreducible_of_pisot {p : ℤ[X]} {β : ℝ} (hP : IsPisotPoly p β) (h0
     · have := small_factor_coeff_zero hP hg ⟨f, by rw [← hfg, mul_comm]⟩ hGβ hmem.1
       exact h0 (by rw [hc0, this, mul_zero])
 
+
+/-- **An invertible Pisot matrix has a `ℚ`-irreducible characteristic polynomial**: `det M ≠ 0` is
+the nonzero constant term of `irreducible_of_pisot`, and Gauss carries irreducibility to `ℚ`. -/
+theorem charpoly_irreducible_of_det {A : Type*} [Fintype A] [DecidableEq A] {M : Matrix A A ℤ} {β : ℝ}
+    (hP : IsPisotPoly M.charpoly β) (det : M.det ≠ 0) :
+    Irreducible (M.charpoly.map (Int.castRingHom ℚ)) :=
+  (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hP.1.isPrimitive).1
+    (irreducible_of_pisot hP (fun h0 => det (by rw [Matrix.det_eq_sign_charpoly_coeff, h0, mul_zero])))
+
 end PisotSpec

@@ -25,6 +25,39 @@ omit [GrpObj A] [IsProper A.hom] [GeometricallyIntegral A.hom] in
 theorem lift_snd (x : Points A) : liftPoint A x ≫ projection A = 𝟙 _ :=
   pullback.lift_snd _ _ _
 
+/-- Pullback along the projection on global sections, inverted by evaluation
+at the lifted origin. -/
+def projectionAppTopEquiv : Γ(Spec (.of Closure), ⊤) ≃+* Γ(baseExt A, ⊤) := by
+  have : IsProper (projection A) := by unfold projection; infer_instance
+  have : GeometricallyIntegral (projection A) := by unfold projection; infer_instance
+  have : IsIntegral (baseExt A) :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (projection A)
+  letI := (isField_of_universallyClosed Closure (projection A)).toField
+  let pull := (projection A).appTop.hom
+  let eval := (liftPoint A 0).appTop.hom
+  have sectionIdentity : Function.LeftInverse eval pull := by
+    intro c
+    change ((projection A).appTop ≫ (liftPoint A 0).appTop) c = c
+    rw [← Scheme.Hom.comp_appTop, lift_snd, Scheme.Hom.id_appTop]
+    rfl
+  exact
+    { pull with
+      invFun := eval
+      left_inv := sectionIdentity
+      right_inv := fun s => eval.injective (sectionIdentity (eval s)) }
+
+/-- Identify global sections of the base change with the scalar field. -/
+def globalSectionsScalarEquiv : Closure ≃+* Γ(baseExt A, ⊤) :=
+  (Scheme.ΓSpecIso (.of Closure)).symm.commRingCatIsoToRingEquiv.trans
+    (projectionAppTopEquiv A)
+
+/-- A global unit is the pullback of its value at the origin. -/
+theorem globalUnit_eq_pullback_origin (u : Γ(baseExt A, ⊤)ˣ) :
+    Units.map (projection A).appTop.hom.toMonoidHom
+      (Units.map (liftPoint A 0).appTop.hom.toMonoidHom u) = u := by
+  apply Units.ext
+  exact (projectionAppTopEquiv A).apply_symm_apply (u : Γ(baseExt A, ⊤))
+
 def descendPoint (z : Spec (.of Closure) ⟶ baseExt A) (hz : z ≫ projection A = 𝟙 _) :
     Points A :=
   Additive.ofMul (Over.homMk (z ≫ forgetBase A) (by

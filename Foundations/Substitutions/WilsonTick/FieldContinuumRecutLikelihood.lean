@@ -639,78 +639,6 @@ theorem recut_shell_payment_from_action_residual {X : Type*} [MeasurableSpace X]
   exact payment
 
 
-set_option maxHeartbeats 1400000 in
-/-- The Pisot recut estimate enters an actual projected likelihood
-payment. The remaining cost is a weighted discrepancy against the
-signed action of the physical fine exchange. -/
-theorem wilson_box_pisot_induced_payment (sigma : PisotSpec.Subst 4)
-    {lambda : ℝ} {ell : Fin 4 → ℝ}
-    (pisot : PisotSpec.IsPisotPoly sigma.mat.charpoly lambda)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec lambda ell) (hn : 2 ≤ n.val) (hN : 0 < N)
-    (times : Finset (Fin (N+1))) (box : Flat a → Finset (Per n))
-    (noParent : 0 ∉ times) (buffer : Fin.last N ∉ times)
-    (proper : ∀ d, ∃ x : Per n, x ∉ box d) :
-    let Rc := pinnedBoxRegion times box
-    let hold := wilsonBoxHeldOccurrence times box noParent buffer
-    ∃ (F : HeldShellForest Rc) (origin : Row a n) (k : ℕ) (B : ℝ), 0 < k ∧ 0 ≤ B ∧
-      ∀ m : ℕ, ∃ (t : Cover) (M : ℕ), ∀ (nf : Side) (Nf : ℕ), M < nf.val → M ≤ Nf →
-        ∀ {β : ℝ}, 1 ≤ β → ∀ (W : PairedHistory N a n → ℝ), BM W →
-          (∀ z, 0 ≤ W z) → (∀ z, W z ≤ 1) →
-          let π := refinedWilsonHistory (N := N) (nf := nf) (Nf := Nf) sigma m t origin
-          let μ := wilsonStationaryPairPathLaw (a := a) (n := nf) β Nf
-          let mass := ∫ z,W (π z) ∂μ
-          let active := (Finset.univ : Finset (pinnedCutInteractions Rc)).filter
-            (fun i => (hold i).1 ∉ F.parentOccurrences)
-          let rate := B*((1/2)^(m/k))^2
-          let bound := rate+2*Real.sqrt (rate*(4*β*(active.card:ℝ)*mass/lambda^(2*m)))
-          refinedWilsonHistoryRecorded sigma m t origin N nf Nf ∧
-          ∀ (Rf : Finset (PinnedLink Nf a nf)) (U : ShellInteriorField Rf → Thread SUtwo a nf),
-            Measurable U → (∀ e : Tile a nf, (0,e) ∉ Rf) →
-            let read := recutShellPair π Rf U
-            let J := μ.map read
-            let Jrev := J.map Prod.swap
-            let proxy (x : PairedHistory N a n) := selectedShellLogAction β Rc F.frame x / lambda^(2*m)
-            let residual :=
-              ∫ z,W (π z)*|selectedShellLogAction β Rf U z-proxy (π z)| ∂μ
-            0 < mass →
-              mass*Real.exp (-((bound+residual)/mass)) ≤
-                ∫ xy,W xy.1*(min 1 (Jrev.rnDeriv J xy)).toReal ∂J := by
-  classical
-  intro Rc hold
-  obtain ⟨F,origin,k,B,k0,B0,H⟩ :=
-    wilson_box_pisot_recut_crossing_thermal sigma pisot irreducible lengths hn hN
-      times box noParent buffer proper
-  refine ⟨F,origin,k,B,k0,B0,fun m => ?_⟩
-  obtain ⟨t,M,H⟩ := H m
-  refine ⟨t,M,fun nf Nf hnf hNf β hβ W wb W0 W1 => ?_⟩
-  intro π μ mass active rate bound
-  have πm : Measurable π := (continuous_refined_wilson_history sigma m t origin).measurable
-  have place := H nf Nf hnf hNf hβ W wb W0 W1
-  refine ⟨place.1,?_⟩
-  intro Rf U Um free read J Jrev proxy residual mass0
-  have scale_pos : 0 < lambda^(2*m) := pow_pos (zero_lt_one.trans pisot.2.1) _
-  have ab := selected_shell_log_action_bm (zero_le_one.trans hβ) Rc F.frame F.continuous_frame.measurable
-  have pb : BM proxy := by
-    obtain ⟨C,hC⟩ := ab.2
-    refine ⟨ab.1.div_const _,C/lambda^(2*m),fun x => ?_⟩
-    unfold proxy
-    rw [abs_div,abs_of_pos scale_pos]
-    exact div_le_div_of_nonneg_right (hC x) scale_pos.le
-  have mass_eq : (∫ z,W z ∂μ.map π) = mass :=
-    integral_map (μ := μ) πm.aemeasurable wb.1.aestronglyMeasurable
-  have action := place.2.2
-  change (∫ x,W x*|selectedShellLogAction β Rc F.frame x| ∂μ.map π)/lambda^(2*m) ≤
-    rate+2*Real.sqrt (rate*(4*β*(active.card:ℝ)*(∫ x,W x ∂μ.map π)/lambda^(2*m))) at action
-  rw [mass_eq] at action
-  apply recut_shell_payment_from_action_residual πm (zero_le_one.trans hβ) Rf U Um free
-    W proxy wb pb W0 bound _ mass0
-  change (∫ x,W x*|selectedShellLogAction β Rc F.frame x/lambda^(2*m)| ∂μ.map π) ≤ bound
-  simp_rw [abs_div,abs_of_pos scale_pos,← mul_div_assoc]
-  rw [integral_div]
-  exact action
-
-
 /-- The recorded address of a spatial fine edge of a recut route. -/
 def wilsonFineHistoryAddress (l : Edge (Site n)) (space : l.2 ≠ a)
     (recorded : (l.1 a).val < N+1) : PinnedLink N a n :=
@@ -1184,38 +1112,6 @@ theorem refined_box_mask_shared_temporal_leg (sigma : PisotSpec.Subst 4)
     (Finset.mem_biUnion.mpr ⟨v,Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,outside⟩,hq⟩)
     (Finset.mem_biUnion.mpr ⟨u,held,hp⟩)
 
-
-/-- Every sufficiently deep refinement of an irreducible Pisot
-time letter has a transverse occurrence. A native time cut with
-both sides reading the same coarse row therefore needs a frame
-correction in every sufficiently fine recut. -/
-theorem pisot_refined_box_pure_mask_eventually_fails (sigma : PisotSpec.Subst 4)
-    (pisot : sigma.IrredPisot) {β : ℝ} (hβ : 0 < β) {ell : Fin 4 → ℝ}
-    (lengths : sigma.LengthVec β ell) (a : Axis) :
-    ∃ k : ℕ, ∀ m ≥ k, ∀ (t : Cover) (b : Row a n) (Rc : Finset (PinnedLink N a n))
-      (nf : Side) (Nf : ℕ), refinedWilsonHistoryRecorded sigma m t b N nf Nf →
-      ∀ (u v : PinnedLink N a n), u ∈ Rc → v ∉ Rc → u.2.1 = v.2.1 → 0 < u.1.val → 0 < v.1.val →
-        ¬Disjoint (refinedWilsonSupport sigma m t b nf Nf (Finset.univ \ Rc))
-          (refinedWilsonSupport sigma m t b nf Nf Rc) := by
-  obtain ⟨k,all⟩ := sigma.iter_mem_of_isPrimitive (sigma.irredPisot_isPrimitive pisot)
-  refine ⟨k,fun m hm t b Rc nf Nf recorded u v hu hv same pu pv => ?_⟩
-  have nonempty : sigma.iter (m-k) a ≠ [] := by
-    intro empty
-    have len := sigma.len_iter lengths (m-k) a
-    rw [empty] at len
-    simp only [PisotSpec.Subst.len,List.map_nil,List.sum_nil] at len
-    exact (mul_pos (pow_pos hβ _) (lengths.1 a)).ne' len.symm
-  obtain ⟨c,cs,hcs⟩ := List.exists_cons_of_ne_nil nonempty
-  have mc : c ∈ sigma.iter (m-k) a := by rw [hcs]; exact List.mem_cons_self ..
-  let d : Axis := if a = 0 then 1 else 0
-  have da : d ≠ a := by
-    unfold d
-    split_ifs with h
-    · rw [h]; decide
-    · exact Ne.symm h
-  have md := sigma.mem_iter_trans mc (all d c)
-  rw [Nat.sub_add_cancel hm] at md
-  exact refined_box_mask_shared_temporal_leg sigma m t b Rc recorded d da md u v hu hv same pu pv
 
 private theorem reverse_walk_twice (w : Walk) : reverse (reverse w) = w := by
   have append (p q : Walk) : reverse (p++q) = reverse q++reverse p := by

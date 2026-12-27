@@ -20,7 +20,7 @@ theorem reduce_discriminant (p : ℕ) [Fact p.Prime] (k : ℕ) (X Y : Four ℤ)
     f (wordDiscriminant X Y a) from (word_det_map f X Y a).symm]
   simp [f]
 
-theorem integer_words (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem integer_words (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     ∃ a, wordDiscriminant X (X + Matrix.single i j 1) a ≠ 0 := by
@@ -35,7 +35,7 @@ theorem digits_at (p : ℕ) [Fact p.Prime] (k : ℕ) (X Y : Four ℤ)
   refine ⟨a,fun z => nd ?_⟩
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp ((reduce_discriminant p k X Y a).symm.trans z)
 
-theorem common_precision (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem common_precision (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     let Y := X + Matrix.single i j 1
@@ -57,7 +57,7 @@ theorem common_precision (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
       (Nat.pow_le_pow_left (Fact.out : p.Prime).two_le _)).not_ge le
   · rename_i nd; rwa [pow_one]
 
-theorem all_prime_transfer (σ : PisotSpec.Subst 4) (h : σ.IrredPisot)
+theorem all_prime_transfer (σ : PisotSpec.Subst 4) (h : σ.InvertiblePisot)
     (e : Fin 4 ≃ Index) (i j : Index) :
     let X := placedIncidence σ e
     let Y := X + Matrix.single i j 1

@@ -26,7 +26,7 @@ theorem centers_card (t : ℕ) :
 theorem centers_bound (t : ℕ) (ht : 1 ≤ t) : (centers t).card ≤ 63*t^4 := by
   rw [centers_card]
   have a : 2*t+1 ≤ 3*t := by omega
-  have b : 6*t^2+1 ≤ 7*t^2 := by nlinarith
+  have b : 6*t^2+1 ≤ 7*t^2 := (Nat.add_le_add_left (Nat.one_le_pow 2 t ht) _).trans_eq (by ring)
   exact (Nat.mul_le_mul (Nat.pow_le_pow_left a 2) b).trans (by ring_nf; exact le_rfl)
 
 private theorem round_cell (x : ℝ) : x - ⌊x⌋ ∈ Set.Ico (0:ℝ) 1 :=
@@ -55,8 +55,7 @@ theorem cover_dilated (t : ℕ) (x y z : ℝ) (hx : |x| ≤ t) (hy : |y| ≤ t)
     apply (add_le_add_left (abs_add_le _ _) _).trans
     rw [abs_mul,abs_mul]
     push_cast
-    nlinarith [mul_le_mul bb hx (abs_nonneg _) (by positivity),
-      mul_le_mul ba hy (abs_nonneg _) (by positivity)]
+    linear_combination hz + mul_le_mul bb hx (abs_nonneg _) (by positivity) + mul_le_mul ba hy (abs_nonneg _) (by positivity)
   have az := floor_bounds hw
   refine ⟨(⌊x⌋,⌊y⌋,⌊w⌋),?_,round_cell x,round_cell y,round_cell w⟩
   simp only [centers, Finset.mem_product]

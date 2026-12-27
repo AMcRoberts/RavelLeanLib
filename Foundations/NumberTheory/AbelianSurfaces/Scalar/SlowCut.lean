@@ -18,25 +18,17 @@ local notation "T" => cutTransport A d hm m k le
 local notation "C" => fullCut A d m k
 local notation "B" => visible A d hm m k le
 
-theorem cut_strip (a b : Fin n) (ne : a ≠ b) (hn : 2 ≤ n)
+theorem cut_strip (a b : Fin n) (ne : a ≠ b)
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (det : sigma.mat.det ≠ 0)
     (len : sigma.LengthVec beta ell) (x : C) :
     let Z := timeStrip a b ((B) x) k
-    bd Z = 0 ∧ Slow sigma beta Z ∧
+    bd Z = 0 ∧ Slow sigma ell Z ∧
     (∑ i, ell i * moment ell Z i) = 0 ∧
     moment ell Z b = ell a * firstMoment ((B) x) k ∧
     moment ell Z a = -(ell b * firstMoment ((B) x) k) := by
-  have h0 : sigma.mat.charpoly.coeff 0 ≠ 0 := by
-    intro z
-    apply det
-    rw [Matrix.det_eq_sign_charpoly_coeff,z,mul_zero]
-  have irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly) := by
-    rw [Matrix.charpoly_map]
-    exact (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).mp
-      (irreducible_of_pisot pisot h0)
   have bin (i : ℕ) : (B) x i = 0 ∨ (B) x i = 1 := by unfold visible; split <;> simp
   have c := strip_closed a b ((B) x) k
-  refine ⟨c,strip_slow a b hn pisot irr len _ _,moment_len ell c,?_⟩
+  refine ⟨c,strip_slow a b pisot (PisotSpec.NoRealTrap.onlyLength_of_det pisot len det) len _ _,moment_len ell c,?_⟩
   rw [moment_area]
   exact strip_read a b ne ell _ bin k
 
@@ -60,7 +52,7 @@ theorem detection_or_transport (len : sigma.LengthVec beta ell) (det : sigma.mat
   rw [h.1,h.1,hx,projected_moment] at e
   exact hk.ne' (by exact_mod_cast e)
 
-theorem strip_step_failure (a b : Fin n) (ne : a ≠ b) (hn : 2 ≤ n)
+theorem strip_step_failure (a b : Fin n) (ne : a ≠ b)
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (det : sigma.mat.det ≠ 0)
     (len : sigma.LengthVec beta ell) (hk : 0 < k) (bad : ¬ uniformFrames A d.basis) :
     ∃ x : (C), moment ell (timeStrip a b ((B) ((T) 1 x)) k) ≠
@@ -71,7 +63,7 @@ theorem strip_step_failure (a b : Fin n) (ne : a ≠ b) (hn : 2 ≤ n)
   apply h.resolve_left
   rintro ⟨x,hx⟩
   apply hx
-  rw [(cut_strip A d hm m k le a b ne hn pisot det len x).2.2.2.1]
+  rw [(cut_strip A d hm m k le a b ne pisot det len x).2.2.2.1]
   exact mul_div_cancel_left₀ _ (len.1 a).ne'
 end
 end Foundations.NumberTheory.AbelianSurfaces.Scalar.Surface

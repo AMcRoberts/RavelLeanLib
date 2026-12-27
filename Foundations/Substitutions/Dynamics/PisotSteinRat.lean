@@ -25,8 +25,7 @@ lemma qf_abs_le (X : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ) :
     have hj : v j * v j ≤ v ⬝ᵥ v := Finset.single_le_sum (f := fun k => v k * v k)
       (fun k _ => mul_self_nonneg _) (Finset.mem_univ j)
     rw [abs_mul]
-    nlinarith [abs_mul_abs_self (v i), abs_mul_abs_self (v j), sq_nonneg (|v i| - |v j|),
-      abs_nonneg (v i), abs_nonneg (v j)]
+    linear_combination (hi + hj + sq_nonneg (|v i| - |v j|) + abs_mul_abs_self (v i) + abs_mul_abs_self (v j)) / 2
   unfold qf
   have e : v ⬝ᵥ (X *ᵥ v) = ∑ i, ∑ j, X i j * (v i * v j) := by
     simp only [dotProduct, mulVec, Finset.mul_sum]
@@ -166,14 +165,14 @@ theorem rat_stein_cert (M : Matrix (Fin n) (Fin n) ℤ) (hn : 0 < n)
       have hd : (n : ℝ) ^ 2 * δ + δ * a ^ 2 = ((n : ℝ) ^ 2 + a ^ 2) / (4 * ((n : ℝ) ^ 2 + a ^ 2 + 1)) := by
         simp only [δ]; field_simp
       rw [hd, div_le_div_iff₀ (by positivity) (by norm_num)]
-      nlinarith [sq_nonneg a, sq_nonneg (n : ℝ)]
+      linear_combination 4 * (zero_lt_one : (0:ℝ) < 1)
     have hm := hmargin v
     have hb1 : |qf E v| ≤ n ^ 2 * δ * (v ⬝ᵥ v) := h1.trans (mul_le_mul_of_nonneg_right hEsum hvv)
     have hb2 : |qf (Aᵀ * E * A) v| ≤ δ * a ^ 2 * (v ⬝ᵥ v) :=
       h2.trans (mul_le_mul_of_nonneg_right hAsum hvv)
     rw [hsplit]
-    have := abs_le.1 hb1; have := abs_le.1 hb2
-    nlinarith
+    obtain ⟨e1, -⟩ := abs_le.1 hb1; obtain ⟨-, f2⟩ := abs_le.1 hb2
+    linear_combination hm + e1 + f2 + mul_le_mul_of_nonneg_right hsmall hvv
   have hQsymm : Q.IsSymm := by
     simp only [Q, IsSymm, transpose_sub, transpose_mul, transpose_transpose]
     rw [hPqs.eq, Matrix.mul_assoc]
@@ -263,8 +262,8 @@ theorem rat_stein_cert (M : Matrix (Fin n) (Fin n) ℤ) (hn : 0 < n)
         have hDi : (D i : ℝ) < 0 := by exact_mod_cast hi
         have hDj : (D j : ℝ) < 0 := by exact_mod_cast hj
         rcases hab with ha | hb
-        · nlinarith [sq_pos_of_ne_zero ha, sq_nonneg b]
-        · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg a]
+        · linear_combination mul_lt_mul_of_pos_left hDi (sq_pos_of_ne_zero ha) + mul_le_mul_of_nonneg_left hDj.le (sq_nonneg b)
+        · linear_combination mul_le_mul_of_nonneg_left hDi.le (sq_nonneg a) + mul_lt_mul_of_pos_left hDj (sq_pos_of_ne_zero hb)
       · intro k hk hkj
         have hki : k ≠ i := (Finset.mem_erase.1 hk).1
         simp [Pi.single_apply, hki, hkj]

@@ -39,7 +39,7 @@ inductive CoincidenceWitness : ℕ → C.NC → Prop
   | step (d : ℕ) (i j : C.NC) (e : (ℕ × ℕ) × PairState Label ℝ) (member : e ∈ C.children i.val)
       (target : C.target i.val e.1 = j.val) (later : CoincidenceWitness d j) : CoincidenceWitness (d+1) i
 
-private theorem beta_pos : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
+private theorem beta_pos : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
 
 /-- One labelled occurrence pair keeps at least the mass ratio of its target. -/
 theorem entry_ge_of_child (i j : Node) (child : ∃ e ∈ C.children i, C.target i e.1 = j) :
@@ -49,7 +49,7 @@ theorem entry_ge_of_child (i j : Node) (child : ∃ e ∈ C.children i, C.target
   have one : (1 : ℝ) ≤ C.countMatrix i j := by exact_mod_cast count
   unfold survivalMatrix
   apply div_le_div_of_nonneg_right _ (mul_pos C.beta_pos (C.mass_positive i)).le
-  nlinarith [C.mass_positive j]
+  linear_combination mul_le_mul_of_nonneg_right one (C.mass_positive j).le
 
 /-- A coincident child carries a whole tile. -/
 theorem coin_mass_eq (j : Node) (coin : C.coincidence j = true) :
@@ -140,8 +140,8 @@ theorem surviving_le_of_witnesses (lmin M : ℝ) (hl0 : 0 ≤ lmin)
     (wit : ∀ s : live C seeds, ∃ d ≤ D, C.CoincidenceWitness d s.val) (k : ℕ) :
     surviving (kernel C seeds) (D*k) ≤ (1 - lmin / (C.system.beta ^ D * M)) ^ k := by
   have q0 : 0 ≤ 1 - lmin / (C.system.beta ^ D * M) := by linarith
-  have bp : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
-  have b1 : 1 ≤ C.system.beta := C.beta_gt_one.le
+  have bp : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
+  have b1 : 1 ≤ C.system.beta := C.one_le_beta
   have block (s : live C seeds) :
       (kernel C seeds).survival () D s ≤ 1 - lmin / (C.system.beta ^ D * M) := by
     obtain ⟨d, hd, w⟩ := wit s

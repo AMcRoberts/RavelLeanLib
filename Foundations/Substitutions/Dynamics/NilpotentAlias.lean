@@ -14,8 +14,8 @@ exactly the vectors killed by a power of `M`:
 
 So an alias (two letter combinations of equal length) exists only through the nilpotent factor,
 and every alias vector is annihilated after `n` substitution steps: the hidden channel of a
-genuinely Pisot substitution is transient. For `IrredPisot` (`k = 0`) this is
-`lam_injective_of_irredPisot`.
+genuinely Pisot substitution is transient. For `InvertiblePisot` (`k = 0`) this is
+`lam_injective_of_invertiblePisot`.
 
 Proof: `u = Mⁿ δ` lies in `ker Q(M)` and has `Λ u = 0`. If `u ≠ 0`, its Krylov map on
 polynomials of degree `< deg Q` is injective (Bezout with the irreducible `Q`), so it fills
@@ -226,3 +226,5 @@ theorem lam_zero_imp_nilpotent (M : Matrix (Fin n) (Fin n) ℤ) {β : ℝ}
     exact this
   obtain ⟨a, -⟩ := Function.ne_iff.1 hu0
   exact (hpos a).ne' (hpos0 a)
+
+end PisotSpec

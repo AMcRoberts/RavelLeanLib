@@ -3,8 +3,8 @@ import Foundations.Substitutions.Dynamics.TrapSubstitution
 /-!
 # Lifted jump registers of a trap
 
-For an irreducible Pisot substitution the length map `D ↦ Σ ℓ_a D_a` is injective on `ℤⁿ`
-(`lam_injective_of_irredPisot`), so an overlap offset that is a lattice length has a unique lift.
+For an invertible Pisot substitution the length map `D ↦ Σ ℓ_a D_a` is injective on `ℤⁿ`
+(`lam_injective_of_invertiblePisot`), so an overlap offset that is a lattice length has a unique lift.
 Across the right cut of a trap state the offset changes by `-ℓ_x` (the plus tile ends first), `+ℓ_y`
 (the minus tile ends first) or `ℓ_y - ℓ_x` (common cut). The lifted jump `-e_x`, `+e_y` or `e_y - e_x`
 is therefore edge-consistent: for adjacent states `lift o₂ = lift o₁ + jump o₁`.
@@ -58,10 +58,10 @@ theorem lift_adj {ℓ : Fin n → ℝ}
 
 variable {σ}
 
-/-- **Lifted jump registers.** For an irreducible Pisot substitution and a trap whose offsets are
+/-- **Lifted jump registers.** For an invertible Pisot substitution and a trap whose offsets are
 lattice lengths, every linear functional `φ` of the lifted jump is eventually periodic under the trap
 transfer: it lies in the eigenvalue-`0` / root-of-unity part of the trap transfer matrix. -/
-theorem jump_register (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem jump_register (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (T : Finset (Overlap n))
     (hTo : ∀ o ∈ T, IsOverlap ℓ o ∧ ¬ coincident o)
     (hT : ∀ o ∈ T, ∀ c, σ.IsChild β ℓ o c → c ∈ T)
@@ -74,7 +74,7 @@ theorem jump_register (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
         (fun s : T => ∑ k, φ k * (jump ℓ s.1 k : ℂ)) ᵥ*
           (trapWord hℓ (by linarith [hP.2.1]) T hTo hT).mat ^ i := by
   have hβ : 0 < β := by linarith [hP.2.1]
-  have inj := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have inj := σ.lam_injective_of_invertiblePisot hσ hP hℓ
   set W := trapWord hℓ hβ T hTo hT
   have himg : ∀ s, WordSystem.ChainAdj (fun a b : T => Adj ℓ a.1 b.1) (W.img s) := by
     intro s

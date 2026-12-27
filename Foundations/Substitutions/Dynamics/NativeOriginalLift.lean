@@ -2,7 +2,8 @@ import Foundations.Substitutions.Dynamics.PisotCarrier
 
 /-! ORIGINAL rational count lifts for the native trap specification.
 Realization is supplied by the actual four source occurrences. A child
-retains its indexed prefix counts. Original irreducibility forces uniqueness
+retains its indexed prefix counts. A faithful length map (`Lam ell` injective; original
+irreducibility is one instance, `Lam_injective_of_irreducible`) forces uniqueness
 at all depths, so this reduction does not assert a nonzero kernel witness. -/
 namespace PisotSpec
 
@@ -94,31 +95,30 @@ theorem nativeReach_has_original_lift (sigma : Subst n) (beta : ℝ)
 geometric state in the one-factor hypothesis. This is derived consistency,
 not the nonzero length-kernel relation still required for LCP. -/
 theorem nativeReach_unique_original_lift (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell))
     (seed : Subst.Overlap n) (realized : sigma.RealOverlap beta ell seed)
     {o : Subst.Overlap n} (reaches : NativeReach sigma beta ell seed o) :
     ∃! D : Fin n → ℚ, Lam ell D=o.2.2 := by
   obtain ⟨D,lift⟩ := nativeReach_has_original_lift sigma beta ell lengths seed realized reaches
   refine ⟨D,lift,?_⟩
   intro E other
-  exact Lam_injective_of_irreducible sigma irreducible beta ell lengths (other.trans lift.symm)
+  exact faithful (other.trans lift.symm)
 
 abbrev OriginalOverlap (n : ℕ) := Fin n × Fin n × (Fin n → ℚ)
 
 noncomputable def originalProjection (ell : Fin n → ℝ) (v : OriginalOverlap n) : Subst.Overlap n :=
   (v.1,v.2.1,Lam ell v.2.2)
 
-theorem originalProjection_injective (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell) :
+theorem originalProjection_injective
+    (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell)) :
     Function.Injective (originalProjection ell) := by
   intro v w same
   apply Prod.ext
   · exact congrArg (fun o : Subst.Overlap n => o.1) same
   · apply Prod.ext
     · exact congrArg (fun o : Subst.Overlap n => o.2.1) same
-    · exact Lam_injective_of_irreducible sigma irreducible beta ell lengths
+    · exact faithful
         (congrArg (fun o : Subst.Overlap n => o.2.2) same)
 
 def originalChild (sigma : Subst n) (v : OriginalOverlap n) (j k : ℕ)
@@ -178,8 +178,8 @@ theorem NativeReach.mem_closed {sigma : Subst n} {beta : ℝ} {ell : Fin n → �
 All indexed children remain quantified; equal targets do not license
 discarding occurrences. No Gamma-cover realization theorem is needed. -/
 theorem native_trap_has_finite_original_lift (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell))
     (T : Finset (Subst.Overlap n)) (seed : Subst.Overlap n) (root : seed∈T)
     (realized : sigma.RealOverlap beta ell seed)
     (legal : ∀ o∈T, Subst.IsOverlap ell o ∧ ¬Subst.coincident o)
@@ -199,7 +199,7 @@ theorem native_trap_has_finite_original_lift (sigma : Subst n)
   let V : Set (OriginalOverlap n) := (originalProjection ell) ⁻¹' R
   have subset : R ⊆ (T : Set (Subst.Overlap n)) := fun o ho => ho.mem_closed T root closed
   have finite : V.Finite := (T.finite_toSet.subset subset).preimage
-    (originalProjection_injective sigma irreducible beta ell lengths).injOn
+    (originalProjection_injective ell faithful).injOn
   obtain ⟨D,lift⟩ := realOverlap_has_original_lift sigma beta ell seed realized
   let v₀ : OriginalOverlap n := (seed.1,seed.2.1,D)
   have projection : originalProjection ell v₀=seed := by

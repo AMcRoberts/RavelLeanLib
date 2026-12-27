@@ -40,7 +40,32 @@ theorem roots_injective {a b c d : K} (ha : a ≠ 0) (hb : b ≠ 0)
   have p : a*d ≠ b*d := fun e => ab (congrArg (·^2) (mul_right_cancel₀ hd e))
   have q : b*c ≠ b*d := fun e => cd (congrArg (·^2) (mul_left_cancel₀ hb e))
   intro i t eq
-  fin_cases i <;> fin_cases t <;> first | rfl | (simp [roots] at eq; grind)
+  fin_cases i <;> fin_cases t
+  · rfl
+  · exact absurd eq h
+  · exact absurd eq j
+  · exact absurd eq k
+  · exact absurd eq l
+  · exact absurd eq.symm h
+  · rfl
+  · exact absurd eq m
+  · exact absurd eq n
+  · exact absurd eq f
+  · exact absurd eq.symm j
+  · exact absurd eq.symm m
+  · rfl
+  · exact absurd eq g
+  · exact absurd eq p
+  · exact absurd eq.symm k
+  · exact absurd eq.symm n
+  · exact absurd eq.symm g
+  · rfl
+  · exact absurd eq q
+  · exact absurd eq.symm l
+  · exact absurd eq.symm f
+  · exact absurd eq.symm p
+  · exact absurd eq.symm q
+  · rfl
 
 def minor (u v : Fin 4 → K) (i j : Fin 4) := u i * v j - u j * v i
 

@@ -44,14 +44,15 @@ theorem first_below (lengths : sigma.LengthVec beta ell) (hb : 0 < beta) (j : �
   · simp [ab_nil]
 
 set_option maxHeartbeats 2000000 in
-theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
+theorem loops_exist_word (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     {I : Type} [Fintype I] (H : (Fin n → ℤ) →+ (I → ℂ)) (Bc : ℝ)
     (cutB : ∀ m r i, ‖H (cut (sigma.iter m r) i)‖ ≤ Bc)
     (decay : ∀ N : Fin n → ℤ, ∃ M, ∀ m, M ≤ m → ‖H ((sigma.mat^m) *ᵥ N)‖ ≤ 1)
     (fin : ∀ r s : ℝ, {D : Fin n → ℤ | |observedLength ell D| ≤ r ∧ ‖H D‖ ≤ s}.Finite)
     {lo hi : ℝ} {S : Finset (Tile n)} (F : Family sigma beta ell (fun a b => a = b) lo hi S) (some : S.Nonempty)
     {roof : ℝ} (cap : ∀ a, ell a ≤ roof) (roof0 : 0 < roof) (Mmin : ℕ) :
-    ∃ v : Fin n → ℤ, 0 < observedLength ell v ∧ (∀ j, ‖H ((sigma.mat^j) *ᵥ v)‖ ≤ 2*(1+Bc)) ∧
+    ∃ v : Fin n → ℤ, 0 < observedLength ell v ∧
+      (∃ (m : ℕ) (x : Fin n) (i j : ℕ), i ≤ j ∧ v = cut (sigma.iter m x) j - cut (sigma.iter m x) i) ∧ (∀ j, ‖H ((sigma.mat^j) *ᵥ v)‖ ≤ 2*(1+Bc)) ∧
       ∀ R : ℝ, ∃ (M : ℕ) (a₀ a₁ : ℝ), Mmin ≤ M ∧ (∀ j Q, Row sigma (M+j) S 0 Q → ‖H Q.2‖ ≤ 1+Bc) ∧ R ≤ a₁ - a₀ ∧
         beta^M*lo + roof < a₀ ∧ a₁ + observedLength ell v < beta^M*hi ∧
         Agree sigma ell S M v a₀ ∧ Agree sigma ell S M v a₁ := by
@@ -68,7 +69,8 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
   let N₀ := U.powerset.card
   let V : Finset (Fin n → ℤ) := (fin ((N₀+1)*roof) (2*(1+Bc))).toFinset
   -- a statement for one gap length
-  let Stat (G : ℕ) (v : Fin n → ℤ) : Prop := 0 < observedLength ell v ∧ (∀ j, ‖H ((sigma.mat^j) *ᵥ v)‖ ≤ 2*(1+Bc)) ∧
+  let Stat (G : ℕ) (v : Fin n → ℤ) : Prop := 0 < observedLength ell v ∧
+    (∃ (m : ℕ) (x : Fin n) (i j : ℕ), i ≤ j ∧ v = cut (sigma.iter m x) j - cut (sigma.iter m x) i) ∧ (∀ j, ‖H ((sigma.mat^j) *ᵥ v)‖ ≤ 2*(1+Bc)) ∧
     ∃ (M : ℕ) (a₀ a₁ : ℝ), Mmin ≤ M ∧ (∀ j Q, Row sigma (M+j) S 0 Q → ‖H Q.2‖ ≤ 1+Bc) ∧ (G:ℝ) * ell a₁' ≤ a₁ - a₀ ∧
       beta^M*lo + roof < a₀ ∧ a₁ + observedLength ell v < beta^M*hi ∧
       Agree sigma ell S M v a₀ ∧ Agree sigma ell S M v a₁
@@ -119,7 +121,7 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
         rw [← add_assoc]
         linarith
     obtain ⟨X,⟨i₀,hi₀,rfl⟩,x₁,x₂⟩ := below_exists (m := M) (t := beta^M*lo + 2*roof) lengths (P := P)
-      (by linarith) (by nlinarith)
+      (by linarith) (by linear_combination in₂' + wide + ((T:ℝ) + 1) * roof0)
     simp only [hW] at hi₀ x₁ x₂
     have x₁' : τ i₀ ≤ beta^M*lo + 2*roof := x₁
     have x₂' : beta^M*lo + roof < τ i₀ := by
@@ -136,16 +138,16 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
       rw [show i₀ + (W.length-i₀) = W.length by omega, whole] at h
       have : ((W.length - i₀ : ℕ) : ℝ) ≤ T := by exact_mod_cast (by omega)
       have := mul_le_mul_of_nonneg_right this roof0.le
-      nlinarith
+      exact lt_irrefl (0:ℝ) (by linear_combination h + this + x₁' + in₂' + wide + roof0)
     have lowτ (s : ℕ) (hs : s ≤ T) : beta^M*lo + roof < τ (i₀+s) := by
       have := dns i₀ s (index s hs).le
       have : 0 ≤ (s:ℝ)*ell a₁' := mul_nonneg (Nat.cast_nonneg _) μ0.le
       linarith
     have highτ (s : ℕ) (hs : s ≤ T) : τ (i₀+s) < beta^M*hi := by
-      have := ups i₀ s
+      have u1 := ups i₀ s
       have h : (s:ℝ) ≤ T := by exact_mod_cast hs
-      have := mul_le_mul_of_nonneg_right h roof0.le
-      nlinarith
+      have u2 := mul_le_mul_of_nonneg_right h roof0.le
+      linear_combination u1 + u2 + x₁' + wide + roof0
     have rowc (s : ℕ) (hs : s ≤ T) : Row sigma M S 0 (W[i₀+s]'(index s hs),c (i₀+s)) := by
       refine ⟨P,hP,i₀+s,by rw [hW]; exact index s hs,?_⟩
       simp [shift, hW, c]
@@ -207,7 +209,7 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
         omega)
       rw [show i₀+(q*B'+r q) + (r' q - r q) = i₀+(q*B'+r' q) by have := hr q hq; omega] at h
       have : (0:ℝ) < ((r' q - r q : ℕ) : ℝ) := by exact_mod_cast Nat.sub_pos_of_lt (hr q hq)
-      nlinarith
+      linear_combination h + mul_pos this μ0
     have Hv (q : ℕ) (hq : q ≤ V.card) (j : ℕ) : ‖H ((sigma.mat^j) *ᵥ vq q)‖ ≤ 2*(1+Bc) := by
       simp only [vq]
       rw [Matrix.mulVec_sub, map_sub]
@@ -251,7 +253,8 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     · exact this q' hq' q hq ne.symm e.symm (by omega)
     have hq₁ : q ≤ V.card := by omega
     have hq₂ : q' ≤ V.card := by omega
-    refine ⟨vq q,inV q hq₁,posv q hq₁,Hv q hq₁,M,τ (i₀+(q*B'+r q)),τ (i₀+(q'*B'+r q')),
+    refine ⟨vq q,inV q hq₁,posv q hq₁,⟨M,P.1,i₀+(q*B'+r q),i₀+(q*B'+r' q),by have := hr q hq₁; omega,
+      by rw [hW]; simp only [vq, c]; abel⟩,Hv q hq₁,M,τ (i₀+(q*B'+r q)),τ (i₀+(q'*B'+r q')),
       (le_max_right _ _).trans (le_max_left _ _),?_,?_,?_,?_,agree q hq₁,?_⟩
     · exact fun j Q hQ => rows (M+j) ((le_max_left _ _).trans (Nat.le_add_right _ _)) Q hQ
     · have far : q*B'+r q + G ≤ q'*B'+r q' := by
@@ -283,16 +286,32 @@ theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
     exact congrArg Subtype.val this
   have s₁ := fS G₁
   rw [ev G₁ hG₁] at s₁
-  refine ⟨v.1,s₁.1,s₁.2.1,fun R => ?_⟩
+  refine ⟨v.1,s₁.1,s₁.2.1,s₁.2.2.1,fun R => ?_⟩
   obtain ⟨g,hg⟩ := exists_nat_gt (R/ell a₁')
   rw [div_lt_iff₀ μ0] at hg
   obtain ⟨G,hG,lt⟩ := inf.exists_gt g
   have s := fS G
   rw [ev G hG] at s
-  obtain ⟨_,_,M,a₀,a₁,x₀,x₁,x₂,x₃⟩ := s
+  obtain ⟨_,_,_,M,a₀,a₁,x₀,x₁,x₂,x₃⟩ := s
   refine ⟨M,a₀,a₁,x₀,x₁,?_,x₃⟩
   have : (g:ℝ) ≤ G := by exact_mod_cast lt.le
   have := mul_le_mul_of_nonneg_right this μ0.le
   linarith
+
+/-- The recurrent loops, without the word of the translation. -/
+theorem loops_exist (lengths : sigma.LengthVec beta ell) (expands : 1 < beta)
+    {I : Type} [Fintype I] (H : (Fin n → ℤ) →+ (I → ℂ)) (Bc : ℝ)
+    (cutB : ∀ m r i, ‖H (cut (sigma.iter m r) i)‖ ≤ Bc)
+    (decay : ∀ N : Fin n → ℤ, ∃ M, ∀ m, M ≤ m → ‖H ((sigma.mat^m) *ᵥ N)‖ ≤ 1)
+    (fin : ∀ r s : ℝ, {D : Fin n → ℤ | |observedLength ell D| ≤ r ∧ ‖H D‖ ≤ s}.Finite)
+    {lo hi : ℝ} {S : Finset (Tile n)} (F : Family sigma beta ell (fun a b => a = b) lo hi S) (some : S.Nonempty)
+    {roof : ℝ} (cap : ∀ a, ell a ≤ roof) (roof0 : 0 < roof) (Mmin : ℕ) :
+    ∃ v : Fin n → ℤ, 0 < observedLength ell v ∧ (∀ j, ‖H ((sigma.mat^j) *ᵥ v)‖ ≤ 2*(1+Bc)) ∧
+      ∀ R : ℝ, ∃ (M : ℕ) (a₀ a₁ : ℝ), Mmin ≤ M ∧ (∀ j Q, Row sigma (M+j) S 0 Q → ‖H Q.2‖ ≤ 1+Bc) ∧ R ≤ a₁ - a₀ ∧
+        beta^M*lo + roof < a₀ ∧ a₁ + observedLength ell v < beta^M*hi ∧
+        Agree sigma ell S M v a₀ ∧ Agree sigma ell S M v a₁ := by
+  classical
+  obtain ⟨v, v0, -, Hv, loops⟩ := loops_exist_word lengths expands H Bc cutB decay fin F some cap roof0 Mmin
+  exact ⟨v, v0, Hv, loops⟩
 
 end PisotSpec.LongLoops

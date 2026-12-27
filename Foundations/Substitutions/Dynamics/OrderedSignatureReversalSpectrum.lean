@@ -382,7 +382,6 @@ theorem periodic_pisot_product_equal_powers {K : Type*} [Field K] [Algebra ℚ K
 magnitudes from the original Pisot characteristic polynomial. -/
 theorem pisot_splitting_root_data {K : Type*} [Field K] [Algebra ℚ K]
     (M : Matrix A A ℤ) {β : ℝ} (pisot : PisotSpec.IsPisotPoly M.charpoly β)
-    (irreducible : Irreducible (M.charpoly.map (Int.castRingHom ℚ)))
     (det : M.det ≠ 0)
     (split : ((M.charpoly.map (Int.castRingHom ℚ)).map (algebraMap ℚ K)).Splits)
     (r : A → K) (inj : Function.Injective r)
@@ -392,6 +391,7 @@ theorem pisot_splitting_root_data {K : Type*} [Field K] [Algebra ℚ K]
       (∀ x : K, Polynomial.aeval x (minpoly ℚ (r perron)) = 0 ↔ ∃ a, r a = x) ∧
       (∀ i, r i ≠ 0) ∧ (∀ i, i ≠ perron → ‖place (r i)‖ < 1) ∧
       (∏ i, ‖place (r i)‖) = |(M.det : ℝ)| := by
+  have irreducible := PisotSpec.charpoly_irreducible_of_det pisot det
   classical
   let _ : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
   let P := M.charpoly.map (Int.castRingHom ℚ)
@@ -457,11 +457,11 @@ incidence has degree a multiple of the original alphabet size.
 In the unit case this still excludes every intervening degree. -/
 theorem pisot_periodic_tensor_degree_dvd (M : Matrix A A ℤ) {β : ℝ}
     (pisot : PisotSpec.IsPisotPoly M.charpoly β)
-    (irreducible : Irreducible (M.charpoly.map (Int.castRingHom ℚ)))
     (det : M.det ≠ 0) {d p : ℕ} (hp : 0 < p)
     (f : (Fin d → A) → ℤ) (different : f ≠ 0)
     (fixed : wordTensor M d ^ p *ᵥ f = f) :
     Fintype.card A ∣ d := by
+  have irreducible := PisotSpec.charpoly_irreducible_of_det pisot det
   classical
   let P := M.charpoly.map (Int.castRingHom ℚ)
   let K := P.SplittingField
@@ -471,7 +471,7 @@ theorem pisot_periodic_tensor_degree_dvd (M : Matrix A A ℤ) {β : ℝ}
   obtain ⟨r, u, inj, roots, determinant, eigen⟩ :=
     periodic_wordTensor_splitting_product M irreducible split f different fixed
   obtain ⟨perron, _, poweredRoots, ne, contracting, normEq⟩ :=
-    pisot_splitting_root_data M pisot irreducible det split r inj roots determinant place
+    pisot_splitting_root_data M pisot det split r inj roots determinant place
   have norm_ge : 1 ≤ ∏ i, ‖place (r i)‖ := by
     rw [normEq]
     exact_mod_cast Int.one_le_abs det
@@ -613,7 +613,7 @@ theorem actual_pisot_bounded_reversal_first_degree (σ : Substitution A) {β : �
       (fun v => (actualBalancedChildren_reconstruct σ T closed balanced v).2.symm)
       reversed ⟨⟨s,hs⟩,ne⟩
   have degree := pisot_periodic_tensor_degree_dvd
-    (Matrix.of fun a b : A => ((σ b).count a : ℤ)) pisot irreducible det hp f signal fixed
+    (Matrix.of fun a b : A => ((σ b).count a : ℤ)) pisot det hp f signal fixed
   exact ⟨d, hd, degree, fun s hs => lower ⟨s,hs⟩, t.val, t.property, q, length, read⟩
 
 /-- For a nontrivial actual closed balanced family, eventual
@@ -644,7 +644,7 @@ theorem actual_pisot_reversal_drift_forces_unit_and_degree (σ : Substitution A)
       (fun v => (actualBalancedChildren_reconstruct σ T closed balanced v).2.symm)
       reversed ⟨⟨s,hs⟩,ne⟩
   let M : Matrix A A ℤ := Matrix.of fun a b => ((σ b).count a : ℤ)
-  have degree := pisot_periodic_tensor_degree_dvd M pisot irr det hp f nonzero fixed
+  have degree := pisot_periodic_tensor_degree_dvd M pisot det hp f nonzero fixed
   have unit : |M.det| = 1 := by
     apply le_antisymm _ (Int.one_le_abs det)
     by_contra! nonunit

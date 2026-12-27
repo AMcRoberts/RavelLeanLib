@@ -53,7 +53,7 @@ theorem twisted_fixed_zero_of_block_escape (K : Kernel Node Act Edge)
   have lower := iterateLower h s
   have maximumZero : ‖f s‖=0 := by
     have nonnegative := norm_nonneg (f s)
-    nlinarith
+    exact le_antisymm (le_of_mul_le_mul_left (by linear_combination lower + upper + loss : (1 - q) * ‖f s‖ ≤ (1 - q) * 0) (sub_pos.mpr strict)) nonnegative
   funext t
   apply norm_eq_zero.mp
   exact le_antisymm (by simpa only [maximumZero] using largest t (Finset.mem_univ t)) (norm_nonneg _)

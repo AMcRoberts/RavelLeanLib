@@ -43,29 +43,21 @@ theorem arithmetic_count (ne : a ≠ b) (x : Index → Integral A p) (w : ℕ) :
   rw [growingStrip,movingArea,moment_area]
   exact strip_count a b ne _ (fun i => by unfold visible; split <;> simp) _
 
-theorem fixed_chain_comparison (ne : a ≠ b) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta) (det : sigma.mat.det ≠ 0)
-    (len : sigma.LengthVec beta ell) :
+/-- **Exact signed-count comparison.** Uniform frames make every moving area vanish. Otherwise a
+moving witness `x` gives, for every chain `X` and all `j w`, the exact signed count
+`ev_side (growingStrip w - inflʲ X)_a = 2w - ev_side (inflʲ X)_a`, hence
+`2w - ev_side (inflʲ X)_a ≤ nrm (growingStrip w - inflʲ X)`. -/
+theorem fixed_chain_comparison (ne : a ≠ b) :
     (uniformFrames A d.basis ∧ ∀ x w, movingArea A d hm x w = 0) ∨
     (¬ uniformFrames A d.basis ∧ ∃ x : Index → Integral A p,
-      ∀ X : Fin n → Lau n, bd X = 0 → ∃ K : ℕ, ∀ j ≥ K, ∀ w : ℕ, beta^j ≤ (w:ℝ) →
-        beta^j ≤ nrm (growingStrip a b A d hm x w - infl sigma j X)) := by
+      ∀ (X : Fin n → Lau n) (j w : ℕ),
+        2 * (w : ℝ) - ev (sideSign b) (infl sigma j X a) ≤
+          nrm (growingStrip a b A d hm x w - infl sigma j X)) := by
   by_cases good : uniformFrames A d.basis
   · exact Or.inl ⟨good,fun x w => returning_cut A d hm (M+w) w le_rfl good _⟩
   obtain ⟨x,t⟩ := moving_witness A d hm good
-  refine Or.inr ⟨good,x,fun X cl => ?_⟩
-  have h0 : sigma.mat.charpoly.coeff 0 ≠ 0 := by
-    intro z
-    apply det
-    rw [Matrix.det_eq_sign_charpoly_coeff,z,mul_zero]
-  have irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly) := by
-    rw [Matrix.charpoly_map]
-    exact (Polynomial.IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).mp
-      (irreducible_of_pisot pisot h0)
-  obtain ⟨K,hK⟩ := NoRealTrap.every_closed_slow hn pisot irr len X cl 1 one_pos
-  refine ⟨K,fun j hj w hw => ?_⟩
+  refine Or.inr ⟨good,x,fun X j w => ?_⟩
   apply le_trans _ (side_le_count a b _)
   rw [Pi.sub_apply,ev_sub,arithmetic_count a b A d hm ne,t]
-  linarith [side_le_count a b (infl sigma j X),hK j hj]
 end
 end Foundations.NumberTheory.AbelianSurfaces.Scalar.Surface

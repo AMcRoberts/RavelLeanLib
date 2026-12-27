@@ -249,7 +249,7 @@ begin before the centre, their images share a labelled tile. Any shared cut at
 or after the centre is carried outward to every later lap. -/
 theorem centre_exclusion (hn : 2 ≤ n)
     (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
+    (irr : Irrational beta) (split : ImageSplit sigma)
     (lengths : sigma.LengthVec beta ell)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (noSeam : ∀ a ∈ T, a.2.2 ≠ 0)
@@ -293,9 +293,8 @@ theorem centre_exclusion (hn : 2 ≤ n)
   have expands := pisot.2.1
   have hb := zero_lt_one.trans expands
   have pos := lengths.1
-  obtain ⟨_,_,_,_,_,_,_,_,_,faithful⟩ := contracted_data sigma o.1 hn pisot irreducible lengths
   obtain ⟨d,root,i,j,r,s,P,Q,B,lo,hi,same,hP,hQ,_,PQ,F,main⟩ :=
-    replay hn pisot irreducible lengths trap noSeam o ho real 0
+    replay hn pisot irr split lengths trap noSeam o ho real 0
   refine ⟨d,root,i,j,r,s,P,Q,same,hP,hQ,fun D₀ => ?_⟩
   obtain ⟨m,k,X,Y,X',Y',g,U,U',hm,k0,hXY,hXY',UU,sU,eqn,run⟩ := main D₀
   have big : 1 < beta^k := one_lt_pow₀ expands (by omega)

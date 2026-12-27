@@ -313,8 +313,7 @@ theorem literal_rotation_preserves_reflected_residual (w : List (Fin n))
 The seams it certifies still use a literal word rotation and the
 same original source-return anchor. -/
 theorem adelic_reflection_licenses_real_seam (sigma : Subst n)
-    (irreducible : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |sigma.mat.det|) (beta : ℝ) (ell : Fin n → ℝ)
+    (deep : NonunitReturnSeparation.NoDivisible sigma.mat) (beta : ℝ) (ell : Fin n → ℝ)
     (positive : ∀ a, 0 < ell a) (envelope : Finset (Fin n → ℤ)) :
     ∃ modulusDepth : ℕ,
       ∀ (depth : ℕ) (root : Fin n) (i j k r s : ℕ) (_before : i ≤ j),
@@ -329,7 +328,7 @@ theorem adelic_reflection_licenses_real_seam (sigma : Subst n)
             reflectedResidual w i j k r s) →
           sigma.RealOverlap beta ell (w[i],w[k+(j-i)],0)) := by
   obtain ⟨m,test⟩ := NonunitReturnSeparation.finite_envelope_alignment
-    sigma.mat irreducible nonunit envelope
+    sigma.mat deep envelope
   refine ⟨m,?_⟩
   intro depth root i j k r s before
   dsimp only

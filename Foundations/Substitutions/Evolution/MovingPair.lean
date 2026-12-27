@@ -231,10 +231,10 @@ theorem two_frame {A : Type*} [Ring A] [Algebra ℝ A] (U V : A) (h : U*V = 1) (
   abel
 
 /-- Every long legal window contains every letter. -/
-theorem letter_in_window {n : ℕ} {σ : Subst n} {β : ℝ} {ℓ : Fin n → ℝ} (pisot : IsPisotPoly σ.mat.charpoly β)
-    (det : σ.mat.det ≠ 0) (lengths : σ.LengthVec β ℓ) (a : Fin n) :
+theorem letter_in_window {n : ℕ} {σ : Subst n} {β : ℝ} {ℓ : Fin n → ℝ}
+    (prim : σ.mat.IsPrimitive) (lengths : σ.LengthVec β ℓ) (a : Fin n) :
     ∃ W, ∀ w, σ.LegalWord w → W ≤ w.length → a ∈ w := by
-  obtain ⟨W,h⟩ := SpectralBridge.PisotMismatch.recurs pisot det lengths (z := [a]) ⟨0,a,by simp [Subst.iter]⟩
+  obtain ⟨W,h⟩ := SpectralBridge.PisotMismatch.recurs prim lengths (z := [a]) ⟨0,a,by simp [Subst.iter]⟩
   exact ⟨W,fun w hw long => (h w hw long).subset (List.mem_singleton_self a)⟩
 
 end Foundations.Substitutions.Evolution

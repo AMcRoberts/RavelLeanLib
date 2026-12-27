@@ -30,16 +30,17 @@ variable {F : Type*} [Field F] [NumberField F]
 /-- **Prime norm factorization of a rational prime `ℓ`**:
 `∏ w ∣ ℓ, (Ideal.absNorm w) ^ e_w = ℓ ^ [F : ℚ]`, with `e_w` the multiplicity of `w` in `(ℓ)`. -/
 theorem prod_prime_absNorm_pow_eq {l : ℕ} (hl : l.Prime) :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e : HeightOneSpectrum (𝓞 F) → ℕ),
-      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
-      (∀ w : HeightOneSpectrum (𝓞 F), Ideal.span {(l : w.adicCompletionIntegers F)} =
-          IsLocalRing.maximalIdeal (w.adicCompletionIntegers F) ^ e w ∧
-        Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ^ e w ∧
-        ¬ Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ^ (e w + 1)) ∧
-      ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F := by
-  obtain ⟨S, hS_sub, hS_sup, hprod⟩ := prod_adicInt_quot_p_card (F := F) hl
-  choose e he using fun w : HeightOneSpectrum (𝓞 F) => adicInt_span_nat_eq_pow w hl.ne_zero
-  refine ⟨S, e, fun w => ⟨hS_sup w, hS_sub w⟩, he, ?_⟩
+    let S := formalPrimesOver (F := F) l
+    let e := formalPrimeMultiplicity (F := F) l
+    (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
+    (∀ w : HeightOneSpectrum (𝓞 F), Ideal.span {(l : w.adicCompletionIntegers F)} =
+        IsLocalRing.maximalIdeal (w.adicCompletionIntegers F) ^ e w ∧
+      Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ^ e w ∧
+      ¬ Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ^ (e w + 1)) ∧
+    ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F := by
+  have hprod := prod_formalPrimesOver_quot_card (F := F) hl
+  have he (w : HeightOneSpectrum (𝓞 F)) := adicInt_span_nat_eq_pow w hl.ne_zero
+  refine ⟨fun w => (mem_formalPrimesOver hl w).symm, he, ?_⟩
   rw [← hprod]
   refine Finset.prod_congr rfl fun w _ => ?_
   rw [(he w).1, adicInt_quot_pow_card]
@@ -91,35 +92,41 @@ multiplicities `e_w` from `prod_prime_absNorm_pow_eq`, Weil purity of weight `h`
 Frobenius determinants `χ w ∈ ℚ_p` and the reciprocity identity at `ℓ ^ m` give
 `ℓ ^ (2 m d_∞) = ℓ ^ (m h [F : ℚ])` and hence `2 * d_∞ = h * [F : ℚ]`. -/
 theorem raynaud_weil_balance_eq {l : ℕ} (hl : l.Prime) (φ : ℚ_[p] →+* ℂ) :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e : HeightOneSpectrum (𝓞 F) → ℕ),
-      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
-      ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
-      ∀ (m h d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
-        ‖φ ζ‖ = 1 →
-        (∀ w ∈ S, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ h) →
-        ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
-        (l : ℝ) ^ (2 * m * d_inf) = (l : ℝ) ^ (m * h * Module.finrank ℚ F) ∧
-          2 * d_inf = h * Module.finrank ℚ F := by
-  obtain ⟨S, e, hS, -, hprod⟩ := prod_prime_absNorm_pow_eq (F := F) hl
-  exact ⟨S, e, hS, hprod, fun m h d_inf χ ζ hm hζ hpure hrec =>
+    let S := formalPrimesOver (F := F) l
+    let e := formalPrimeMultiplicity (F := F) l
+    (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
+    ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
+    ∀ (m h d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
+      ‖φ ζ‖ = 1 →
+      (∀ w ∈ S, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ h) →
+      ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
+      (l : ℝ) ^ (2 * m * d_inf) = (l : ℝ) ^ (m * h * Module.finrank ℚ F) ∧
+        2 * d_inf = h * Module.finrank ℚ F := by
+  obtain ⟨hS, -, hprod⟩ := prod_prime_absNorm_pow_eq (F := F) hl
+  let S := formalPrimesOver (F := F) l
+  let e := formalPrimeMultiplicity (F := F) l
+  exact ⟨hS, hprod, fun m h d_inf χ ζ hm hζ hpure hrec =>
     weil_balance_of_prod φ S (fun w => Ideal.absNorm w.asIdeal) e hl.one_lt hprod hm χ ζ hζ
       hpure hrec⟩
 
 /-- **`ℤ_p` form of the Raynaud–Weil balance**: integral Frobenius determinants `χ w ∈ ℤ_p`,
 read in `ℂ` through `φ ∘ algebraMap ℤ_p ℚ_p`. -/
 theorem raynaud_weil_balance_eq_int {l : ℕ} (hl : l.Prime) (φ : ℚ_[p] →+* ℂ) :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e : HeightOneSpectrum (𝓞 F) → ℕ),
-      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
-      ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
-      ∀ (m h d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℤ_[p]) (ζ : ℤ_[p]), 1 ≤ m →
-        ‖φ (algebraMap ℤ_[p] ℚ_[p] ζ)‖ = 1 →
-        (∀ w ∈ S, ‖φ (algebraMap ℤ_[p] ℚ_[p] (χ w))‖ ^ 2 =
-          (Ideal.absNorm w.asIdeal : ℝ) ^ h) →
-        ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℤ_[p]) ^ (m * d_inf) →
-        (l : ℝ) ^ (2 * m * d_inf) = (l : ℝ) ^ (m * h * Module.finrank ℚ F) ∧
-          2 * d_inf = h * Module.finrank ℚ F := by
-  obtain ⟨S, e, hS, -, hprod⟩ := prod_prime_absNorm_pow_eq (F := F) hl
-  exact ⟨S, e, hS, hprod, fun m h d_inf χ ζ hm hζ hpure hrec =>
+    let S := formalPrimesOver (F := F) l
+    let e := formalPrimeMultiplicity (F := F) l
+    (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
+    ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
+    ∀ (m h d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℤ_[p]) (ζ : ℤ_[p]), 1 ≤ m →
+      ‖φ (algebraMap ℤ_[p] ℚ_[p] ζ)‖ = 1 →
+      (∀ w ∈ S, ‖φ (algebraMap ℤ_[p] ℚ_[p] (χ w))‖ ^ 2 =
+        (Ideal.absNorm w.asIdeal : ℝ) ^ h) →
+      ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℤ_[p]) ^ (m * d_inf) →
+      (l : ℝ) ^ (2 * m * d_inf) = (l : ℝ) ^ (m * h * Module.finrank ℚ F) ∧
+        2 * d_inf = h * Module.finrank ℚ F := by
+  obtain ⟨hS, -, hprod⟩ := prod_prime_absNorm_pow_eq (F := F) hl
+  let S := formalPrimesOver (F := F) l
+  let e := formalPrimeMultiplicity (F := F) l
+  exact ⟨hS, hprod, fun m h d_inf χ ζ hm hζ hpure hrec =>
     weil_balance_of_prod (φ.comp (algebraMap ℤ_[p] ℚ_[p])) S (fun w => Ideal.absNorm w.asIdeal)
       e hl.one_lt hprod hm χ ζ hζ hpure hrec⟩
 
@@ -130,20 +137,21 @@ If the determinants `det (diag T_w |_{W_w})` satisfy reciprocity at `ℓ ^ m`, t
 `2 * d_∞ = h * [F : ℚ]` (purity comes from `det_restrict_pi4_norm_sq_eq_pow`). -/
 theorem raynaud_weil_balance_frobenius {l : ℕ} (hl : l.Prime) (φ : ℚ_[p] →+* ℂ)
     {V : Type*} [AddCommGroup V] [Module ℚ_[p] V] [FiniteDimensional ℚ_[p] V] :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e : HeightOneSpectrum (𝓞 F) → ℕ),
-      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
-      ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
-      ∀ (m h d_inf : ℕ) (T : HeightOneSpectrum (𝓞 F) → V →ₗ[ℚ_[p]] V)
-        (W : HeightOneSpectrum (𝓞 F) → Submodule ℚ_[p] (Fin 4 → V))
-        (hW : ∀ w, ∀ x ∈ W w, diagEnd 4 (T w) x ∈ W w) (ζ : ℚ_[p]), 1 ≤ m → ‖φ ζ‖ = 1 →
-        (∀ w ∈ S, Module.finrank ℚ_[p] (W w) = h) →
-        (∀ w ∈ S, ∀ z ∈ ((T w).charpoly.map φ).roots,
-          ‖z‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ)) →
-        ∏ w ∈ S, LinearMap.det ((diagEnd 4 (T w)).restrict (hW w)) ^ (m * e w) =
-          ζ * (l : ℚ_[p]) ^ (m * d_inf) →
-        2 * d_inf = h * Module.finrank ℚ F := by
-  obtain ⟨S, e, hS, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
-  refine ⟨S, e, hS, hprod, fun m h d_inf T W hW ζ hm hζ hdim hroots hrec => ?_⟩
+    let S := formalPrimesOver (F := F) l
+    let e := formalPrimeMultiplicity (F := F) l
+    (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
+    ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
+    ∀ (m h d_inf : ℕ) (T : HeightOneSpectrum (𝓞 F) → V →ₗ[ℚ_[p]] V)
+      (W : HeightOneSpectrum (𝓞 F) → Submodule ℚ_[p] (Fin 4 → V))
+      (hW : ∀ w, ∀ x ∈ W w, diagEnd 4 (T w) x ∈ W w) (ζ : ℚ_[p]), 1 ≤ m → ‖φ ζ‖ = 1 →
+      (∀ w ∈ S, Module.finrank ℚ_[p] (W w) = h) →
+      (∀ w ∈ S, ∀ z ∈ ((T w).charpoly.map φ).roots,
+        ‖z‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ)) →
+      ∏ w ∈ S, LinearMap.det ((diagEnd 4 (T w)).restrict (hW w)) ^ (m * e w) =
+        ζ * (l : ℚ_[p]) ^ (m * d_inf) →
+      2 * d_inf = h * Module.finrank ℚ F := by
+  obtain ⟨hS, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
+  refine ⟨hS, hprod, fun m h d_inf T W hW ζ hm hζ hdim hroots hrec => ?_⟩
   refine (hbal m h d_inf (fun w => LinearMap.det ((diagEnd 4 (T w)).restrict (hW w))) ζ hm hζ
     (fun w hw => ?_) hrec).2
   rw [det_restrict_pi4_norm_sq_eq_pow φ (T w) (W w) (hW w) _ (hroots w hw), hdim w hw]
@@ -158,20 +166,22 @@ variable {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsProper A.hom]
 kernel Tate module `T_p(G_m)`, so reciprocity gives `2 * d_∞ = (16 - r) * [F : ℚ]`. -/
 theorem raynaud_weil_balance_tower (F : Type*) [Field F] [NumberField F] {l : ℕ} (hl : l.Prime)
     (φ : ℚ_[p] →+* ℂ) :
-    ∃ r : ℕ, (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
+    let r := carrierRank A d
+    (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
       (∀ m : ℕ, Module.finrank ℤ_[p] (tateKernelSubmodule A d m) = 16 - r) ∧
-      ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e : HeightOneSpectrum (𝓞 F) → ℕ),
-        (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
-        ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
-        ∀ (m d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
-          ‖φ ζ‖ = 1 →
-          (∀ w ∈ S, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
-          ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
-          2 * d_inf = (16 - r) * Module.finrank ℚ F := by
-  obtain ⟨-, r, hiff, -, hle, -, hb⟩ := tateKernel_basis A d
-  obtain ⟨S, e, hS, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
-  exact ⟨r, hiff, hle, fun m => (hb m).1, S, e, hS, hprod,
-    fun m d_inf χ ζ hm hζ hpure hrec => (hbal m (16 - r) d_inf χ ζ hm hζ hpure hrec).2⟩
+      let S := formalPrimesOver (F := F) l
+      let e := formalPrimeMultiplicity (F := F) l
+      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ S) ∧
+      ∏ w ∈ S, Ideal.absNorm w.asIdeal ^ e w = l ^ Module.finrank ℚ F ∧
+      ∀ (m d_inf : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
+        ‖φ ζ‖ = 1 →
+        (∀ w ∈ S, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
+        ∏ w ∈ S, χ w ^ (m * e w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
+        2 * d_inf = (16 - r) * Module.finrank ℚ F := by
+  obtain ⟨-, hiff, -, hle, -, hb⟩ := tateKernel_basis A d
+  obtain ⟨hS, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
+  exact ⟨hiff, hle, fun m => (hb m).1, hS, hprod,
+    fun m d_inf χ ζ hm hζ hpure hrec => (hbal m (16 - carrierRank A d) d_inf χ ζ hm hζ hpure hrec).2⟩
 
 end WeilTower
 
@@ -192,26 +202,31 @@ theorem global_formal_tower_height_bounded_of_weil_reciprocity {F : Type*} [Fiel
     (hstep_p : ∀ v n, ∀ s ∈ H v (n + 1), p • s ∈ H v n)
     (hsat : ∀ v, ∃ M, ∀ n ≥ M, ∀ s ∈ H v (n + 2), p • s ∈ H v n → s ∈ H v (n + 1))
     {l : ℕ} (hl : l.Prime) (φ : ℚ_[p] →+* ℂ) :
-    ∃ (S : Finset (HeightOneSpectrum (𝓞 F))) (e_step e_dual : ℕ → ℕ) (n₀ d_inf dDual_inf : ℕ),
-      (∀ v, Ideal.span {(p : 𝓞 F)} ≤ v.asIdeal ↔ v ∈ S) ∧
+    let e_step := formalTowerStepExp G H p
+    let e_dual := formalTowerDualExp G H p
+    ∃ n₀ : ℕ,
+      let d_inf := e_step n₀
+      let dDual_inf := e_dual n₀
       (∀ n ≥ n₀, e_step n = d_inf ∧ e_dual n = dDual_inf) ∧
       d_inf + dDual_inf = 8 * Module.finrank ℚ F ∧
-      ∃ (Sl : Finset (HeightOneSpectrum (𝓞 F))) (el : HeightOneSpectrum (𝓞 F) → ℕ),
-        (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
-        ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ F ∧
-        ∀ r ≤ 16, ∀ (m : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
-          ‖φ ζ‖ = 1 →
-          (∀ w ∈ Sl, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
-          ∏ w ∈ Sl, χ w ^ (m * el w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
-          2 * d_inf = (16 - r) * Module.finrank ℚ F ∧
-          (∀ n ≥ n₀,
-            towerHeight F p (fun _ => 16 - r) e_step n =
-              towerHeight F p (fun _ => 16 - r) e_step n₀) ∧
-          ∃ B : ℝ, ∀ n : ℕ, |towerHeight F p (fun _ => 16 - r) e_step n| ≤ B := by
-  obtain ⟨S, e_step, e_dual, n₀, d_inf, dDual_inf, hS, -, hconst, hsum, h8⟩ :=
+      let Sl := formalPrimesOver (F := F) l
+      let el := formalPrimeMultiplicity (F := F) l
+      (∀ w, Ideal.span {(l : 𝓞 F)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
+      ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ F ∧
+      ∀ r ≤ 16, ∀ (m : ℕ) (χ : HeightOneSpectrum (𝓞 F) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m →
+        ‖φ ζ‖ = 1 →
+        (∀ w ∈ Sl, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
+        ∏ w ∈ Sl, χ w ^ (m * el w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
+        2 * d_inf = (16 - r) * Module.finrank ℚ F ∧
+        (∀ n ≥ n₀,
+          towerHeight F p (fun _ => 16 - r) e_step n =
+            towerHeight F p (fun _ => 16 - r) e_step n₀) ∧
+        ∃ B : ℝ, ∀ n : ℕ, |towerHeight F p (fun _ => 16 - r) e_step n| ≤ B := by
+  obtain ⟨n₀, -, hconst, hsum, h8⟩ :=
     global_formal_tower_height_stabilizes 8 G H hle hcard hstep_p hsat
-  obtain ⟨Sl, el, hSl, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
-  refine ⟨S, e_step, e_dual, n₀, d_inf, dDual_inf, hS, hconst, hsum, Sl, el, hSl, hprod,
+  let d_inf := formalTowerStepExp G H p n₀
+  obtain ⟨hSl, hprod, hbal⟩ := raynaud_weil_balance_eq (F := F) hl φ
+  refine ⟨n₀, hconst, hsum, hSl, hprod,
     fun r hr m χ ζ hm hζ hpure hrec => ?_⟩
   have hb := (hbal m (16 - r) d_inf χ ζ hm hζ hpure hrec).2
   exact ⟨hb, ((h8 rfl r hr).2.2 hb).1, ((h8 rfl r hr).2.2 hb).2⟩
@@ -226,25 +241,30 @@ theorem kernel_towerHeight_bounded_of_weil_reciprocity {p : ℕ} [Fact p.Prime] 
     (L : IntermediateField ℚ Closure) [NumberField L]
     (eq : L.fixingSubgroup = principalFrame A d.basis) {l : ℕ} (hl : l.Prime)
     (φ : ℚ_[p] →+* ℂ) :
-    ∃ M r k₀ d_inf : ℕ, (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
+    let r := carrierRank A d
+    ∃ M k₀ : ℕ,
+      let d_inf := kerCotExp A d L M k₀
+      (r = 0 ↔ uniformFrames A d.basis) ∧ r ≤ 15 ∧
       (∀ k ≥ k₀, kerCotExp A d L M k = d_inf) ∧
-      ∃ (Sl : Finset (HeightOneSpectrum (𝓞 L))) (el : HeightOneSpectrum (𝓞 L) → ℕ),
-        (∀ w, Ideal.span {(l : 𝓞 L)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
-        ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ L ∧
-        ∀ (m : ℕ) (χ : HeightOneSpectrum (𝓞 L) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m → ‖φ ζ‖ = 1 →
-          (∀ w ∈ Sl, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
-          ∏ w ∈ Sl, χ w ^ (m * el w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
-          2 * d_inf = (16 - r) * Module.finrank ℚ L ∧
-          (∀ k ≥ k₀,
-            towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k =
-              towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k₀) ∧
-          ∃ B : ℝ, ∀ k : ℕ, |towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k| ≤ B := by
-  obtain ⟨M, r, k₀, d_inf, hiff, hle, -, hconst, -, hbounded⟩ :=
+      let Sl := formalPrimesOver (F := L) l
+      let el := formalPrimeMultiplicity (F := L) l
+      (∀ w, Ideal.span {(l : 𝓞 L)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
+      ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ L ∧
+      ∀ (m : ℕ) (χ : HeightOneSpectrum (𝓞 L) → ℚ_[p]) (ζ : ℚ_[p]), 1 ≤ m → ‖φ ζ‖ = 1 →
+        (∀ w ∈ Sl, ‖φ (χ w)‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ) ^ (16 - r)) →
+        ∏ w ∈ Sl, χ w ^ (m * el w) = ζ * (l : ℚ_[p]) ^ (m * d_inf) →
+        2 * d_inf = (16 - r) * Module.finrank ℚ L ∧
+        (∀ k ≥ k₀,
+          towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k =
+            towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k₀) ∧
+        ∃ B : ℝ, ∀ k : ℕ, |towerHeight L p (fun _ => 16 - r) (kerCotExp A d L M) k| ≤ B := by
+  obtain ⟨M, k₀, hiff, hle, -, hconst, -, hbounded⟩ :=
     kernel_towerHeight_stabilizes A d L eq
-  obtain ⟨Sl, el, hSl, hprod, hbal⟩ := raynaud_weil_balance_eq (F := L) hl φ
-  refine ⟨M, r, k₀, d_inf, hiff, hle, hconst, Sl, el, hSl, hprod,
+  obtain ⟨hSl, hprod, hbal⟩ := raynaud_weil_balance_eq (F := L) hl φ
+  let d_inf := kerCotExp A d L M k₀
+  refine ⟨M, k₀, hiff, hle, hconst, hSl, hprod,
     fun m χ ζ hm hζ hpure hrec => ?_⟩
-  have hb := (hbal m (16 - r) d_inf χ ζ hm hζ hpure hrec).2
+  have hb := (hbal m (16 - carrierRank A d) d_inf χ ζ hm hζ hpure hrec).2
   exact ⟨hb, (hbounded hb).1, (hbounded hb).2⟩
 
 end WeilHeightBounded

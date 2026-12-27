@@ -1,4 +1,5 @@
 import Lean.Data.Json
+import Foundations.Substitutions.Evolution.FaceTate
 import Foundations.Substitutions.Evolution.FacePulse
 import Foundations.Substitutions.Evolution.FaceTrace
 
@@ -67,7 +68,148 @@ def query {n : Nat} (P : Program n) (seeds : List (Seed n)) (q : Query) :
 
 @[extern "face_places"] opaque placeEval (data : @& String) : String
 
+structure ScalarContact where
+  left : Nat
+  right : Nat
+  offset : List Int
+  deriving FromJson, ToJson
+
+/-- Optional finite Scalar readout on the supplied directive and pulse cuts. -/
+structure ScalarRequest where
+  primes : List Nat := []
+  contacts : List ScalarContact := []
+  precision : Nat := 1
+  axis : Nat := 0
+  localPlaces : Bool := true
+  continuation : List Nat := []
+  targets : List Nat := []
+  via : List Nat := []
+  sheets : List Nat := [0]
+  dag : Bool := true
+  generators : List (List (List Int)) := []
+  scale : Int := 1
+  deriving FromJson, ToJson
+
+private def named (labels : List String) (row : Json) : Except String Json := do
+  let cells ← row.getArr?
+  unless cells.size == labels.length do throw "invalid Scalar row"
+  return Json.mkObj (labels.zip cells.toList)
+
+private def table (labels : List String) (rows : Json) : Except String Json := do
+  return .arr (← (← rows.getArr?).mapM (named labels))
+
+open Foundations.Substitutions.Evolution.FaceTate
+
+private def threadValues (classes : Array Json) (ps : List Nat) (k : Nat) (r : Json) :
+    Except String (List (String × Json)) := do
+  let #[_,_,_,_,idx,mat] ← r.getArr? | throw "invalid thread"
+  let some cl := classes[← idx.getNat?]? | throw "invalid class"
+  let q : List Int ← fromJson? (← cl.getObjVal? "normalized")
+  let X : Array (Array Int) ← fromJson? mat
+  let integral := q.map fun b => X.map fun line => line.map (coordinate b)
+  let digits := ps.map fun p => q.map fun b => X.map fun line => line.map (digit p k b)
+  let principalTwo := if X.size == 4 then
+    ps.map fun p => q.map fun b => X.mapIdx fun i line =>
+      line.mapIdx fun j x => principal p b x X[0]![0]! (i == j)
+    else []
+  let phases ← (← (← cl.getObjVal? "phases").getArr?).mapM fun layer => do
+    let places ← (← layer.getArr?).mapM fun place => do
+      let #[prime,prec,_,w] ← place.getArr? | throw "invalid phase"
+      let coeff : List Int ← fromJson? w
+      let p ← prime.getNat?
+      let power ← prec.getNat?
+      return toJson (coeff.map fun b => X.map fun line => line.map (digit p power b))
+    return Json.arr places
+  return [("integral",toJson integral),("digits",toJson digits),
+    ("principalTwo",toJson principalTwo),("phaseDigits",.arr phases)]
+
+private def scalarJson (raw : Json) : Except String Json := do
+  let #[levels,aux,marks,ids,occ,pairData,gen,runs,contacts,joins,fieldIds,locals,realization] ← raw.getArr?
+    | throw "invalid Scalar profile"
+  let levels ← table ["det","adjugate","places"] levels
+  let marks ← table ["offset","firstNonzero","residues","auxiliary"] marks
+  let occ ← (← occ.getArr?).mapM (table ["index","prefix","left","right","before","after"])
+  let pairData ← (← pairData.getArr?).mapM fun recd => do
+    let #[pair,typed,first,splitAt,states] ← recd.getArr? | throw "invalid Scalar pair"
+    let rows ← table ["frame","difference","moving","correction","accumulated","equal","relativePrefix"] states
+    return Json.mkObj [("pair",pair),("hasKinds",typed),("firstEqual",first),
+      ("firstDistinct",splitAt),("states",rows)]
+  let runs ← (← runs.getArr?).mapM fun recd => do
+    let #[sheet,runId,nodes,targets] ← recd.getArr? | throw "invalid Scalar run"
+    let rows ← table ["cell","displacement","parents","count"] nodes
+    let answers ← table ["cell","count","roots","via","productSum","letterSum",
+      "orderedPairSum","representative","alternative","relative","diamonds","displacement",
+      "differenceGcd","firstDistinctPower","differenceBasis","smith","imageExponents","rootProducts"] targets
+    return Json.mkObj [("sheet",sheet),("run",runId),("nodes",rows),("targets",answers)]
+  let contacts ← (← contacts.getArr?).mapM fun c => do
+    let #[states,edges,mass,entered,live] ← c.getArr? | throw "invalid Scalar contact"
+    let nodes ← table ["depth","left","right","offset","prefixDifference","count","width",
+      "representative","relativeSum","constant","coincident"] states
+    let arrows ← table ["source","target","leftIndex","rightIndex","leftCut","rightCut",
+      "leftTransport","rightTransport","weight"] edges
+    return Json.mkObj [("states",nodes),("edges",arrows),("initialWidth",mass),
+      ("enteredFraction",entered),("survivors",live)]
+  let joins ← table ["cell","distinctPaths","bySupport"] joins
+  let locals ← table ["prime","ramification","degree","idealRows","moduli","values"] locals
+  let #[axis,direction,primes,precision,markClass,classes,links,dimension] ← realization.getArr?
+    | throw "invalid quotient data"
+  let classes ← (← classes.getArr?).mapM fun cl => do
+    let #[h,raw,arch,digits,phases,ceilings] ← cl.getArr? | throw "invalid quotient class"
+    let z : Array Int ← fromJson? ceilings
+    let total := z.foldl (· + ·) 0
+    let height : Int ← fromJson? h
+    let pivot ← axis.getNat?
+    let q := z.mapIdx fun i x => balanced height total x (i == pivot)
+    unless q == (← fromJson? raw) do throw "inconsistent quotient representative"
+    return Json.mkObj [("indexSum",h),("normalized",toJson q),("stable",arch),
+      ("digits",digits),("phases",phases)]
+  let ps : List Nat ← fromJson? primes
+  let k ← precision.getNat?
+  let links ← (← links.getArr?).mapM fun recd => do
+    let #[r,t,i,ix,cid,_] ← recd.getArr? | throw "invalid root link"
+    let fields ← threadValues classes ps k recd
+    return Json.mkObj ([("runIndex",r),("targetIndex",t),("rootIndex",i),("mark",ix),
+      ("classId",cid)] ++ fields)
+  let joint := Json.mkObj [("axis",axis),("perronRight",direction),("primes",primes),
+    ("precision",precision),("markClass",markClass),("classes",.arr classes),
+    ("rootThreads",.arr links),("dimension",dimension)]
+  return Json.mkObj [("levels",levels),("auxiliaryModuli",aux),("marks",marks),
+    ("pointMarkIds",ids),("occurrences",.arr occ),("pairs",.arr pairData),
+    ("generators",gen),("contacts",.arr contacts),("joins",joins),("runs",.arr runs),("markFieldIds",fieldIds),("localPlaces",locals),("realization",joint)]
+
+private def scalarInput {n : Nat} (sc : ScalarRequest) (req : Input) (P : Program n)
+    (seeds : List (Seed n)) (kinds paths : Array (List Nat)) : Except String Json := do
+  unless sc.axis < n do throw "invalid quotient axis"
+  unless sc.precision > 0 && sc.primes.Nodup && sc.sheets.Nodup do
+    throw "need positive precision and distinct primes and sheets"
+  unless sc.continuation.all (· < req.rules.length) && sc.sheets.all (· < seeds.length) do
+    throw "unknown continuation rule or sheet"
+  let mut contacts := #[]
+  for ⟨a,b,v⟩ in sc.contacts do
+    unless a < n && b < n && v.length == n do throw "invalid contact"
+    contacts := contacts.push (Json.arr #[toJson a,toJson b,toJson v])
+  let mut sites := #[]
+  let mut schedules := #[]
+  if !sc.targets.isEmpty || !sc.via.isEmpty then
+    let some pulse := req.pulse? | throw "Scalar targets require pulse"
+    unless !sc.targets.isEmpty && !sc.sheets.isEmpty && !pulse.runs.isEmpty do
+      throw "need at least one target, sheet and run"
+    unless (sc.targets ++ sc.via).all (· < pulse.cells.length) do throw "unknown history cell"
+    unless pulse.holds.all List.isEmpty do throw "held ticks have no Perron duration"
+    let cells := pulse.cells.toArray.map (fun v => ports P (vector n v))
+    sites := pulse.cells.toArray
+    for s in sc.sheets do
+      let some seed := seeds[s]? | throw "invalid history sheet"
+      let sheet := initialPorts P seed cells
+      for (done,r) in pulse.runs.zipIdx do
+        let (dates,_,_) ← sweepWithOpenings cells sheet done none [] []
+        schedules := schedules.push (.arr #[toJson s,toJson r,toJson dates])
+  return .arr #[toJson sc.primes,toJson sc.precision,toJson sc.targets,toJson sc.via,
+    toJson sc.dag.toNat,toJson sc.generators,toJson sites,.arr schedules,toJson kinds,
+    toJson paths,toJson req.rules,toJson sc.continuation,toJson sc.scale,.arr contacts,toJson sc.localPlaces.toNat,toJson sc.axis]
+
 structure TrackRequest where
+  scalar? : Option ScalarRequest := none
   reference : List Nat
   pairs : List (List Nat)
   offsets? : Option (List (List Int)) := none
@@ -82,8 +224,11 @@ def profile (data : Json) : Except String Json := do
   let vals ← result.getArr?
   let names := ["polynomial","perron","embeddings","radius","integralBasis","lengths",
                 "beta","primes","values","samples","motionHeight","motionOrder","windowSamples","windowHeight","windowOrder"]
-  unless vals.size == names.length do throw "invalid place output"
-  return Json.mkObj (names.zip vals.toList)
+  unless vals.size == names.length + 1 do throw "invalid place output"
+  let baseFields := names.zip vals.toList
+  let extra := vals.back!
+  if (← extra.getArr?).isEmpty then return Json.mkObj baseFields
+  return Json.mkObj (("scalar",← scalarJson extra)::baseFields)
 
 def track {n : Nat} (cfg : TrackRequest) (req : Input) (rules seq : List (Rule n))
     (P : Program n) (seeds : List (Seed n)) : Except String Json := do
@@ -91,6 +236,8 @@ def track {n : Nat} (cfg : TrackRequest) (req : Input) (rules seq : List (Rule n
   for i in cfg.reference do
     unless i < rules.length do throw "invalid reference index"
   let rev := (traceLevels (base n) seq).reverse
+  let mut kinds : Array (List Nat) := #[]
+  let mut paths : Array (List Nat) := #[]
   let mut traces : Array (List (Vec n)) := #[]
   let mut descriptors : Array Json := #[]
   for (q,qi) in req.queries.zipIdx do
@@ -104,6 +251,8 @@ def track {n : Nat} (cfg : TrackRequest) (req : Input) (rules seq : List (Rule n
       unless a == hit.kind && coordList v == coordList hit.origin do
         throw "occurrence history does not reach its seed"
       traces := traces.push (hist.map Prod.snd)
+      kinds := kinds.push (hist.map fun e => e.1.val)
+      paths := paths.push hit.path
       descriptors := descriptors.push (Json.mkObj [("query",toJson qi),("sheet",toJson si),
         ("kinds",toJson (hist.map fun e => e.1.val))])
   for v in cfg.offsets?.getD [] do
@@ -127,8 +276,11 @@ def track {n : Nat} (cfg : TrackRequest) (req : Input) (rules seq : List (Rule n
       last := v
   let axes := List.finRange n
   let mats := rules.map fun s => axes.map fun a => axes.map fun b => (s b).count a
+  let sc ← match cfg.scalar? with
+    | none => pure (Json.arr #[])
+    | some s => scalarInput s req P seeds kinds paths
   let measure := fun (ref : List Nat) => profile (Json.arr #[toJson mats,toJson req.actions,
-    toJson ref,.arr points,toJson cfg.pairs,toJson (cfg.windows?.getD [])])
+    toJson ref,.arr points,toJson cfg.pairs,toJson (cfg.windows?.getD []),sc])
   let res ← measure cfg.reference
   let mut extras : Array Json := #[]
   for ref in (cfg.extraReferences?.getD []) do
@@ -179,7 +331,13 @@ def run (req : Input) (cfg : Option TrackRequest) : Except String Json := do
 def process (input : String) : Except String Json := do
   let data ← Json.parse input
   let cfg ← match data.getObjVal? "adelic" with
-    | .ok x => do pure (some (← fromJson? x))
+    | .ok x => do
+      let x ← match x.getObjVal? "scalar" with
+        | .ok opts => do
+          let _ ← opts.getObj?
+          pure (x.setObjVal! "scalar" ((toJson ({} : ScalarRequest)).mergeObj opts))
+        | .error _ => pure x
+      pure (some (← fromJson? x))
     | .error _ => pure none
   run (← fromJson? data) cfg
 

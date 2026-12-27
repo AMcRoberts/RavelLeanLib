@@ -121,9 +121,8 @@ theorem higher_homogeneous_mode_zero [Normal ℚ L] {I : Type*}
   apply forbidden
   simpa only [List.prod_ofFn] using product
 
-/-- A genuine nonzero higher homogeneous mode would force the ORIGINAL
-polynomial to be reducible in the nonunit case. Producing such a mode from
-NC remains a separate unproved obligation, not an assumption of LCP. -/
+/-- In the nonunit case a nonzero higher homogeneous mode would force
+the original polynomial to be reducible. -/
 theorem higher_mode_forces_original_reducibility [Normal ℚ L] {I : Type*}
     (g : Polynomial ℤ) (monic : g.Monic)
     (nonunit : 1 < |(g.coeff 0 : ℚ)|) (beta : L) (root : aeval beta g=0)

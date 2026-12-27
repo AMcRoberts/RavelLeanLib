@@ -23,7 +23,7 @@ def Descends (β : ℝ) (ℓ : Fin n → ℝ) (o₀ o : Overlap n) : Prop :=
 def OwnedTrap (β : ℝ) (ℓ : Fin n → ℝ) (T : Finset (Overlap n)) : Prop :=
   ∃ o₀ ∈ T, σ.RealOverlap β ℓ o₀ ∧ ∀ o ∈ T, σ.Descends β ℓ o₀ o
 
-/-- **Trap relation lemma, owned form (proof obligation (O)).** Every owned, non-coincident,
+/-- **Owned trap relation.** Every owned, non-coincident,
 child-closed obstruction forces a nonzero integer relation among the lengths of the letters it uses. -/
 def TrapRelationOwned : Prop :=
   ∀ {β : ℝ} {ℓ : Fin n → ℝ}, IsPisotPoly σ.mat.charpoly β → σ.LengthVec β ℓ →
@@ -91,7 +91,7 @@ end Subst
 /-- **The owned trap relation lemma implies the Pisot conjecture (trap form).** A real trap contains a
 real overlap; its descendants inside the trap form an owned, closed, non-coincident obstruction. -/
 theorem pisotConjectureTrap_of_trapRelationOwned
-    (h : ∀ (n : ℕ) (σ : Subst n), σ.IrredPisot → σ.TrapRelationOwned) : PisotConjectureTrap := by
+    (h : ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot → σ.TrapRelationOwned) : PisotConjectureTrap := by
   classical
   rintro n σ hσ ⟨β, ℓ, hP, hℓ, T, ⟨o₀, ho₀, hreal⟩, hTo, hT⟩
   set T' := T.filter (fun o => σ.Descends β ℓ o₀ o) with hT'
@@ -103,7 +103,7 @@ theorem pisotConjectureTrap_of_trapRelationOwned
     intro o ho c hc
     exact Finset.mem_filter.2 ⟨hT o (hsub o ho) c hc, (Finset.mem_filter.1 ho).2.tail hc⟩
   obtain ⟨c, hc0, -, hsum⟩ := h n σ hσ hP hℓ T' hown (fun o ho => hTo o (hsub o ho)) hclosed
-  exact hc0 (σ.lam_injective_of_irredPisot hσ hP hℓ c hsum)
+  exact hc0 (σ.lam_injective_of_invertiblePisot hσ hP hℓ c hsum)
 
 end PisotSpec
 
@@ -113,14 +113,14 @@ namespace Subst
 
 variable {n : ℕ} (σ : Subst n)
 
-/-- **Common cuts are balanced.** For an irreducible Pisot substitution, if `σ(x)` and `σ(y)` have a cut
+/-- **Common cuts are balanced.** For an invertible Pisot substitution, if `σ(x)` and `σ(y)` have a cut
 at the same position, the two prefixes before it have identical letter counts. -/
-theorem commonCut_balanced (hσ : σ.IrredPisot) {β : ℝ} {ℓ : Fin n → ℝ}
+theorem commonCut_balanced (hσ : σ.InvertiblePisot) {β : ℝ} {ℓ : Fin n → ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hℓ : σ.LengthVec β ℓ) (x y : Fin n) (j k : ℕ)
     (hcut : pos ℓ (σ.img x) j = pos ℓ (σ.img y) k) :
     ∀ a, ((σ.img x).take j).count a = ((σ.img y).take k).count a := by
   classical
-  have h0 := σ.lam_injective_of_irredPisot hσ hP hℓ
+  have h0 := σ.lam_injective_of_invertiblePisot hσ hP hℓ
     (fun a => (((σ.img x).take j).count a : ℤ) - (((σ.img y).take k).count a : ℤ)) (by
       have := hcut
       rw [pos_eq_countZ, pos_eq_countZ] at this

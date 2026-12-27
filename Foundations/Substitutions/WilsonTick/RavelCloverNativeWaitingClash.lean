@@ -57,9 +57,9 @@ theorem common_room (lengths : sigma.LengthVec beta ell) (x y : Fin n)
   have room (P) (h : P ∈ T) : lft ell P ≤ lo ∧ lo < rgt ell P := by
     obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp h
     exact parent_span lengths x y j t
-  obtain ⟨hi,lt,_,all⟩ := UnmatchedDecay.rgt_pos_gap ell T lo (lo+1)
+  obtain ⟨lt,_,all⟩ := UnmatchedDecay.rgt_pos_gap ell T lo (lo+1)
     (lt_add_one _) (fun P h => (room P h).2)
-  exact ⟨hi,lt,fun P h => ⟨(room P h).1,all P h⟩⟩
+  exact ⟨UnmatchedDecay.gapPt ell T (lo+1),lt,fun P h => ⟨(room P h).1,all P h⟩⟩
 
 /-- Apply the Pisot distinctness theorem to the common descendant
 before shifting its address. -/
@@ -111,62 +111,6 @@ theorem no_additional {x y : Fin n} (ne : x ≠ y)
   rw [Finset.card_image_of_injOn (conditioned_injection ne lengths expands cutFree fit d)] at e
   omega
 
-theorem free_cut_payment (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    {x y : Fin n} (ne : x ≠ y) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell)
-    (rowsFree : ∀ K, ∃ᶠ a in nested, ∀ t < m a.2+2,
-      freeCut sigma beta ell x y g slope m o i K a t) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) := by
-  obtain ⟨U,Md,bill⟩ := refined_receipt x y hn pisot irr lengths g slope m o fit
-  apply (complete_series hg hs C fit).mp
-  refine ⟨U.card,fun K => (rowsFree K).mono ?_⟩
-  intro a free
-  let d := commonDepth ell x y Md (chargedSlots g slope m o i K a)
-  have cap := (bill K a d le_rfl).2.2
-  rwa [no_additional ne lengths pisot.2.1 free fit d,Nat.add_zero] at cap
-
-/-- On the integer displacement lattice the family condition can be
-read directly on the original owner set, without reference to a
-chosen descendant depth. -/
-theorem free_cut_iff {x y : Fin n} (ne : x ≠ y) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell) (t : ℕ) :
-    freeCut sigma beta ell x y g slope m o i K a t ↔
-      (marksAt g slope m o i K a t).card ≤ 1 := by
-  classical
-  let T := marksAt g slope m o i K a t
-  let P := fun j => parentTile ell x y j t
-  have inj : Function.Injective P := parent_inj ne t
-  constructor
-  · rintro ⟨hi,F⟩
-    apply Finset.card_le_one.mpr
-    intro j hj l hl
-    apply inj
-    by_contra different
-    have sub : ({P j,P l} : Finset (Tile n)) ⊆ currentParents ell x y g slope m o i K a t := by
-      intro A hA
-      rcases Finset.mem_insert.mp hA with rfl|h
-      · exact Finset.mem_image_of_mem _ hj
-      · obtain rfl := Finset.mem_singleton.mp h
-        exact Finset.mem_image_of_mem _ hl
-    exact LatticeNoTrap.no_pair_family hn pisot irr lengths different
-      ⟨F.room,fun A ha => F.inside A (sub ha),
-        fun A ha B hb => F.free A (sub ha) B (sub hb)⟩
-  · intro one
-    obtain ⟨hi,room,inside⟩ := common_room lengths x y g slope m o i K a t
-    refine ⟨hi,room,inside,?_⟩
-    intro A hA B hB different
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hA
-    obtain ⟨l,hl,rfl⟩ := Finset.mem_image.mp hB
-    exact (different (congrArg P (Finset.card_le_one.mp one j hj l hl))).elim
-
 /-- Two successive marks both own the entire intervening address
 interval if the first mark survives both comparisons. -/
 theorem two_owners (fit : radius i ≤ traceRadius) (long : j+2 < K)
@@ -183,26 +127,6 @@ theorem two_owners (fit : radius i ≤ traceRadius) (long : j+2 < K)
     · exact resolved.trans_le (addr_anti _ _ (Nat.le_succ _))
   · exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
       addr_anti _ _ later,resolved⟩
-
-/-- A pointwise application of tiles_distinct would force this
-specific deadline on the native grids. The numeral comes from the
-first layer already removed by neighboring and the next shared tick. -/
-theorem free_cut_forces_hit (fit : radius i ≤ traceRadius) {x y : Fin n}
-    (ne : x ≠ y) (hn : 2 ≤ n) (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell)
-    (free : ∀ t < m a.2+2, freeCut sigma beta ell x y g slope m o i K a t)
-    (long : j+2 < K)
-    (resolved : addr (m a.2) i (j+3) < addr (m a.2) i (j+2)) :
-    Passage.Hit g slope m o i a j (j+2) := by
-  by_contra miss
-  obtain ⟨one,two⟩ := two_owners fit long resolved miss
-  let t := addr (m a.2) i (j+3)
-  have small : t < m a.2+2 :=
-    resolved.trans_le (address_fit (radius_positive _)
-      ((radius_anti (Nat.le_add_right i (j+2))).trans fit))
-  have cap := (free_cut_iff ne hn pisot irr lengths t).mp (free t small)
-  exact (Nat.ne_of_lt (Nat.lt_succ_self j)) (Finset.card_le_one.mp cap j one (j+1) two)
 
 /-- All the actual multiplicities beyond one representative per
 time cut. This counts even the last, possibly truncated, class. -/
@@ -222,43 +146,6 @@ theorem one_representative (g : GaugeGroup) (slope : ℝ) (m o : ℕ → ℕ)
     conv_rhs => rhs; rw [← e]
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_le_sum fun _ _ => by omega
-
-/-- A register of all possible coalescences. Only repeated marks
-can appear in it. Every repeated mark has a common descendant with
-the first mark on the same time cut, at some refinement depth. -/
-theorem shared_somewhere {x y : Fin n} (ne : x ≠ y) (hn : 2 ≤ n)
-    (pisot : IsPisotPoly sigma.mat.charpoly beta)
-    (irr : Irreducible ((sigma.mat.map (Int.castRingHom ℚ)).charpoly))
-    (lengths : sigma.LengthVec beta ell)
-    {t l : ℕ} (jl : j ≠ l)
-    (hj : j ∈ marksAt g slope m o i K a t)
-    (hl : l ∈ marksAt g slope m o i K a t) :
-    ∃ d A, Below sigma d (parentTile ell x y j t) A ∧
-      Below sigma d (parentTile ell x y l t) A := by
-  classical
-  let P := parentTile ell x y j t
-  let Q := parentTile ell x y l t
-  have neq : P ≠ Q := fun e => jl (parent_inj ne t e)
-  obtain ⟨hi,room,inside⟩ := common_room lengths x y g slope m o i K a t
-  have p := inside P (Finset.mem_image_of_mem _ hj)
-  have q := inside Q (Finset.mem_image_of_mem _ hl)
-  by_contra! none
-  apply LatticeNoTrap.no_pair_family hn pisot irr lengths neq
-  refine ⟨room,?_,?_⟩
-  · intro U hU
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hU
-    rcases hU with rfl|rfl
-    · exact p
-    · exact q
-  · intro U hU V hV diff d A B u v _ _ same label
-    have e : A = B := Prod.ext label same
-    subst B
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hU hV
-    rcases hU with rfl|rfl <;> rcases hV with rfl|rfl
-    · exact diff rfl
-    · exact none d A u v
-    · exact none d A v u
-    · exact diff rfl
 
 end Capacity
 end Conditioned

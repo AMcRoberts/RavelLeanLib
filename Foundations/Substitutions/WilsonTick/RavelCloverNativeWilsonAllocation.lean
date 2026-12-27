@@ -263,7 +263,7 @@ def supply (F : Forest P) (scale : Fin F.roots → ℝ) (d : ℕ) (z : F.Leaf d)
 theorem supply_nonneg {scale : Fin F.roots → ℝ} (hn : ∀ b, 0 ≤ scale b)
     (z : F.Leaf d) : 0 ≤ F.supply scale d z :=
   div_nonneg (mul_nonneg (hn z.1) (F.positive _ _ _).le)
-    (pow_nonneg (zero_lt_one.trans P.pisot.2.1).le _)
+    (pow_nonneg (zero_lt_one.trans_le P.one_le).le _)
 
 end Forest
 
@@ -275,7 +275,7 @@ def Fits (F : Forest P) (scale : Fin F.roots → ℝ) (clock : Clock) (G : Grid)
 
 theorem fits_iff_cut {scale : Fin F.roots → ℝ} (hn : ∀ b, 0 ≤ scale b) :
     Fits F scale clock G d ↔ Nonempty (Cut F scale clock G d) := by
-  have bp := pow_pos (zero_lt_one.trans P.pisot.2.1) d
+  have bp := pow_pos (zero_lt_one.trans_le P.one_le) d
   constructor
   · rintro ⟨total,cap⟩
     have size : (∑ z, F.supply scale d z) = ((Finset.univ : Finset G.Tick).card:ℝ) := by
@@ -348,24 +348,6 @@ Cofinality alone does not give the series comparison. -/
 def Clock.pays (clock : Clock) :=
   ∀ L : ℕ, 0 < L → ∀ q : ℝ, 0 ≤ q → q < 1 →
     Summable (fun r : ℕ => q^(clock.depth r / L))
-
-theorem series {hm : StrictMono m} {F : ℕ → ℝ → ℝ}
-    {S : Row g slope m o hm F} {A : History.Family g slope}
-    {W : Recut.Tables} {row base : ℕ → History.Law} {rows : Bands.Rows}
-    (hg : g.IsSimple) (hs : 0 < slope) (C : Record A W S row base rows)
-    (c : WilsonConditioner g slope m o i) (timing : c.clock.pays) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ d, S.Calibrated d) := by
-  obtain ⟨L,q,lp,qn,lt,pay⟩ := c.work_transfer
-  have total := timing L lp q qn lt
-  apply (WilsonTicks.complete hg hs C c.fit).mp
-  refine ⟨∑' r : ℕ, q^(c.clock.depth r / L),fun K => ?_⟩
-  apply Eventually.frequently
-  filter_upwards [pay K] with a cap
-  exact cap.trans (mul_le_mul_of_nonneg_right
-    (total.sum_le_tsum _ (fun _ _ => pow_nonneg qn _)) (by positivity))
 
 /-- A certificate for the timing estimate with arbitrary variable
 delays. The growth comparison is purely on the clock, independent of

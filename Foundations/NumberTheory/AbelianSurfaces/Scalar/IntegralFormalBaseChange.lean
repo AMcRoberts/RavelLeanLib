@@ -1180,6 +1180,10 @@ end GaloisDescentEvalRing
 
 section VaryingFieldStabilization
 
+/-- The dual exponent descended from a splitting field of degree `degree`. -/
+def descendedDualStepExp (degree dualExponent : ℕ) : ℕ :=
+  dualExponent / degree
+
 /-- **Level-by-level splitting-field tower stabilization (Piece 2, Sub-part 2.1)**:
 Suppose at a place `v ∣ p` with local degree `d_v_base = [F_v : ℚ_p]` and ambient dimension `g`,
 the `n`-th step of the formal tower splits over a finite extension `E_n / F_v` of degree `d_n > 0`
@@ -1199,12 +1203,13 @@ theorem varying_field_formal_tower_stabilizes {g d_v_base M : ℕ}
     (hbal : ∀ n, E_step n + E_dual n = g * d_v_base * d_ext n)
     (hdesc : ∀ n, E_step n = d_ext n * e_v n)
     (hmono : ∀ n ≥ M, d_ext (n + 1) * E_step n ≤ d_ext n * E_step (n + 1)) :
-    ∃ (eDual_v : ℕ → ℕ) (n₀ d_v dDual_v : ℕ),
+    let eDual_v := fun n => descendedDualStepExp (d_ext n) (E_dual n)
+    ∃ n₀ : ℕ,
       (∀ n, E_dual n = d_ext n * eDual_v n) ∧
       (∀ n, e_v n + eDual_v n = g * d_v_base) ∧
       (∀ n ≥ M, e_v n ≤ e_v (n + 1) ∧ eDual_v (n + 1) ≤ eDual_v n) ∧
-      (∀ n ≥ n₀, e_v n = d_v ∧ eDual_v n = dDual_v) ∧
-      d_v + dDual_v = g * d_v_base := by
+      (∀ n ≥ n₀, e_v n = e_v n₀ ∧ eDual_v n = eDual_v n₀) ∧
+      e_v n₀ + eDual_v n₀ = g * d_v_base := by
   have he_le : ∀ n, e_v n ≤ g * d_v_base := fun n => by
     have h1 : d_ext n * e_v n ≤ d_ext n * (g * d_v_base) := by
       rw [← hdesc n, mul_comm (d_ext n)]
@@ -1231,7 +1236,11 @@ theorem varying_field_formal_tower_stabilizes {g d_v_base M : ℕ}
     omega
   obtain ⟨k₀, hk₀⟩ := antitone_nat_stabilizes (f := fun k => eDual_v (M + k)) fun k => by
     simpa [Nat.add_assoc] using hdual_anti (M + k) (Nat.le_add_right M k)
-  refine ⟨eDual_v, M + k₀, e_v (M + k₀), eDual_v (M + k₀), hdual_desc, hsum,
+  have hread (n : ℕ) : descendedDualStepExp (d_ext n) (E_dual n) = eDual_v n := by
+    rw [descendedDualStepExp, hdual_desc n, Nat.mul_comm, Nat.mul_div_cancel _ (hd_pos n)]
+  change ∃ n₀ : ℕ, _
+  simp only [hread]
+  refine ⟨M + k₀, hdual_desc, hsum,
     fun n hn => ⟨hstep_mono n hn, hdual_anti n hn⟩, fun n hn => ?_, hsum (M + k₀)⟩
   have hdn : eDual_v n = eDual_v (M + k₀) := by
     have h1 := hk₀ (n - M) (by omega)

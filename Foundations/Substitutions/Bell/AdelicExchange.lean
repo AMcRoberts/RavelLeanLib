@@ -41,10 +41,9 @@ theorem phase_compare {G : Type*} (code : Addr n → G) (δ : Addr n)
     (code (if s then δ else 0) = code (if t then δ else 0)) ↔ s = t := by
   cases s <;> cases t <;> simp [visible,Ne.symm visible]
 
-theorem resolving_depth (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
-    (nonunit : 1 < |σ.mat.det|) (v : Addr n) (nv : v ≠ 0) :
+theorem resolving_depth (deep : NoDivisible σ.mat) (v : Addr n) (nv : v ≠ 0) :
     ∃ k, phase σ k v ≠ phase σ k 0 := by
-  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat irr nonunit {v}
+  obtain ⟨k,sep⟩ := finite_envelope_alignment σ.mat deep {v}
   refine ⟨k,fun h => nv ?_⟩
   rw [phase,phase,QuotientAddGroup.eq_iff_sub_mem,sub_zero] at h
   exact (sep v (by simp)).mp h
@@ -131,7 +130,6 @@ theorem reciprocal_gain (p : ℝ) (hp : 0 ≤ p) :
 of the two-cone device. The two inputs are measured mark changes. -/
 theorem local_exchange_digit (det : σ.mat.det ≠ 0) (p : IsPisotPoly σ.mat.charpoly β)
     (cost : σ.LengthVec β u) (pos : ∀ i, 0 < u i)
-    (irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly))
     (nonunit : 1 < |σ.mat.det|) (k : Fin n) (short : ∀ i, u k ≤ u i) :
     ∃ m, ∀ (a b z x y : Addr n) (j l : Fin n), a ≠ b →
       a + Pi.single k 1 ≤ x → x ≤ z → ¬ b ≤ x →
@@ -139,11 +137,13 @@ theorem local_exchange_digit (det : σ.mat.det ≠ 0) (p : IsPisotPoly σ.mat.ch
       ∀ A : Set (Addr n),
         (phase σ m (change (twoCones a b z) A u x j) =
          phase σ m (change (twoCones a b z) A u y l)) ↔ (a ∈ A ↔ b ∈ A) := by
+  have irr : Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly) := by
+    rw [Matrix.charpoly_map]; exact PisotSpec.charpoly_irreducible_of_det p det
   have nz : (Pi.single k 1 : Addr n) ≠ 0 := by
     intro h
     have e := congrFun h k
     simp at e
-  obtain ⟨m,vis⟩ := resolving_depth irr nonunit _ nz
+  obtain ⟨m,vis⟩ := resolving_depth (noDivisible_of_irreducible σ.mat irr nonunit) _ nz
   refine ⟨m,?_⟩
   intro a b z x y j l ne ax xz bx by' yz ay A
   have hx := cone_change det p cost pos k j short a b z x ax xz bx ne A

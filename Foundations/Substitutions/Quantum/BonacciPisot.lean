@@ -3,7 +3,7 @@ import Foundations.Substitutions.Quantum.BonacciRoots
 import Foundations.Substitutions.Dynamics.PisotResolution
 import Foundations.CompanionCharpoly
 
-/-! The bonacci substitution on at least two letters is an irreducible Pisot substitution.
+/-! The bonacci substitution on at least two letters is an invertible Pisot substitution.
 
 The location of the roots is the Brauer theorem of the generalized multinacci file. -/
 
@@ -150,7 +150,7 @@ theorem bonacci_pisot (d : ℕ) (hd : 1 ≤ d) : ∃ β : ℝ, IsPisotPoly (bona
     rw [Nat.add_sub_cancel,Nat.cast_one,one_mul,sub_sub,tailSum]
     exact r
 
-theorem bonacci_irredPisot (d : ℕ) (hd : 1 ≤ d) : (bonacci d).IrredPisot :=
+theorem bonacci_invertiblePisot (d : ℕ) (hd : 1 ≤ d) : (bonacci d).InvertiblePisot :=
   ⟨bonacci_det d,bonacci_pisot d hd⟩
 
 end Foundations.Substitutions.Quantum

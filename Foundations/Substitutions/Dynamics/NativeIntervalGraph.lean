@@ -107,24 +107,23 @@ theorem originalChildren_charge_sum_observed (sigma : Subst n)
   exact original_interval_conservation_observed sigma beta beta_nonnegative ell lengths v.val
 
 theorem originalChildOption_charge (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
-    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (beta : ℝ) (ell : Fin n → ℝ) (faithful : Function.Injective (Lam ell))
     (V : Set (OriginalOverlap n)) (closed : OriginalClosed sigma ell V)
     (v : V) (jk : ℕ × ℕ) :
     (((originalChildOption sigma ell V closed v jk).toList).map
       (fun t => originalIntervalCharge ell t.val)).sum=rawIntervalCharge sigma ell v.val jk := by
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   rw [Lam_list_sum, List.map_map]
   exact originalChildOption_charge_observed sigma beta ell V closed v jk
 
 theorem originalChildren_charge_sum (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (v : V) :
     ((originalChildren sigma ell V closed v).map (fun t => originalIntervalCharge ell t.val)).sum=
       (sigma.mat.map (Int.castRingHom ℚ)).mulVec (originalIntervalCharge ell v.val) := by
-  apply Lam_injective_of_irreducible sigma irreducible beta ell lengths
+  apply faithful
   rw [Lam_list_sum, List.map_map, Lam_mulVec sigma.mat beta ell lengths.2]
   exact originalChildren_charge_sum_observed sigma beta beta_nonnegative ell lengths V closed v
 
@@ -148,9 +147,9 @@ noncomputable def intervalObservation (ell : Fin n → ℝ) (V : Set (OriginalOv
   map_smul' c x := by funext v; exact dotProduct_smul _ _ _
 
 theorem intervalObservation_intertwines (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (x : Fin n → ℚ) :
     intervalObservation ell V ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x)=
       originalGraphTransfer sigma ell V closed (intervalObservation ell V x) := by
@@ -175,7 +174,7 @@ theorem intervalObservation_intertwines (sigma : Subst n)
     ((sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVec x)=
       ((originalChildren sigma ell V closed v).map
         (fun t => dotProduct (originalIntervalCharge ell t.val) x)).sum
-  rw [dual,← originalChildren_charge_sum sigma irreducible beta beta_nonnegative ell lengths V closed v,sum]
+  rw [dual,← originalChildren_charge_sum sigma beta beta_nonnegative ell lengths faithful V closed v,sum]
 
 theorem intervalObservation_nonzero (sigma : Subst n) (beta : ℝ)
     (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
@@ -196,11 +195,12 @@ theorem intervalObservation_injective (sigma : Subst n)
     (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
     (nonempty : V.Nonempty) (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
     (closed : OriginalClosed sigma ell V) : Function.Injective (intervalObservation ell V) := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   apply Foundations.Substitutions.ComponentActions.intertwiner_injective_of_irreducible_charpoly
     (sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVecLin
     (originalGraphTransfer sigma ell V closed) (intervalObservation ell V)
     (intervalObservation_nonzero sigma beta ell lengths V nonempty legal)
-    (intervalObservation_intertwines sigma irreducible beta beta_nonnegative ell lengths V closed)
+    (intervalObservation_intertwines sigma beta beta_nonnegative ell lengths faithful V closed)
   simpa only [Matrix.charpoly_mulVecLin,Matrix.charpoly_transpose,Matrix.charpoly_map] using irreducible
 
 noncomputable def originalGraphMatrix (sigma : Subst n) (ell : Fin n → ℝ)
@@ -236,6 +236,121 @@ theorem originalGraphMatrix_transfer (sigma : Subst n) (ell : Fin n → ℝ)
   simpa [List.count_eq_countP,beq_eq_decide,originalGraphTransfer] using
     list_weighted_count (X := V) (originalChildren sigma ell V closed v) f
 
+theorem list_weighted_count_real {X : Type*} [Fintype X] [BEq X] [LawfulBEq X]
+    (xs : List X) (f : X → ℝ) :
+    (∑ t, (xs.count t : ℝ)*f t)=(xs.map f).sum := by
+  classical
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    have counts (t : X) : ((a::xs).count t : ℝ)=
+        (xs.count t : ℝ)+(if a=t then 1 else 0) := by
+      by_cases h : a=t
+      · simp [h]
+      · simp [h]
+    simp_rw [counts,add_mul]
+    rw [Finset.sum_add_distrib,ih]
+    simp [add_comm]
+
+/-- **Every source, no spectral hypothesis.** The observed interval masses are a real
+`β`-eigenvector of the complete indexed overlap matrix. -/
+theorem originalGraph_observed_eigen (sigma : Subst n) (beta : ℝ) (beta_nonnegative : 0≤beta)
+    (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    [Fintype V] (closed : OriginalClosed sigma ell V) :
+    ((originalGraphMatrix sigma ell V closed).map (Int.castRingHom ℝ)).mulVec
+        (fun v : V => Lam ell (originalIntervalCharge ell v.val)) =
+      beta • (fun v : V => Lam ell (originalIntervalCharge ell v.val)) := by
+  classical
+  funext v
+  change (∑ t, (((originalChildren sigma ell V closed v).count t : ℤ) : ℝ) *
+      Lam ell (originalIntervalCharge ell t.val)) = beta * Lam ell (originalIntervalCharge ell v.val)
+  rw [← originalChildren_charge_sum_observed sigma beta beta_nonnegative ell lengths V closed v]
+  simpa [List.count_eq_countP,beq_eq_decide] using
+    list_weighted_count_real (X := V) (originalChildren sigma ell V closed v)
+      (fun t => Lam ell (originalIntervalCharge ell t.val))
+
+/-- **Every source, no spectral hypothesis.** The minimal polynomial of `β` over `ℚ`
+divides the characteristic polynomial of the complete indexed overlap matrix of every
+nonempty legal closed original-coordinate set. Under original irreducibility the minimal
+polynomial is the original characteristic polynomial
+(`original_graph_charpoly_divisibility`). -/
+theorem minpoly_dvd_originalGraph_charpoly (sigma : Subst n) (beta : ℝ)
+    (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (V : Set (OriginalOverlap n)) [Fintype V] (nonempty : V.Nonempty)
+    (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
+    (closed : OriginalClosed sigma ell V) :
+    minpoly ℚ beta ∣ (originalGraphMatrix sigma ell V closed).charpoly.map (Int.castRingHom ℚ) := by
+  classical
+  set G := originalGraphMatrix sigma ell V closed
+  set x : V → ℝ := fun v => Lam ell (originalIntervalCharge ell v.val) with hx
+  have eig := originalGraph_observed_eigen sigma beta beta_nonnegative ell lengths V closed
+  obtain ⟨v,hv⟩ := nonempty
+  have x0 : x ≠ 0 := by
+    intro h
+    have p := originalIntervalCharge_observed_pos sigma beta ell lengths v (legal v hv)
+    have e := congrFun h ⟨v,hv⟩
+    simp only [hx, Pi.zero_apply] at e
+    linarith
+  have hdet : (Matrix.scalar V beta - G.map (Int.castRingHom ℝ)).det = 0 := by
+    apply Matrix.exists_mulVec_eq_zero_iff.mp
+    refine ⟨x, x0, ?_⟩
+    rw [Matrix.sub_mulVec, eig]
+    ext i
+    simp [hx, Matrix.scalar_apply]
+  have root : Polynomial.aeval beta (G.charpoly.map (Int.castRingHom ℚ)) = 0 := by
+    rw [Polynomial.aeval_def, ← Polynomial.eval_map, Polynomial.map_map,
+      RingHom.ext_int ((algebraMap ℚ ℝ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℝ),
+      ← Matrix.charpoly_map, Matrix.eval_charpoly]
+    exact hdet
+  exact minpoly.dvd ℚ beta root
+
+/-- **Every source, no spectral hypothesis.** A nonempty legal closed original-coordinate
+set has at least `deg β` states. Under original irreducibility `deg β = n`
+(`original_graph_state_bound`). -/
+theorem minpoly_natDegree_le_states (sigma : Subst n) (beta : ℝ)
+    (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell)
+    (V : Set (OriginalOverlap n)) (finite : V.Finite) (nonempty : V.Nonempty)
+    (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
+    (closed : OriginalClosed sigma ell V) :
+    (minpoly ℚ beta).natDegree ≤ V.ncard := by
+  let : Fintype V := finite.fintype
+  have d := minpoly_dvd_originalGraph_charpoly sigma beta beta_nonnegative ell lengths V
+    nonempty legal closed
+  have mon := (Matrix.charpoly_monic (originalGraphMatrix sigma ell V closed)).map
+    (Int.castRingHom ℚ)
+  have le := Polynomial.natDegree_le_of_dvd d mon.ne_zero
+  rw [(Matrix.charpoly_monic _).natDegree_map, Matrix.charpoly_natDegree_eq_dim] at le
+  simpa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq] using le
+
+/-- The Perron root is a root of the original characteristic polynomial (any letter
+witnesses a nonzero left eigenvector). -/
+theorem original_charpoly_aeval_beta (sigma : Subst n) (beta : ℝ) (ell : Fin n → ℝ)
+    (lengths : sigma.LengthVec beta ell) (a : Fin n) :
+    Polynomial.aeval beta (sigma.mat.charpoly.map (Int.castRingHom ℚ)) = 0 := by
+  have ne : ell ≠ 0 := fun h => by have := lengths.1 a; rw [h] at this; simp at this
+  have hdet : (Matrix.scalar (Fin n) beta - sigma.mat.map (Int.castRingHom ℝ)).det = 0 := by
+    apply Matrix.exists_vecMul_eq_zero_iff.mp
+    refine ⟨ell, ne, ?_⟩
+    funext b
+    have hb := lengths.2 b
+    rw [Matrix.vecMul_sub, Pi.sub_apply, Matrix.scalar_apply, Matrix.vecMul_diagonal]
+    simp only [Pi.zero_apply, Matrix.vecMul, dotProduct, Matrix.map_apply, eq_intCast]
+    linarith [hb]
+  rw [Polynomial.aeval_def, ← Polynomial.eval_map, Polynomial.map_map,
+    RingHom.ext_int ((algebraMap ℚ ℝ).comp (Int.castRingHom ℚ)) (Int.castRingHom ℝ),
+    ← Matrix.charpoly_map, Matrix.eval_charpoly]
+  exact hdet
+
+/-- Under original irreducibility the minimal polynomial of `β` IS the original
+characteristic polynomial; this is the only place irreducibility enters below. -/
+theorem minpoly_eq_original_of_irreducible (sigma : Subst n)
+    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
+    (beta : ℝ) (ell : Fin n → ℝ) (lengths : sigma.LengthVec beta ell) (a : Fin n) :
+    minpoly ℚ beta = sigma.mat.charpoly.map (Int.castRingHom ℚ) :=
+  (minpoly.eq_of_irreducible_of_monic irreducible
+    (original_charpoly_aeval_beta sigma beta ell lengths a)
+    ((Matrix.charpoly_monic _).map _)).symm
+
 theorem original_graph_state_bound (sigma : Subst n)
     (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
@@ -243,17 +358,18 @@ theorem original_graph_state_bound (sigma : Subst n)
     (finite : V.Finite) (nonempty : V.Nonempty)
     (legal : ∀ v∈V, Subst.IsOverlap ell (originalProjection ell v))
     (closed : OriginalClosed sigma ell V) : n≤V.ncard := by
-  let : Fintype V := finite.fintype
-  have bound := LinearMap.finrank_le_finrank_of_injective
-    (intervalObservation_injective sigma irreducible beta beta_nonnegative ell lengths V nonempty legal closed)
-  simpa only [Module.finrank_pi,Module.finrank_self,mul_one,Fintype.card_fin,
-    ← Nat.card_eq_fintype_card,Nat.card_coe_set_eq,Nat.card_fin] using bound
+  obtain ⟨v,hv⟩ := nonempty
+  have le := minpoly_natDegree_le_states sigma beta beta_nonnegative ell lengths V finite
+    ⟨v,hv⟩ legal closed
+  rwa [minpoly_eq_original_of_irreducible sigma irreducible beta ell lengths v.1,
+    (Matrix.charpoly_monic _).natDegree_map, Matrix.charpoly_natDegree_eq_dim,
+    Fintype.card_fin] at le
 
 /-- Polynomial naturality is proved from the actual intertwiner. -/
 theorem intervalObservation_polynomial (sigma : Subst n)
-    (irreducible : Irreducible (sigma.mat.charpoly.map (Int.castRingHom ℚ)))
     (beta : ℝ) (beta_nonnegative : 0≤beta) (ell : Fin n → ℝ)
-    (lengths : sigma.LengthVec beta ell) (V : Set (OriginalOverlap n))
+    (lengths : sigma.LengthVec beta ell)
+    (faithful : Function.Injective (Lam ell)) (V : Set (OriginalOverlap n))
     (closed : OriginalClosed sigma ell V) (p : Polynomial ℚ) (x : Fin n → ℚ) :
     intervalObservation ell V ((Polynomial.aeval
       (sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVecLin p) x)=
@@ -263,7 +379,7 @@ theorem intervalObservation_polynomial (sigma : Subst n)
   let g := originalGraphTransfer sigma ell V closed
   let observe := intervalObservation ell V
   have commute (y : Fin n → ℚ) : observe (f y)=g (observe y) :=
-    intervalObservation_intertwines sigma irreducible beta beta_nonnegative ell lengths V closed y
+    intervalObservation_intertwines sigma beta beta_nonnegative ell lengths faithful V closed y
   have powers : ∀ k : ℕ, ∀ y, observe ((f^k) y)=(g^k) (observe y) := by
     intro k
     induction k with
@@ -291,36 +407,10 @@ theorem original_graph_charpoly_divisibility (sigma : Subst n)
     (closed : OriginalClosed sigma ell V) :
     sigma.mat.charpoly.map (Int.castRingHom ℚ) ∣
       (originalGraphMatrix sigma ell V closed).charpoly.map (Int.castRingHom ℚ) := by
-  classical
   obtain ⟨v,hv⟩ := nonempty
-  let : Nonempty (Fin n) := ⟨v.1⟩
-  let f := (sigma.mat.map (Int.castRingHom ℚ)).transpose.mulVecLin
-  let g := originalGraphTransfer sigma ell V closed
-  let observe := intervalObservation ell V
-  have injective := intervalObservation_injective sigma irreducible beta beta_nonnegative ell lengths V
-    ⟨v,hv⟩ legal closed
-  have source_char : f.charpoly=sigma.mat.charpoly.map (Int.castRingHom ℚ) := by
-    simp only [f,Matrix.charpoly_mulVecLin,Matrix.charpoly_transpose,Matrix.charpoly_map]
-  have target_char : g.charpoly=(originalGraphMatrix sigma ell V closed).charpoly.map (Int.castRingHom ℚ) := by
-    change (originalGraphTransfer sigma ell V closed).charpoly=_
-    rw [← originalGraphMatrix_transfer sigma ell V closed]
-    simp only [Matrix.charpoly_mulVecLin,Matrix.charpoly_map]
-  rw [← source_char,← target_char]
-  have annihilates : Polynomial.aeval f g.charpoly=0 := by
-    apply LinearMap.ext
-    intro x
-    apply injective
-    have natural := intervalObservation_polynomial sigma irreducible beta beta_nonnegative ell lengths V
-      closed g.charpoly x
-    change observe ((Polynomial.aeval f g.charpoly) x)=observe 0
-    rw [natural,g.aeval_self_charpoly]
-    simp
-  by_contra not_divides
-  have irr : Irreducible f.charpoly := source_char.symm ▸ irreducible
-  obtain ⟨a,b,bezout⟩ := irr.coprime_iff_not_dvd.mpr not_divides
-  have impossible := congrArg (Polynomial.aeval f) bezout
-  simp only [map_add,map_mul,f.aeval_self_charpoly,annihilates,mul_zero,zero_add,map_one] at impossible
-  exact zero_ne_one impossible
+  rw [← minpoly_eq_original_of_irreducible sigma irreducible beta ell lengths v.1]
+  exact minpoly_dvd_originalGraph_charpoly sigma beta beta_nonnegative ell lengths V ⟨v,hv⟩
+    legal closed
 
 /-- Full native trap consequence: the matrix is the COMPLETE actual
 indexed child-count matrix of a derived original-coordinate graph. It is
@@ -343,9 +433,10 @@ theorem native_trap_original_spectral_data (sigma : Subst n)
         (letI : Fintype V := finite.fintype;
           sigma.mat.charpoly.map (Int.castRingHom ℚ) ∣
             (originalGraphMatrix sigma ell V closedV).charpoly.map (Int.castRingHom ℚ)) := by
+  have faithful := Lam_injective_of_irreducible sigma irreducible beta ell lengths
   classical
   obtain ⟨V,finite,nonempty,lift,within,_reaches,legalV,closedV⟩ :=
-    native_trap_has_finite_original_lift sigma irreducible beta ell lengths T seed root realized legal closed
+    native_trap_has_finite_original_lift sigma beta ell lengths faithful T seed root realized legal closed
   have lower := original_graph_state_bound sigma irreducible beta beta_nonnegative ell lengths V finite
     nonempty (fun v hv => (legalV v hv).1) closedV
   have image_subset : (originalProjection ell) '' V ⊆ (T : Set (Subst.Overlap n)) := by
@@ -354,7 +445,7 @@ theorem native_trap_original_spectral_data (sigma : Subst n)
   have upper : V.ncard≤T.card := by
     calc
       V.ncard = ((originalProjection ell) '' V).ncard :=
-        (originalProjection_injective sigma irreducible beta ell lengths).injOn.ncard_image.symm
+        (originalProjection_injective ell faithful).injOn.ncard_image.symm
       _ ≤ (T : Set (Subst.Overlap n)).ncard := Set.ncard_le_ncard image_subset T.finite_toSet
       _ = T.card := by simp
   refine ⟨V,finite,closedV,nonempty,lift,within,legalV,lower,lower.trans upper,?_⟩

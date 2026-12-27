@@ -124,7 +124,7 @@ theorem surviving_le_trial (f : V → ℝ) (hf : ∀ s, 0 ≤ f s) {k : ℕ} (hk
   have cap := le_peak f s
   change K.survival () k s ≤ residual K f + peak f / (k : ℝ)
   rw [← sub_le_iff_le_add', le_div_iff₀ kp]
-  nlinarith only [lower, budget, cap]
+  linear_combination lower + budget + cap
 
 /-- Markov's bound on one physical dwell block can be iterated. Each
 source contributes at most one half per block of 2T steps whenever its
@@ -385,7 +385,7 @@ theorem residual_le_of_mass_rows (Q : C.NC → ℝ) (b : ℝ) (hb : 0 ≤ b)
   intro s
   rw [transfer_restrict C seeds (fun t => Q t / C.mass t.val) s]
   have mass := C.mass_positive s.val.val
-  have beta : 0 < C.system.beta := lt_trans zero_lt_one C.beta_gt_one
+  have beta : 0 < C.system.beta := zero_lt_one.trans_le C.one_le_beta
   have sum : (∑ j : C.NC, C.neutralSurvival s.val j * (Q j / C.mass j.val)) =
       (∑ j : C.NC, (C.countMatrix s.val.val j.val : ℝ) * Q j) / (C.system.beta * C.mass s.val.val) := by
     rw [Finset.sum_div]
@@ -434,7 +434,7 @@ theorem zero_residual_of_credit (B : ℝ) (credit : C.NC → ℝ)
     rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl (fun _ _ => by ring)
   rw [split]
-  nlinarith only [funded s, congrArg (B * ·) part]
+  linear_combination funded s + B * part
 
 end Packet
 end

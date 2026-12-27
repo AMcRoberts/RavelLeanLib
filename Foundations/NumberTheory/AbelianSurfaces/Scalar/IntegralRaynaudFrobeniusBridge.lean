@@ -6,7 +6,7 @@
    (via `kernel_step`, `loss_covolume`). `carrierRank A d` is the canonical value, and
    `unified_tower_tate_rank` packages, for this single `r`: `rank T_p(G_m) = 16 - r`, the
    kernel volume growth `p ^ ((16 - r) k)` and the loss growth `p ^ (r k)`.
-   `kernel_towerHeight_stabilizes_unified` states `kernel_towerHeight_stabilizes` with this `r`.
+   `kernel_towerHeight_stabilizes` uses this `r`.
 2. `tateQuotientToFourVec`: the injective, `principalFrame`-equivariant coordinate map
    `Φ_m : T_p(Y_m) → Fin 4 → Index → ℚ_p` (through `T_p(reverseOrbit m)`, `d.basis` and
    `ℤ_p ⊆ ℚ_p`), intertwining the Galois action with the diagonal action of
@@ -34,14 +34,6 @@ variable {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsProper A.hom]
 local notation "H" => principalFrame A d.basis
 local notation "K" => orbitKernel A d.basis (H)
 
-/-- **Uniqueness of the loss rank**: two exact loss growth laws have the same exponent. -/
-theorem carrier_rank_unique {r₁ r₂ M₁ M₂ : ℕ}
-    (h₁ : ∀ m ≥ M₁, ∀ k, lossCount A d m k = p ^ (r₁ * k))
-    (h₂ : ∀ m ≥ M₂, ∀ k, lossCount A d m k = p ^ (r₂ * k)) : r₁ = r₂ := by
-  have e := (h₁ (max M₁ M₂) (le_max_left _ _) 1).symm.trans (h₂ (max M₁ M₂) (le_max_right _ _) 1)
-  rw [mul_one, mul_one] at e
-  exact Nat.pow_right_injective (Fact.out : p.Prime).two_le e
-
 /-- **The loss rank equals the tower-volume rank.** -/
 theorem carrier_rank_eq_of_tower_volume {r₁ r₂ M₁ M₂ : ℕ} (hr₂ : r₂ ≤ 16)
     (h₁ : ∀ m ≥ M₁, ∀ k, lossCount A d m k = p ^ (r₁ * k))
@@ -60,22 +52,6 @@ theorem carrier_rank_eq_of_tower_volume {r₁ r₂ M₁ M₂ : ℕ} (hr₂ : r�
   have := Nat.pow_right_injective hp.two_le hcov
   omega
 
-/-- The canonical carrier rank `r` of the tower (the exponent of `carrier_rank`). -/
-def carrierRank : ℕ := (carrier_rank A d).choose_spec.choose
-
-theorem carrierRank_spec :
-    (carrierRank A d = 0 ↔ uniformFrames A d.basis) ∧ (carrierRank A d = 0 ∨ 3 ≤ carrierRank A d) ∧
-      carrierRank A d ≤ 15 ∧
-      ∃ M, ∀ m ≥ M, ∀ k, lossCount A d m k = p ^ (carrierRank A d * k) := by
-  obtain ⟨hiff, halt, hle, hloss, -⟩ := (carrier_rank A d).choose_spec.choose_spec
-  exact ⟨hiff, halt, hle, _, hloss⟩
-
-/-- Any exact loss growth exponent is `carrierRank A d`. -/
-theorem eq_carrierRank_of_loss {r M : ℕ} (h : ∀ m ≥ M, ∀ k, lossCount A d m k = p ^ (r * k)) :
-    r = carrierRank A d := by
-  obtain ⟨-, -, -, M', h'⟩ := carrierRank_spec A d
-  exact carrier_rank_unique A d h h'
-
 /-- **Unified tower–Tate rank.** With `r = carrierRank A d`: the loss grows like `p ^ (r k)`,
 the kernel Tate module `T_p(G_m)` has rank `16 - r`, and the orbit kernels grow like
 `p ^ ((16 - r) k)` beyond the stable depth. Any rank occurring in `tower_volume` is this `r`. -/
@@ -88,12 +64,11 @@ theorem unified_tower_tate_rank :
       (∀ r₂ M₂, r₂ ≤ 16 → (∀ n ≥ M₂, ∀ k, Nat.card ((K) (n + 1 + k)) =
         Nat.card ((K) (n + 1)) * p ^ ((16 - r₂) * k)) → r₂ = carrierRank A d) := by
   obtain ⟨hiff, -, hle, M, hloss⟩ := carrierRank_spec A d
-  obtain ⟨M₁, r₁, -, -, -, hloss₁, hk⟩ := tateKernel_basis A d
-  have e₁ : r₁ = carrierRank A d := eq_carrierRank_of_loss A d hloss₁
+  obtain ⟨-, -, -, -, -, hk⟩ := tateKernel_basis A d
   obtain ⟨M₂, r₂, -, hle₂, hvol⟩ := tower_volume A d
   have e₂ : carrierRank A d = r₂ :=
     carrier_rank_eq_of_tower_volume A d (by omega) hloss hvol
-  refine ⟨hiff, hle, ⟨M, hloss⟩, fun m => e₁ ▸ (hk m).1, ⟨M₂, e₂ ▸ hvol⟩,
+  refine ⟨hiff, hle, ⟨M, hloss⟩, fun m => (hk m).1, ⟨M₂, e₂ ▸ hvol⟩,
     fun r₃ M₃ hr₃ h₃ => (carrier_rank_eq_of_tower_volume A d hr₃ hloss h₃).symm⟩
 
 theorem tateKernel_basis_carrierRank (m : ℕ) :
@@ -102,34 +77,6 @@ theorem tateKernel_basis_carrierRank (m : ℕ) :
 
 end CarrierRankUnification
 
-section KernelHeightUnified
-variable {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsProper A.hom]
-  [GeometricallyIntegral A.hom] (d : FirstLevel A p) (L : IntermediateField ℚ Closure)
-
-/-- **`kernel_towerHeight_stabilizes` with the unified rank `r = carrierRank A d`.** -/
-theorem kernel_towerHeight_stabilizes_unified [NumberField L]
-    (eq : L.fixingSubgroup = principalFrame A d.basis) :
-    ∃ M k₀ d_inf : ℕ,
-      (∀ n ≥ M, Function.Bijective (deckStepHom A d L n)) ∧
-      (∀ k ≥ k₀, kerCotExp A d L M k = d_inf) ∧
-      (∀ j : ℕ,
-        towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) (k₀ + j) =
-          towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k₀ +
-            (j : ℝ) * stepHeightDefect L p (16 - carrierRank A d) d_inf) ∧
-      (2 * d_inf = (16 - carrierRank A d) * Module.finrank ℚ L →
-        (∀ k ≥ k₀,
-          towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k =
-            towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k₀) ∧
-        ∃ B : ℝ, ∀ k : ℕ,
-          |towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k| ≤ B) := by
-  obtain ⟨M, hbij, k₀, d_inf, hconst⟩ := kerCotExp_eventually_const A d L eq
-  refine ⟨M, k₀, d_inf, hbij, hconst, fun j => ?_, fun hbal => ?_⟩
-  · exact towerHeight_eventually_linear p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M)
-      k₀ (16 - carrierRank A d) d_inf (fun _ _ => rfl) hconst j
-  · exact towerHeight_bounded_of_balanced p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M)
-      k₀ (carrierRank A d) d_inf (fun _ _ => rfl) hconst hbal
-
-end KernelHeightUnified
 
 section FrobeniusIdentification
 variable {p : ℕ} [Fact p.Prime] (A : Variety) [GrpObj A] [IsProper A.hom]
@@ -352,25 +299,29 @@ theorem kernel_towerHeight_bounded_of_matrixAction_weil_reciprocity
     (L : IntermediateField ℚ Closure) [NumberField L]
     (eq : L.fixingSubgroup = principalFrame A d.basis) {l : ℕ} (hl : l.Prime)
     (φ : ℚ_[p] →+* ℂ) :
-    ∃ M k₀ d_inf : ℕ, (∀ k ≥ k₀, kerCotExp A d L M k = d_inf) ∧
-      ∃ (Sl : Finset (HeightOneSpectrum (𝓞 L))) (el : HeightOneSpectrum (𝓞 L) → ℕ),
-        (∀ w, Ideal.span {(l : 𝓞 L)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
-        ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ L ∧
-        ∀ (m t : ℕ) (g : HeightOneSpectrum (𝓞 L) → principalFrame A d.basis) (ζ : ℤ_[p]),
-          1 ≤ t → ‖φ (algebraMap ℤ_[p] ℚ_[p] ζ)‖ = 1 →
-          (∀ w ∈ Sl, ∀ z ∈ ((matrixAction d.basis (action A) (g w).val).charpoly.map φ).roots,
-            ‖z‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ)) →
-          ∏ w ∈ Sl, (detCharKernel A d m (g w)⁻¹ : ℤ_[p]) ^ (t * el w) =
-            ζ * (l : ℤ_[p]) ^ (t * d_inf) →
-          2 * d_inf = (16 - carrierRank A d) * Module.finrank ℚ L ∧
-          (∀ k ≥ k₀,
-            towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k =
-              towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k₀) ∧
-          ∃ B : ℝ, ∀ k : ℕ,
-            |towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k| ≤ B := by
-  obtain ⟨M, k₀, d_inf, -, hconst, -, hbounded⟩ := kernel_towerHeight_stabilizes_unified A d L eq
-  obtain ⟨Sl, el, hSl, hprod, hbal⟩ := raynaud_weil_balance_eq_int (F := L) hl φ
-  refine ⟨M, k₀, d_inf, hconst, Sl, el, hSl, hprod, fun m t g ζ ht hζ hroots hrec => ?_⟩
+    ∃ M k₀ : ℕ,
+      let d_inf := kerCotExp A d L M k₀
+      (∀ k ≥ k₀, kerCotExp A d L M k = d_inf) ∧
+      let Sl := formalPrimesOver (F := L) l
+      let el := formalPrimeMultiplicity (F := L) l
+      (∀ w, Ideal.span {(l : 𝓞 L)} ≤ w.asIdeal ↔ w ∈ Sl) ∧
+      ∏ w ∈ Sl, Ideal.absNorm w.asIdeal ^ el w = l ^ Module.finrank ℚ L ∧
+      ∀ (m t : ℕ) (g : HeightOneSpectrum (𝓞 L) → principalFrame A d.basis) (ζ : ℤ_[p]),
+        1 ≤ t → ‖φ (algebraMap ℤ_[p] ℚ_[p] ζ)‖ = 1 →
+        (∀ w ∈ Sl, ∀ z ∈ ((matrixAction d.basis (action A) (g w).val).charpoly.map φ).roots,
+          ‖z‖ ^ 2 = (Ideal.absNorm w.asIdeal : ℝ)) →
+        ∏ w ∈ Sl, (detCharKernel A d m (g w)⁻¹ : ℤ_[p]) ^ (t * el w) =
+          ζ * (l : ℤ_[p]) ^ (t * d_inf) →
+        2 * d_inf = (16 - carrierRank A d) * Module.finrank ℚ L ∧
+        (∀ k ≥ k₀,
+          towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k =
+            towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k₀) ∧
+        ∃ B : ℝ, ∀ k : ℕ,
+          |towerHeight L p (fun _ => 16 - carrierRank A d) (kerCotExp A d L M) k| ≤ B := by
+  obtain ⟨M, k₀, -, -, -, hconst, -, hbounded⟩ := kernel_towerHeight_stabilizes A d L eq
+  let d_inf := kerCotExp A d L M k₀
+  obtain ⟨hSl, hprod, hbal⟩ := raynaud_weil_balance_eq_int (F := L) hl φ
+  refine ⟨M, k₀, hconst, hSl, hprod, fun m t g ζ ht hζ hroots hrec => ?_⟩
   have hb := (hbal t (16 - carrierRank A d) d_inf (fun w => (detCharKernel A d m (g w)⁻¹ : ℤ_[p]))
     ζ ht hζ (fun w hw => detCharKernel_inv_norm_sq_of_weil_purity A d m (g w) φ _ (hroots w hw))
     hrec).2

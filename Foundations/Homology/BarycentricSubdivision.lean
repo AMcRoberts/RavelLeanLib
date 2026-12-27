@@ -4909,7 +4909,7 @@ lemma singularSimplexUniformOpenCoverControl_holds.{u} :
       ⟨t, rfl⟩ ⟨p, rfl⟩).trans_lt hτ
 
 /-- Once universal mesh decay is known, no further analytic cover theorem is needed. -/
-lemma iteratedSubdivisionEventuallySmallStable_of_mesh
+lemma iteratedSubdivisionEventuallySmallStable_of_mesh.{u}
     {X : Type u} [TopologicalSpace X]
     (hmesh : UniversalSubdivisionMeshEventuallyBelow)
     (U : Set (Set X)) (hopen : ∀ V ∈ U, IsOpen V)
@@ -4920,7 +4920,7 @@ lemma iteratedSubdivisionEventuallySmallStable_of_mesh
 
 /-- The corrected analytic core is therefore equivalent, for construction purposes, to
 universal subdivision mesh decay alone. -/
-lemma openCoverSmallSimplicesAnalyticCore_of_mesh
+lemma openCoverSmallSimplicesAnalyticCore_of_mesh.{u}
     (hmesh : UniversalSubdivisionMeshEventuallyBelow) :
     OpenCoverSmallSimplicesAnalyticCore.{u} :=
   ⟨hmesh, singularSimplexUniformOpenCoverControl_holds⟩

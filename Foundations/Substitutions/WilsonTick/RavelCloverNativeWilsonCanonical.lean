@@ -21,25 +21,6 @@ variable (P : Target)
 
 abbrev Roots := {o : Overlap P.n // P.sigma.RealOverlap P.beta P.ell o}
 
-theorem rootIndex : ∃ n, Nonempty (P.Roots ≃ Fin n) := by
-  let _ : Fintype P.Roots := (realized_finite P.pisot P.irreducible P.lengths).fintype
-  exact ⟨_,⟨Fintype.equivFin P.Roots⟩⟩
-
-def enumerate : P.Roots ≃ Fin P.rootIndex.choose := P.rootIndex.choose_spec.some
-
-def canonical : Forest P where
-  roots := P.rootIndex.choose
-  seed b := (P.enumerate.symm b).val
-  realized b := (P.enumerate.symm b).property
-
-def label (F : Forest P) (b : Fin F.roots) : Fin P.canonical.roots :=
-  P.enumerate ⟨F.seed b,F.realized b⟩
-
-theorem seed_label (F : Forest P) (b : Fin F.roots) :
-    P.canonical.seed (P.label F b) = F.seed b := by
-  change (P.enumerate.symm (P.enumerate ⟨F.seed b,F.realized b⟩)).val = _
-  rw [Equiv.symm_apply_apply]
-
 end Target
 
 namespace Forest
@@ -131,102 +112,11 @@ theorem histogram_linear (F : Forest P) (scale : Fin F.roots → ℝ)
   simp only [Forest.supply,mul_ite,mul_zero,mul_div_assoc]
   split_ifs <;> rfl
 
-def combine (F : Forest P) (scale : Fin F.roots → ℝ) (c : Fin P.canonical.roots) :=
-  ∑ b ∈ Finset.univ.filter (fun b => P.label F b = c), scale b
-
-theorem combined_histogram (F : Forest P) (scale : Fin F.roots → ℝ)
-    (clock : Clock) (G : Grid) :
-    histogram P.canonical (combine F scale) clock G = histogram F scale clock G := by
-  funext r
-  rw [histogram_linear,histogram_linear]
-  have eq := Finset.sum_fiberwise_of_maps_to
-    (s := Finset.univ) (t := Finset.univ) (g := P.label F)
-    (fun _ _ => Finset.mem_univ _) (fun b => scale b * F.unitBin clock G b r)
-  rw [← eq]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [combine,Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro b hb
-  rw [← (Finset.mem_filter.mp hb).2,Forest.unitBin_eq (P.seed_label F b)]
-
-theorem canonical_test (P : Target) (clock : Clock) (G : Grid) (fit : radius G.start ≤ traceRadius) :
-    Feasible P clock G ↔
-      ∃ scale : Fin P.canonical.roots → ℝ, (∀ b, 0 ≤ scale b) ∧
-        RankTest P.canonical scale clock G := by
-  rw [feasible_iff_rank_test P clock G fit]
-  constructor
-  · rintro ⟨F,s,nn,test⟩
-    refine ⟨combine F s,fun b => Finset.sum_nonneg (fun j _ => nn j),?_⟩
-    unfold RankTest
-    rw [combined_histogram]
-    exact test
-  · rintro ⟨s,h⟩
-    exact ⟨_,s,h⟩
-
-
-/-- All terminal inequalities are linear in one coefficient per real
-overlap. Duplicating roots in an auxiliary forest cannot help. -/
-def NativeWeights (P : Target) (clock : Clock) (G : Grid)
-    (s : Fin P.canonical.roots → ℝ) : Prop :=
-  (∀ b, 0 ≤ s b) ∧ RankTest P.canonical s clock G
-
 variable {g : GaugeGroup} {slope : ℝ} {m o : ℕ → ℕ} {i : ℕ}
-
-theorem canonical_family :
-    Nonempty (WilsonConditioner g slope m o i) ↔
-      radius i ≤ traceRadius ∧ ∃ P : Target, ∃ clock : Clock,
-        ∀ K : ℕ, ∀ᶠ a in nested, ∃ s, NativeWeights P clock ⟨g,slope,m,o,i,a,K⟩ s := by
-  rw [family_iff]
-  constructor
-  · rintro ⟨fit,P,clock,all⟩
-    exact ⟨fit,P,clock,fun K => (all K).mono fun a h => (canonical_test P clock _ fit).mp h⟩
-  · rintro ⟨fit,P,clock,all⟩
-    exact ⟨fit,P,clock,fun K => (all K).mono fun a h => (canonical_test P clock _ fit).mpr h⟩
 
 variable {hm : StrictMono m} {F₀ : ℕ → ℝ → ℝ}
     {S : Row g slope m o hm F₀} {A : History.Family g slope}
     {W : Recut.Tables} {row base : ℕ → History.Law} {rows : Bands.Rows}
-
-/-- The only strict supply comparison is at one fixed rank. All
-remaining inequalities are the finite allocation tests. -/
-theorem canonical_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (P : Target) (clock : Clock) {r : ℕ} {b : ℝ}
-    (bn : 0 ≤ b) (strict : b < radius (i+r))
-    (build : ∀ K : ℕ, ∀ᶠ a in nested,
-      let G : Grid := ⟨g,slope,m,o,i,a,K⟩
-      ∃ s, NativeWeights P clock G s ∧
-        (r < K → supplyAfter P P.canonical s clock G r ≤ b*G.denominator)) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) := by
-  refine native_rank_transfer hg hs C fit P clock bn strict (fun K => ?_)
-  filter_upwards [build K] with a h
-  obtain ⟨s,⟨nn,test⟩,gap⟩ := h
-  exact ⟨P.canonical,s,nn,test,gap⟩
-
-/-- Recurrence supplies the first passage. Conversely, if the allocation
-is feasible but the series fails, the time read has an explicit global
-ceiling and every sufficiently small compact annulus loses the peaks. -/
-theorem conditioned_alternative (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (c : WilsonConditioner g slope m o i) :
-    (Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ d, S.Calibrated d)) ∨
-    ((∀ s : ℝ, 0 < s → S.timeRead s ≤
-        Real.exp (threshold (i+1)*radius i) * S.timeRead (radius i)) ∧
-      UVRead S.timeRead 0 ∧ UV.EmptyAnnuli g slope m o ∧
-      ∀ K r : ℕ, r ≤ K → Tendsto (tailRatio g slope m o i K r) nested
-        (𝓝 (radius (i+r) - radius (i+K)))) := by
-  by_cases start : Starts g slope m o i
-  · exact .inl ((one_passage_iff hg hs C c).mp start)
-  have none : ¬ UV.Occupied g slope m o :=
-    fun bands => start (occupied_starts hg hs C c.fit bands)
-  exact .inr ⟨fun _ sp => ceiling_of_no_start C hs c.fit start sp,
-    zero_of_no_start C hs c.fit start,(UV.bands_or_escape hg hs hm o).resolve_left none,
-    fun _ _ le => no_start_limit hm c.fit start le⟩
 
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.WilsonConditioner

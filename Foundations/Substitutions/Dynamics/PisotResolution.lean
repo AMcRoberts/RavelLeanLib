@@ -1,5 +1,6 @@
 import Foundations.Substitutions.Dynamics.OverlapCoincidence
 import Foundations.Substitutions.Dynamics.PisotComplete
+import Foundations.Substitutions.Dynamics.SplitSlow
 import Foundations.Spectral.PFExistence
 import Foundations.Substitutions.SpectralBridge.PisotSpectrum
 
@@ -13,21 +14,14 @@ open Foundations.Substitutions.Geometry.PhysicalWordRealization CompactOriginalP
 
 variable {n : ℕ} {σ : Subst n} {β : ℝ}
 
-theorem pisot_conjecture : PisotConjectureTrap :=
-  NoRealTrap.pisot_conjecture
+theorem pisot_conjecture : PisotConjectureTrap := by
+  rintro n σ ⟨det, _⟩ ⟨β, ℓ, pisot, lengths, T, ⟨o, ho, real⟩, noncoin, closed⟩
+  exact PisotSpec.SplitSlow.no_real_trap_all pisot lengths (fun h => absurd h det)
+    ⟨fun o ho => (noncoin o ho).1, fun o ho => (noncoin o ho).2, closed⟩ o ho real
 
 /-- The exhaustive certificate recognizer rejects every input. -/
 theorem neverHalts : NeverHalts :=
   neverHalts_iff_conjecture.mpr pisot_conjecture
-
-theorem rational_irreducible (det : σ.mat.det ≠ 0) (pisot : IsPisotPoly σ.mat.charpoly β) :
-    Irreducible ((σ.mat.map (Int.castRingHom ℚ)).charpoly) := by
-  have c0 : σ.mat.charpoly.coeff 0 ≠ 0 := by
-    intro h
-    exact det (by rw [Matrix.det_eq_sign_charpoly_coeff, h, mul_zero])
-  rw [Matrix.charpoly_map]
-  exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast pisot.1.isPrimitive).mp
-    (irreducible_of_pisot pisot c0)
 
 /-- The Pisot root determines positive tile lengths on the original letters. -/
 theorem exists_lengthVec (det : σ.mat.det ≠ 0) (pisot : IsPisotPoly σ.mat.charpoly β) :
@@ -60,7 +54,7 @@ theorem exists_lengthVec (det : σ.mat.det ≠ 0) (pisot : IsPisotPoly σ.mat.ch
         omega⟩⟩
     let B := σ.mat.map (Int.castRingHom ℝ)
     let C := Bᵀ
-    have primitive := σ.irredPisot_isPrimitive ⟨det, β, pisot⟩
+    have primitive := σ.invertiblePisot_isPrimitive ⟨det, β, pisot⟩
     obtain ⟨k,_,power⟩ := primitive.exists_pos_pow
     have connected (i j : Fin n) : ∃ k, 0 < (C^k) i j := by
       refine ⟨k, ?_⟩
@@ -144,21 +138,23 @@ theorem exists_lengthVec (det : σ.mat.det ≠ 0) (pisot : IsPisotPoly σ.mat.ch
     rw [show b = 0 from Subsingleton.elim _ _]
     simp [eReal]
 
-/-- At the natural tile lengths, the original physical tiling flow admits an
-invariant probability measure, and its translation eigenfunctions span
-`L²` for every invariant probability measure. -/
-theorem tiling_pure_point (pisot : IsPisotPoly σ.mat.charpoly β)
-    (det : σ.mat.det ≠ 0) {ℓ : Fin n → ℝ} (lengths : σ.LengthVec β ℓ) (a : Fin n) :
-    (∃ μ : Measure (PhysicalTiling σ.img ℓ), IsProbabilityMeasure μ ∧
+/-- At the natural tile lengths, the original physical tiling flow of every primitive substitution with
+finitely many, trap-free realized overlaps, at every eigenvalue, admits an invariant probability measure
+exactly when it has a tiling, and its translation eigenfunctions span `L²` for every invariant
+probability measure. -/
+theorem tiling_pure_point (prim : σ.mat.IsPrimitive) {ℓ : Fin n → ℝ}
+    (lengths : σ.LengthVec β ℓ) (finite : {o : Subst.Overlap n | σ.RealOverlap β ℓ o}.Finite)
+    (noTrap : SplitSlow.TrapFree σ β ℓ) :
+    (Nonempty (PhysicalTiling σ.img ℓ) ↔ ∃ μ : Measure (PhysicalTiling σ.img ℓ), IsProbabilityMeasure μ ∧
       ∀ t, MeasurePreserving ((physicalFlow σ.img ℓ).act t) μ μ) ∧
     ∀ (μ : Measure (PhysicalTiling σ.img ℓ)) [IsProbabilityMeasure μ]
       (preserving : ∀ t, MeasurePreserving ((physicalFlow σ.img ℓ).act t) μ μ),
       PureDiscreteSpectra (flowProfile (physicalFlow σ.img ℓ) μ preserving) :=
-  SpectralBridge.PisotSpectrum.pisot_flow pisot det lengths a
+  SpectralBridge.PisotSpectrum.flow_spectrum prim lengths finite noTrap
 
-/-- Every irreducible Pisot substitution on a nonempty alphabet has a
+/-- Every invertible Pisot substitution on a nonempty alphabet (no irreducibility) has a
 physical realization at positive Perron lengths with pure point spectrum. -/
-theorem irreduciblePisot_tiling_spectrum (hirr : σ.IrredPisot) (a : Fin n) :
+theorem invertiblePisot_tiling_spectrum (hirr : σ.InvertiblePisot) (a : Fin n) :
     ∃ β : ℝ, ∃ ℓ : Fin n → ℝ, IsPisotPoly σ.mat.charpoly β ∧ σ.LengthVec β ℓ ∧
       (∃ μ : Measure (PhysicalTiling σ.img ℓ), IsProbabilityMeasure μ ∧
         ∀ t, MeasurePreserving ((physicalFlow σ.img ℓ).act t) μ μ) ∧
@@ -167,6 +163,9 @@ theorem irreduciblePisot_tiling_spectrum (hirr : σ.IrredPisot) (a : Fin n) :
         PureDiscreteSpectra (flowProfile (physicalFlow σ.img ℓ) μ preserving) := by
   obtain ⟨det, β, pisot⟩ := hirr
   obtain ⟨ℓ, lengths⟩ := exists_lengthVec det pisot
-  exact ⟨β, ℓ, pisot, lengths, tiling_pure_point pisot det lengths a⟩
+  have spectrum := tiling_pure_point (σ.invertiblePisot_isPrimitive ⟨det, β, pisot⟩) lengths
+    (OverlapCoincidence.realized_finite pisot lengths) (SplitSlow.no_real_trap_of_det_ne_zero pisot lengths det)
+  exact ⟨β, ℓ, pisot, lengths,
+    spectrum.1.mp ((SpectralBridge.PisotSpectrum.tiling_nonempty_iff lengths a).mpr pisot.2.1), spectrum.2⟩
 
 end PisotSpec.Resolution

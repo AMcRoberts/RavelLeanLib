@@ -196,27 +196,6 @@ theorem start_iff_tail (hm : StrictMono m) (fit : radius i ≤ traceRadius) :
       ((no_start_limit hm fit miss kr).eventually (lt_mem_nhds up))).exists
     exact hi.not_ge lo
 
-/-- The conditioner needs to beat the geometric tail at just one rank.
-No prescribed rate for the rest of the clock enters this statement. -/
-theorem from_single_rank (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (c : WilsonConditioner g slope m o i)
-    (rank : ∀ (L : ℕ) (q : ℝ), 0 < L → 0 ≤ q → q < 1 →
-      ∃ r : ℕ, q^(c.clock.depth r / L) < radius (i+r)) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ d, S.Calibrated d) := by
-  apply (one_passage_iff hg hs C c).mp
-  apply (start_iff_tail hm c.fit).mpr
-  obtain ⟨L,q,lp,qn,lt,bound⟩ := c.target.all_ranks
-  obtain ⟨r,strict⟩ := rank L q lp qn lt
-  refine ⟨r,_,strict,fun K _ => Eventually.frequently ?_⟩
-  filter_upwards [c.plans K] with a plan
-  obtain ⟨p⟩ := plan
-  let G : Grid := ⟨g,slope,m,o,i,a,K⟩
-  have dp : (0:ℝ) < G.denominator := by unfold Grid.denominator; positivity
-  exact (div_le_iff₀ dp).mpr (bound (G := G) p c.fit K r le_rfl)
-
 /-- Read the physical layer directly against the terminal histogram,
 with no uniform growth assumption on the clock. -/
 theorem rank_majorizes {P : Target} {F : Forest P} {scale : Fin F.roots → ℝ}
@@ -245,47 +224,6 @@ theorem supply_comparison {P : Target} {F : Forest P} {scale : Fin F.roots → �
     exact Iff.rfl
   have h := rank_majorizes test r hr
   rwa [e] at h
-
-/-- A single finite rank r witnesses a strict gap. The test at every
-other rank is non-strict, and all terms in it are finite sums. -/
-theorem native_rank_transfer (hg : g.IsSimple) (hs : 0 < slope)
-    (C : Record A W S row base rows) (fit : radius i ≤ traceRadius)
-    (P : Target) (clock : Clock) {r : ℕ} {b : ℝ}
-    (bn : 0 ≤ b) (strict : b < radius (i+r))
-    (build : ∀ K : ℕ, ∀ᶠ a in nested,
-      let G : Grid := ⟨g,slope,m,o,i,a,K⟩
-      ∃ (F : Forest P) (scale : Fin F.roots → ℝ), (∀ z, 0 ≤ scale z) ∧
-        RankTest F scale clock G ∧
-        (r < K → supplyAfter P F scale clock G r ≤ b*G.denominator)) :
-    Summable (fun k => tick (i+k)*count C.law i k) ∧
-      Summable (fun k => Transport.unpaired S.spectrum (i+k)) ∧
-      Summable (fun k => excess S.spectrum (i+k)) ∧
-      S.spectrum ≠ 0 ∧ (∃ c, S.Calibrated c) := by
-  have grids : ∀ K : ℕ, ∀ᶠ a in nested, Feasible P clock ⟨g,slope,m,o,i,a,K⟩ := by
-    intro K
-    filter_upwards [build K] with a h
-    obtain ⟨forest,scale,nn,test,_⟩ := h
-    exact (feasible_iff_rank_test P clock _ fit).mpr ⟨forest,scale,nn,test⟩
-  let c := ofFeasible P clock fit grids
-  apply (one_passage_iff hg hs C c).mp
-  refine (start_iff_tail hm fit).mpr ⟨r,b,strict,?_⟩
-  intro K le
-  apply Eventually.frequently
-  filter_upwards [build K] with a h
-  let G : Grid := ⟨g,slope,m,o,i,a,K⟩
-  obtain ⟨forest,scale,nn,test,price⟩ := h
-  have dp : (0:ℝ) < G.denominator := by unfold Grid.denominator; positivity
-  apply (div_le_iff₀ dp).mpr
-  rcases le.eq_or_lt with eq|lt
-  · have zero : G.layer K r = 0 := by
-      apply Finset.sum_eq_zero
-      intro t _
-      have bound : G.copies K t ≤ K :=
-        (Finset.card_filter_le _ _).trans_eq (Finset.card_range _)
-      exact if_neg (not_lt.mpr (bound.trans_eq eq.symm))
-    rw [zero]
-    exact mul_nonneg bn dp.le
-  exact (supply_comparison test r lt).trans (price lt)
 
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.WilsonConditioner

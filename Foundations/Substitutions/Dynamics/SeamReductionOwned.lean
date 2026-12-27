@@ -5,13 +5,13 @@ import Foundations.Substitutions.Dynamics.TrapOwnership
 # The seam reduction, owned form
 
 `SeamHolding` (`SeamReduction.lean`) quantifies over every finite child-closed non-coincident set and is false
-for irreducible Pisot substitutions (`not_seamHolding_doubling`, `VirtualTrapCounterexample.lean`): virtual
+for invertible Pisot substitutions (`not_seamHolding_doubling`, `VirtualTrapCounterexample.lean`): virtual
 traps with offsets outside the lattice of lengths are seamless. The census only ever produced owned traps
 (descending from a real overlap, offsets in the lattice), and its seam count supports the owned statement.
 
 * `SeamHoldingOwned`: every owned trap holds a left or a right seam.
 * `not_hasRealTrap_of_owned_seam_reduction`: `SeamHoldingOwned ∧ PrefixSC ∧ SuffixSC ⇒ ¬ HasRealTrap`.
-* `pisotConjectureTrap_of_owned_seam_reduction`: the conjecture from these three for every irreducible Pisot
+* `pisotConjectureTrap_of_owned_seam_reduction`: the conjecture from these three for every invertible Pisot
   substitution.
 -/
 
@@ -59,7 +59,7 @@ end Subst
 
 /-- **The conjecture from the owned seam reduction.** -/
 theorem pisotConjectureTrap_of_owned_seam_reduction
-    (h : ∀ (n : ℕ) (σ : Subst n), σ.IrredPisot →
+    (h : ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot →
       (∀ β ℓ, IsPisotPoly σ.mat.charpoly β → σ.LengthVec β ℓ → σ.SeamHoldingOwned β ℓ) ∧
         σ.PrefixSC ∧ σ.SuffixSC) :
     PisotConjectureTrap :=

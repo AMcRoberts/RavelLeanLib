@@ -78,7 +78,7 @@ theorem history_of_split (pisot : IsPisotPoly sigma.mat.charpoly beta)
   · obtain ⟨j,g,h⟩ := clear_multiplier (p := p) sigma.mat.det det
     exact ⟨positionPhase A d x sigma b j g m t k,phase_iter A d x sigma b j g h m t k⟩
 
-theorem carrier_collision_law (hn : 2 ≤ n) (ne : a ≠ b)
+theorem carrier_collision_law (ne : a ≠ b)
     (pisot : IsPisotPoly sigma.mat.charpoly beta) (det : sigma.mat.det ≠ 0)
     (len : sigma.LengthVec beta ell) (root : Fin n) :
     ∃ (s : ℕ) (l u r : List (Fin n)), b ∈ u ∧
@@ -97,12 +97,12 @@ theorem carrier_collision_law (hn : 2 ≤ n) (ne : a ≠ b)
   have lt : h < p^(h+1) := h.lt_two_pow_self.trans_le
     ((Nat.pow_le_pow_left (Fact.out : p.Prime).two_le h).trans
       (Nat.pow_le_pow_right (Fact.out : p.Prime).pos (Nat.le_succ _)))
-  obtain ⟨K,hK⟩ := phase_gap sigma len hn pisot det a b ne y
+  obtain ⟨K,hK⟩ := phase_gap sigma len pisot det a b ne y
   have split (z : Index → Integral A p) (m k t : ℕ) (hk : K ≤ k)
       (o : addOrderOf ((Q) m (strand A z t)) = p^(h+1)) :
       historyCollision sigma a b A d ell beta z y t m k := by
     apply history_of_split sigma a b A d pisot det len
-    apply (hK k hk _ _ ?_).2.2
+    apply (hK k hk _ _ ?_).2
     intro ze
     have dvd := addOrderOf_dvd_of_nsmul_eq_zero ze
     rw [o] at dvd

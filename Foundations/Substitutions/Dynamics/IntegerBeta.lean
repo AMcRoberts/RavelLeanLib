@@ -4,7 +4,7 @@ import Foundations.Substitutions.Dynamics.TrapSubstitution
 # Integer inflation factors are reducible-owned
 
 Second sound constructed family for the count identity: sources whose inflation factor `β` is an
-integer. For `n ≥ 2` such a source is never irreducible Pisot (`X - m` would divide the irreducible
+integer. For `n ≥ 2` such a source is never invertible Pisot (`X - m` would divide the irreducible
 characteristic polynomial of degree `n`). In the exact census this family owns most trapped sources.
 -/
 
@@ -16,8 +16,8 @@ namespace Subst
 
 variable {n : ℕ} (σ : Subst n)
 
-/-- **An irreducible Pisot substitution on at least two letters has a non-integer inflation factor.** -/
-theorem beta_ne_int_of_irredPisot (hσ : σ.IrredPisot) {β : ℝ}
+/-- **An invertible Pisot substitution on at least two letters has a non-integer inflation factor.** -/
+theorem beta_ne_int_of_invertiblePisot (hσ : σ.InvertiblePisot) {β : ℝ}
     (hP : IsPisotPoly σ.mat.charpoly β) (hn : 2 ≤ n) (m : ℤ) : β ≠ (m : ℝ) := by
   intro hβ
   have hc0 : σ.mat.charpoly.coeff 0 ≠ 0 := by
