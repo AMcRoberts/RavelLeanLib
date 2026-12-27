@@ -1,6 +1,7 @@
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeSpatialLift
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeATG
 
-/-! # Common refinement, signed cancellation, blocked decay, and realization
+/-! # Common refinement, signed cancellation, ATG capacity and realization
 
 The source selection retains the prescribed words and their translated
 copies. No spectral assertion about the ambient configuration measure
@@ -64,6 +65,14 @@ theorem word_obstruction (hg : g.IsSimple) (hs : 0 < slope) (h : ¬ S.Wilson) :
     exact contact_needed hg hs hm S.order vis
   exact not_and_or.mp (fun p => bad (WordBudget.quiet_from_bands hm S.order p.1 p.2))
 
+/-- Read the original selected spectrum directly from the ATG level prices. -/
+theorem scale_from_atg (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) {i : ℕ}
+    (fit : radius i ≤ traceRadius)
+    (pay : BddAbove (range (Waiting.ATG.price C.law i))) : ∃ c, S.Calibrated c := by
+  obtain ⟨nz,series⟩ := (Waiting.ATG.spectral_price C hs fit).mp pay
+  exact S.scale_of_excess hg hs nz fit series
+
 def Persistent (ν : History.Law) :=
   ∀ i, radius i ≤ traceRadius → ∀ K : ℕ, 0 < K → ∀ q : ℝ, 0 ≤ q → q < 1 →
     ∀ b : ℝ, 0 ≤ b → ∃ j, b < Waiting.count ν i (j*K) ∧
@@ -85,9 +94,8 @@ theorem closed_or_stalled (hg : g.IsSimple) (hs : 0 < slope)
       exact Or.inr (Or.inr (Or.inr ⟨words,cal,done⟩))
     have bad : ¬ Funded C.law := by
       intro h
-      obtain ⟨i,fit,B,b⟩ := original_bound C h
-      obtain ⟨a,law,pos,lo⟩ := Passage.positive hg hs S.pair.axial S.pair.spectral fit b
-      exact cal (S.scale hg hs ⟨a,pos.trans_le lo,law⟩)
+      obtain ⟨i,fit,pay⟩ := (Waiting.ATG.funded_iff C hs).mp h
+      exact cal (scale_from_atg hg hs C fit pay)
     exact Or.inr (Or.inr (Or.inl ⟨words,cal,bad,fun _ fit _ kp _ qn qs _ bp =>
       Waiting.obstruction bad fit kp qn qs bp⟩))
   exact Or.inr (Or.inl ⟨words,word_obstruction hg hs words⟩)
@@ -108,6 +116,40 @@ theorem simultaneous_selection (hg : g.IsSimple) (hs : 0 < slope)
   obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
   exact ⟨q,hq,S,C,⟨E,V,move,z,add,gram,step⟩,closed_or_stalled hg hs C⟩
 
+/-- The same native law supplies both the capacity matrices and the action.
+The remaining word and reconstruction obligations stay on this record. -/
+structure ATGInputs (C : Record (allWords D A) W S row base rows) : Prop where
+  cells : MobileFailure g slope m o → WordBudget.BandControl g slope m o
+  capacity : S.Wilson → ∃ i, radius i ≤ traceRadius ∧
+    BddAbove (range (Waiting.ATG.price C.law i))
+  realize : Action D A C → S.Wilson → (∃ c, S.Calibrated c) →
+    ∃ c, S.Calibrated c ∧ C.Realization c
+
+theorem ATGInputs.of_regular_depth
+    {C : Record (allWords D A) W S row base rows} (hs : 0 < slope)
+    (cells : MobileFailure g slope m o → WordBudget.BandControl g slope m o)
+    (regular : S.Wilson → ∃ i, radius i ≤ traceRadius ∧ ∃ r : ℕ, ∀ d,
+      ((Waiting.ATG.geometry C.law i d).capacity (r+1)).det ≠ 0)
+    (realize : Action D A C → S.Wilson → (∃ c, S.Calibrated c) →
+      ∃ c, S.Calibrated c ∧ C.Realization c) : ATGInputs C := by
+  refine ⟨cells,fun words => ?_,realize⟩
+  obtain ⟨i,fit,r,h⟩ := regular words
+  refine ⟨i,fit,?_⟩
+  rw [Waiting.ATG.price_eq C hs fit]
+  refine ⟨radius i * ((r:ℝ)+1),?_⟩
+  rintro _ ⟨K,rfl⟩
+  exact Waiting.ATG.regular_depth C.law i h K
+
+theorem finish_atg (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) (input : ATGInputs C) :
+    ∃ T : Hierarchy (model g slope m hm), T.Properties o := by
+  have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (input.cells bad))
+  obtain ⟨i,fit,pay⟩ := input.capacity words
+  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
+  obtain ⟨c,cal,r⟩ := input.realize ⟨E,V,move,z,add,gram,step⟩ words
+    (scale_from_atg hg hs C fit pay)
+  exact S.finish hg words cal (C.realize r)
+
 /-- These local estimates and the spacetime extension are open inputs.
 The spatial action and temporal sector are constructed by the selection. -/
 structure LocalInputs (C : Record (allWords D A) W S row base rows) : Prop where
@@ -117,17 +159,31 @@ structure LocalInputs (C : Record (allWords D A) W S row base rows) : Prop where
   realize : Action D A C → S.Wilson → (∃ c, S.Calibrated c) →
     ∃ c, S.Calibrated c ∧ C.Realization c
 
+theorem LocalInputs.toATG (hs : 0 < slope) {C : Record (allWords D A) W S row base rows}
+    (input : LocalInputs C) : ATGInputs C := by
+  refine ⟨input.cells,fun words => ?_,input.realize⟩
+  obtain ⟨i,fit,_,_,_,h⟩ := input.drop words
+  exact (Waiting.ATG.funded_iff C hs).mp (Waiting.funded fit h)
+
 theorem finish_source (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) (input : LocalInputs C) :
-    ∃ T : Hierarchy (model g slope m hm), T.Properties o := by
-  have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (input.cells bad))
-  obtain ⟨i,fit,K,q,b,h⟩ := input.drop words
-  obtain ⟨j,valid,B,paid⟩ := original_bound C (Waiting.funded fit h)
-  obtain ⟨a,law,pos,hi⟩ := Passage.positive hg hs S.pair.axial S.pair.spectral valid paid
-  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
-  obtain ⟨c,cal,r⟩ := input.realize ⟨E,V,move,z,add,gram,step⟩ words
-    (S.scale hg hs ⟨a,pos.trans_le hi,law⟩)
-  exact S.finish hg words cal (C.realize r)
+    ∃ T : Hierarchy (model g slope m hm), T.Properties o :=
+  finish_atg hg hs C (input.toATG hs)
+
+/-- Select the mesh, volume refinement, history, spatial action and temporal
+sector using the existing construction. No auxiliary conditioner is selected. -/
+theorem joint_from_atg
+    (input : ∀ g : GaugeGroup, g.IsSimple → ∃ slope : ℝ, 0 < slope ∧
+      ∃ D : Charts g slope Γ, ∃ A : History.Family g slope, ∃ W : Recut.Tables,
+      ∀ {m o : ℕ → ℕ} {hm : StrictMono m} {F : ℕ → ℝ → ℝ}
+        {row base : ℕ → History.Law} {r : Bands.Rows} {S : Row g slope m o hm F}
+        (C : Record (allWords D A) W S row base r), ATGInputs C) : JointExistence := by
+  intro g hg
+  obtain ⟨slope,hs,D,A,W,source⟩ := input g hg
+  obtain ⟨m,hm,F,row,base,r,reg,_,_,vol⟩ := full_selection hg hs (allWords D A) W
+  refine ⟨_,reg,fun p hp => ?_⟩
+  obtain ⟨q,hq,S,C,_⟩ := vol p hp
+  exact ⟨q,hq,finish_atg hg hs C (source C)⟩
 
 theorem joint_from_local_inputs
     (input : ∀ g : GaugeGroup, g.IsSimple → ∃ slope : ℝ, 0 < slope ∧
@@ -150,3 +206,4 @@ end Foundations.Substitutions.WilsonTick.CloverNative.Assembly
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.simultaneous_selection
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_local_inputs
 
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_atg

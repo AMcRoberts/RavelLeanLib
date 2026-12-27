@@ -1,28 +1,53 @@
-# Independent Wilson existence argument
+# Wilson hierarchy from the ATG level carrier
 
-The current entry point is [RavelCloverNativePCTransfer.lean](RavelCloverNativePCTransfer.lean).
-Its theorem `simultaneous_selection` constructs the translated word space
-and the temporal sector on one row. It gives either a hierarchy or a
-specific unfinished branch. The theorem `joint_from_local_inputs` reaches
-`YangMills.JointExistence` conditionally on `LocalInputs`.
+[PCTransfer](RavelCloverNativePCTransfer.lean) selects the mesh, ordered volume
+refinement, translated word space and temporal sector on one Wilson record.
+The main entry point is `joint_from_atg`. Its proof is conditional on
+`ATGInputs` on the selected families. Existing callers of
+`joint_from_local_inputs` pass through the same calibration proof.
 
-## Wilson conditioner and the waiting series
+## Native marks as the carrier population
 
-[Wilson conditioner](RavelCloverNativeWilsonConditioner.md) describes the
-finite allocation route to the price input. The entry point is
-[WilsonCanonical](RavelCloverNativeWilsonCanonical.lean). Its theorem
-`canonical_family` fixes one Pisot target and one clock before all
-horizons. Each horizon is fixed before the ordered Wilson limits. The
-finite allocation uses one weight per realized root and preserves every
-indexed descendant. Theorem `canonical_transfer` gives the waiting series
-and positive calibration from feasibility and one strict tail comparison.
-Theorem `occupied_transfer` in [WilsonPassage](RavelCloverNativeWilsonPassage.lean)
-also obtains the first passage when the native peak bands recur.
+[Waiting.ATG](RavelCloverNativeATG.lean) uses the original unpaid set
+`Waiting.free`. For a starting cut k, a history of length r ends at k+r.
+A mark has one child with its birth index until its first payment.
+Payment transfers its entire width to the exit. A fresh mark enters
+the next population without being counted as an inherited child.
 
-Constructing feasible weights on the native grids and forcing a first
-passage in the general case remain open. The price result addresses
-`OpenInputs.prices` in [WholeSource](RavelCloverNativeWholeSource.lean).
-It does not assert the stronger uniform block loss in `LocalInputs.drop`.
+* `inherited_eq` identifies the inherited count with the cardinality of
+  the saturated population. `persistent_iff` uses the shared pigeonhole
+  theorem to select one permanently unpaid birth at a fixed starting cut.
+* `singular_cut` identifies exactly which levels ending at cut d have
+  singular capacity. Their number is the number of live marks at d.
+  `price_eq` gives equality of the weighted sum and the native cost
+  at every finite horizon, including the contribution of new births.
+* `grid_prefix` retains both the observed prefix and its price comparison
+  on one ordered grid. `grid_iff` proves that bounded ATG price is equivalent
+  to existence of a native first-passage budget, preserving the order of limits.
+* `singular_moment` identifies persistence at some starting cut with
+  integrability of the energy coordinate on the selected trace measure.
+  `payment` keeps the separate summability requirement on waiting before
+  exit. Eventual exit alone supplies no uniform waiting time.
+* `spectral_price` identifies bounded cumulative price with a nonzero
+  trace law and summability of the spectral excess. `scale_from_atg`
+  uses these directly to calibrate the selected row.
+
+[Real-time identification](RavelCloverNativeATGSpectrum.lean) applies
+the v8 spectral theorem to the trace sector. At energy E the eigenvectors
+are supported on the singleton {E}. A line occurs precisely when that
+singleton has positive measure. One finite choice of times identifies
+all eigenlines in any fixed finite-dimensional observation space.
+
+## What remains for joint existence
+
+`ATGInputs` requires control of the word bands in the mobile failure
+branch, finite cumulative price for a suitable starting cut, and a
+spacetime realization matching the samples of the selected row.
+`ATGInputs.of_regular_depth` supplies the price from one regular depth
+valid at every cut. The determinant formula itself allows variable depths.
+No auxiliary target substitution, clock or allocation plan appears in
+`joint_from_atg`. The [Wilson conditioner](RavelCloverNativeWilsonConditioner.md)
+remains available for separate questions about allocations on finite grids.
 
 ## Transfer from the Pisot construction
 

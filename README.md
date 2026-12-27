@@ -81,6 +81,12 @@ lake build Foundations.NumberTheory.AbelianSurfaces.ATG.Identification
 
 The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.
 
+## Wilson hierarchy
+
+The [Wilson bridge](Foundations/Substitutions/WilsonTick/RavelCloverNativeJointExistence.md) uses the ATG level geometry directly on unpaid marks. The number of singular capacities ending at a cut gives the live population. The [real-time spectrum](Foundations/Substitutions/WilsonTick/RavelCloverNativeATGSpectrum.lean) identifies the trace sector’s energy lines with atoms of its spectral measure. The hierarchy construction remains conditional on word control, finite cumulative price and spacetime realization.
+
+Check this separate consumer of the v8 results with `lake build Foundations.Substitutions.WilsonTick.RavelCloverNativeATGSpectrum`.
+
 ## Common-matrix S-adic systems · v0.3.0
 
 [Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.3.0/AdelicSadicMonolith.lean) · [Proof note (PDF)](docs/AdelicSadic.pdf) · [Theorem guide](docs/AdelicSadic.md) · [Earlier S-adic release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.2.0)
