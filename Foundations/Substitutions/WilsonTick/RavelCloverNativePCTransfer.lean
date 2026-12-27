@@ -140,15 +140,75 @@ theorem ATGInputs.of_regular_depth
   rintro _ ⟨K,rfl⟩
   exact Waiting.ATG.regular_depth C.law i h K
 
+/-- The UV target fixes the positive scale of a selected row uniquely. -/
+theorem calibrated_unique (hg : g.IsSimple) {c d : ℝ}
+    (hc : S.Calibrated c) (hd : S.Calibrated d) : c = d := by
+  have left := hc.2
+  have right := hd.2
+  unfold UVRead at left right
+  have eq : d^2 * target g = c^2 * target g := by
+    apply tendsto_nhds_unique (left.const_mul (d^2))
+    apply (right.const_mul (c^2)).congr
+    intro t
+    rw [mul_left_comm (c^2) (zoomWeight t),mul_left_comm (d^2) (zoomWeight t),
+      mul_left_comm (c^2) (d^2)]
+  have nz : 0 < target g := Wick.amplitude_positive hg
+  have sq : d^2 = c^2 := mul_right_cancel₀ nz.ne' eq
+  exact (Real.sqrt_sq hc.1.le).symm.trans
+    ((congrArg Real.sqrt sq.symm).trans (Real.sqrt_sq hd.1.le))
+
+/-- The action, price, samples and continuation belong to a single record.
+The hierarchy and its normalization remain available to downstream consumers. -/
+structure ATGClosure (C : Record (allWords D A) W S row base rows) where
+  words : S.Wilson
+  start : ℕ
+  fit : radius start ≤ traceRadius
+  paid : BddAbove (range (Waiting.ATG.price C.law start))
+  action : Action D A C
+  scale : ℝ
+  calibrated : S.Calibrated scale
+  hierarchy : Hierarchy (model g slope m hm)
+  reconstructed : hierarchy.Reconstructed
+  phase : PhaseEstimates hierarchy
+  samples : Samples C hierarchy scale
+
+variable {C : Record (allWords D A) W S row base rows}
+
+theorem ATGClosure.identification (Z : ATGClosure C) :
+    Identifies Z.hierarchy S.answers S.spectrum Z.scale :=
+  identifies C Z.reconstructed Z.samples
+
+theorem ATGClosure.read (Z : ATGClosure C) {t : ℝ} (ht : 0 < t) :
+    Z.hierarchy.traceTwo t = ((Z.scale^2 * S.timeRead t : ℝ) : ℂ) :=
+  selected_read S.pair.spectral Z.reconstructed Z.identification ht
+
+theorem ATGClosure.properties (Z : ATGClosure C) (hg : g.IsSimple) :
+    Z.hierarchy.Properties o :=
+  Assembly.properties hg S.pair.spectral Z.words Z.reconstructed
+    (expansion Z.hierarchy Z.reconstructed Z.phase) Z.identification Z.calibrated.2
+
+theorem ATGInputs.realize_at (input : ATGInputs C) (hg : g.IsSimple)
+    (action : Action D A C) (words : S.Wilson) {c : ℝ} (cal : S.Calibrated c) :
+    C.Realization c := by
+  obtain ⟨d,hd,realized⟩ := input.realize action words ⟨c,cal⟩
+  exact calibrated_unique hg hd cal ▸ realized
+
+theorem close_atg (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) (input : ATGInputs C) :
+    Nonempty (ATGClosure C) := by
+  have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (input.cells bad))
+  obtain ⟨i,fit,pay⟩ := input.capacity words
+  obtain ⟨c,cal⟩ := scale_from_atg hg hs C fit pay
+  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
+  let action : Action D A C := ⟨E,V,move,z,add,gram,step⟩
+  obtain ⟨T,recon,phase,samples⟩ := input.realize_at hg action words cal
+  exact ⟨⟨words,i,fit,pay,action,c,cal,T,recon,phase,samples⟩⟩
+
 theorem finish_atg (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) (input : ATGInputs C) :
     ∃ T : Hierarchy (model g slope m hm), T.Properties o := by
-  have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (input.cells bad))
-  obtain ⟨i,fit,pay⟩ := input.capacity words
-  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
-  obtain ⟨c,cal,r⟩ := input.realize ⟨E,V,move,z,add,gram,step⟩ words
-    (scale_from_atg hg hs C fit pay)
-  exact S.finish hg words cal (C.realize r)
+  obtain ⟨Z⟩ := close_atg hg hs C input
+  exact ⟨Z.hierarchy,Z.properties hg⟩
 
 /-- These local estimates and the spacetime extension are open inputs.
 The spatial action and temporal sector are constructed by the selection. -/
@@ -170,6 +230,23 @@ theorem finish_source (hg : g.IsSimple) (hs : 0 < slope)
     ∃ T : Hierarchy (model g slope m hm), T.Properties o :=
   finish_atg hg hs C (input.toATG hs)
 
+/-- Both selection interfaces forget their extra data only here, after the
+closure has fixed the sampled hierarchy for this volume refinement. -/
+theorem joint_from_closures
+    (input : ∀ g : GaugeGroup, g.IsSimple → ∃ slope : ℝ, 0 < slope ∧
+      ∃ D : Charts g slope Γ, ∃ A : History.Family g slope, ∃ W : Recut.Tables,
+      ∃ m : ℕ → ℕ, ∃ hm : StrictMono m, ∃ F : ℕ → ℝ → ℝ,
+      ∃ row base : ℕ → History.Law, ∃ r : Bands.Rows,
+      WilsonRegularity (model g slope m hm) ∧ Mesh g slope m F ∧
+      ∀ p : ℕ → ℕ, StrictMono p → ∃ q : ℕ → ℕ, StrictMono q ∧
+        ∃ S : Row g slope m (p ∘ q) hm F, ∃ C : Record (allWords D A) W S row base r,
+          Nonempty (ATGClosure C)) : JointExistence := by
+  intro g hg
+  obtain ⟨slope,_,D,A,W,m,hm,F,_,_,_,reg,_,vol⟩ := input g hg
+  refine ⟨_,reg,fun p hp => ?_⟩
+  obtain ⟨q,hq,S,C,⟨Z⟩⟩ := vol p hp
+  exact ⟨q,hq,Z.hierarchy,Z.properties hg⟩
+
 /-- Select the mesh, volume refinement, history, spatial action and temporal
 sector using the existing construction. No auxiliary conditioner is selected. -/
 theorem joint_from_atg
@@ -178,12 +255,13 @@ theorem joint_from_atg
       ∀ {m o : ℕ → ℕ} {hm : StrictMono m} {F : ℕ → ℝ → ℝ}
         {row base : ℕ → History.Law} {r : Bands.Rows} {S : Row g slope m o hm F}
         (C : Record (allWords D A) W S row base r), ATGInputs C) : JointExistence := by
+  apply joint_from_closures (Γ := Γ)
   intro g hg
   obtain ⟨slope,hs,D,A,W,source⟩ := input g hg
-  obtain ⟨m,hm,F,row,base,r,reg,_,_,vol⟩ := full_selection hg hs (allWords D A) W
-  refine ⟨_,reg,fun p hp => ?_⟩
+  obtain ⟨m,hm,F,row,base,r,reg,mesh,_,vol⟩ := full_selection hg hs (allWords D A) W
+  refine ⟨slope,hs,D,A,W,m,hm,F,row,base,r,reg,mesh,fun p hp => ?_⟩
   obtain ⟨q,hq,S,C,_⟩ := vol p hp
-  exact ⟨q,hq,finish_atg hg hs C (source C)⟩
+  exact ⟨q,hq,S,C,close_atg hg hs C (source C)⟩
 
 theorem joint_from_local_inputs
     (input : ∀ g : GaugeGroup, g.IsSimple → ∃ slope : ℝ, 0 < slope ∧
@@ -194,11 +272,12 @@ theorem joint_from_local_inputs
       ∀ p : ℕ → ℕ, StrictMono p → ∃ q : ℕ → ℕ, StrictMono q ∧
         ∃ S : Row g slope m (p ∘ q) hm F, ∃ C : Record (allWords D A) W S row base r,
           LocalInputs C) : JointExistence := by
+  apply joint_from_closures (Γ := Γ)
   intro g hg
-  obtain ⟨slope,hs,D,A,W,m,hm,F,_,_,_,reg,_,vol⟩ := input g hg
-  refine ⟨_,reg,fun p hp => ?_⟩
+  obtain ⟨slope,hs,D,A,W,m,hm,F,row,base,r,reg,mesh,vol⟩ := input g hg
+  refine ⟨slope,hs,D,A,W,m,hm,F,row,base,r,reg,mesh,fun p hp => ?_⟩
   obtain ⟨q,hq,S,C,h⟩ := vol p hp
-  exact ⟨q,hq,finish_source hg hs C h⟩
+  exact ⟨q,hq,S,C,close_atg hg hs C (h.toATG hs)⟩
 
 end
 end Foundations.Substitutions.WilsonTick.CloverNative.Assembly
@@ -207,3 +286,5 @@ end Foundations.Substitutions.WilsonTick.CloverNative.Assembly
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_local_inputs
 
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_atg
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.close_atg
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_closures

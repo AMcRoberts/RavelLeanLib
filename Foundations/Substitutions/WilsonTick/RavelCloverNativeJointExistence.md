@@ -6,6 +6,22 @@ The main entry point is `joint_from_atg`. Its proof is conditional on
 `ATGInputs` on the selected families. Existing callers of
 `joint_from_local_inputs` pass through the same calibration proof.
 
+## One closure for the selected record
+
+Both entry points construct [`ATGClosure C`](RavelCloverNativePCTransfer.lean#L162)
+and pass it to `joint_from_closures`. The record C fixes the mesh, volume
+refinement, words and law. The closure keeps the paid starting cut,
+translated action, positive scale and sampled hierarchy together.
+`calibrated_unique` proves that a realization returned at any calibrated
+scale for this row has the scale obtained from the ATG price.
+
+In [the real-time proof](RavelCloverNativeATGSpectrum.lean),
+`selected_gram` identifies the hierarchy's two-point function with the
+scaled inner product at every spatial translate. `selected_boundary`
+uses this action's temporal sector for the boundary limit.
+`closure_spectrum` proves the hierarchy properties, identification,
+moment and energy-line statements for the same closure.
+
 ## Native marks as the carrier population
 
 [Waiting.ATG](RavelCloverNativeATG.lean) uses the original unpaid set
