@@ -2,13 +2,40 @@
 
 [PCTransfer](RavelCloverNativePCTransfer.lean) selects the mesh, ordered volume
 refinement, translated word space and temporal sector on one Wilson record.
-The main entry point is `joint_from_atg`. Its proof is conditional on
-`ATGInputs` on the selected families. Existing callers of
-`joint_from_local_inputs` pass through the same calibration proof.
+The [record-level entry point](RavelCloverNativeATGRecord.lean)
+`joint_from_record_data` starts with the selected record and uses ATG
+before requesting a reconstructed hierarchy. The earlier `joint_from_atg`
+and `joint_from_local_inputs` interfaces remain available.
+
+## Before reconstruction
+
+[ATGPayment](RavelCloverNativeATGPayment.lean) proves that a permanently
+unpaid birth makes the first spectral moment finite. This bounds the
+two-point reading uniformly at positive times, which forces the normalized
+ultraviolet trace to tend to zero. Consequently, if the trace does not
+tend to zero, each starting population clears at some finite depth.
+`occupied_payment` supplies this conclusion from recurring occupied bands.
+The forward construction combines clearance with summability of the
+charges before exit. `ATGPreparation.calibrate` obtains calibration
+from these two facts using the ATG payment theorem.
+
+`record_sector` uses only the selected record, simplicity and a positive
+slope. One vector at time zero generates the sampled two-point readings
+at every spatial origin. `mixed_words` passes finite superpositions of
+translated two-point probes to the limit on this same row. `placed_energy`
+shows that passing to their closed span preserves precisely the point
+energies of the selected measure.
+
+The record-level implication still needs control of higher-word bands,
+a normalized trace that does not tend to zero, summability of the
+pre-exit costs and construction of a spacetime realization at the
+derived scale. The supplied action is continuous in time and uses the
+given spatial charts. The full field axioms are part of the remaining
+realization requirement.
 
 ## One closure for the selected record
 
-Both entry points construct [`ATGClosure C`](RavelCloverNativePCTransfer.lean#L162)
+The entry points construct [`ATGClosure C`](RavelCloverNativePCTransfer.lean#L162)
 and pass it to `joint_from_closures`. The record C fixes the mesh, volume
 refinement, words and law. The closure keeps the paid starting cut,
 translated action, positive scale and sampled hierarchy together.
@@ -45,8 +72,7 @@ the next population without being counted as an inherited child.
   `payment` keeps the separate summability requirement on waiting before
   exit. Eventual exit alone supplies no uniform waiting time.
 * `spectral_price` identifies bounded cumulative price with a nonzero
-  trace law and summability of the spectral excess. `scale_from_atg`
-  uses these directly to calibrate the selected row.
+  trace law and summability of the spectral excess.
 
 [Real-time identification](RavelCloverNativeATGSpectrum.lean) applies
 the v8 spectral theorem to the trace sector. At energy E the eigenvectors

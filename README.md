@@ -85,7 +85,7 @@ The [generator](research/core-monolith/build.sh) assembles the modules in depend
 
 The [Wilson bridge](Foundations/Substitutions/WilsonTick/RavelCloverNativeJointExistence.md) uses the ATG level geometry directly on unpaid marks. The number of singular capacities ending at a cut gives the live population. The [real-time spectrum](Foundations/Substitutions/WilsonTick/RavelCloverNativeATGSpectrum.lean) identifies the trace sector’s energy lines with atoms of its spectral measure. The hierarchy construction remains conditional on word control, finite cumulative price and spacetime realization.
 
-Check this separate consumer of the v8 results with `lake build Foundations.Substitutions.WilsonTick.RavelCloverNativeATGSpectrum`.
+The [record-level proof](Foundations/Substitutions/WilsonTick/RavelCloverNativeATGRecord.lean) constructs the translated two-point sector before reconstruction. Check it with `lake build Foundations.Substitutions.WilsonTick.RavelCloverNativeATGRecord`.
 
 ## Common-matrix S-adic systems · v0.3.0
 

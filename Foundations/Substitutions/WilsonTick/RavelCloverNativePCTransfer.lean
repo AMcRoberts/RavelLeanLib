@@ -1,5 +1,5 @@
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeSpatialLift
-import Foundations.Substitutions.WilsonTick.RavelCloverNativeATG
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGPayment
 
 /-! # Common refinement, signed cancellation, ATG capacity and realization
 
@@ -70,8 +70,8 @@ theorem scale_from_atg (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) {i : ℕ}
     (fit : radius i ≤ traceRadius)
     (pay : BddAbove (range (Waiting.ATG.price C.law i))) : ∃ c, S.Calibrated c := by
-  obtain ⟨nz,series⟩ := (Waiting.ATG.spectral_price C hs fit).mp pay
-  exact S.scale_of_excess hg hs nz fit series
+  have cuts := (Waiting.ATG.budget_iff_exits C hs fit).mp pay
+  exact ((Waiting.ATG.payment C hs fit hg).mp cuts).2.2.2.2
 
 def Persistent (ν : History.Law) :=
   ∀ i, radius i ≤ traceRadius → ∀ K : ℕ, 0 < K → ∀ q : ℝ, 0 ≤ q → q < 1 →
@@ -193,16 +193,62 @@ theorem ATGInputs.realize_at (input : ATGInputs C) (hg : g.IsSimple)
   obtain ⟨d,hd,realized⟩ := input.realize action words ⟨c,cal⟩
   exact calibrated_unique hg hd cal ▸ realized
 
+/-- The upstream part of the construction. These data refer only to
+the selected Wilson record. No hierarchy or realization is a field. -/
+structure ATGPreparation (C : Record (allWords D A) W S row base rows) where
+  action : Action D A C
+  start : ℕ
+  fit : radius start ≤ traceRadius
+  clears : ∀ d, ∃ r, ((Waiting.ATG.geometry C.law start d).capacity r).det ≠ 0
+  waits : Summable (Waiting.Survivor.waitingBefore C.law start)
+
+theorem ATGPreparation.calibrate (Y : ATGPreparation C) (hg : g.IsSimple) (hs : 0 < slope) :
+    ∃ c, S.Calibrated c :=
+  ((Waiting.ATG.payment C hs Y.fit hg).mp ⟨Y.clears,Y.waits⟩).2.2.2.2
+
+theorem ATGPreparation.price (Y : ATGPreparation C) (hs : 0 < slope) :
+    BddAbove (range (Waiting.ATG.price C.law Y.start)) :=
+  (Waiting.ATG.budget_iff_exits C hs Y.fit).mpr ⟨Y.clears,Y.waits⟩
+
+theorem ATGPreparation.nonintegrable (Y : ATGPreparation C) (hs : 0 < slope) :
+    ¬ Integrable (fun E : ℝ => E) S.spectrum := by
+  intro mom
+  obtain ⟨d,sing⟩ := (Waiting.ATG.singular_moment C hs Y.fit).mpr mom
+  obtain ⟨r,ok⟩ := Y.clears d
+  exact ok (sing r)
+
+theorem prepare_atg (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) {i : ℕ} (fit : radius i ≤ traceRadius)
+    (clears : ∀ d, ∃ r, ((Waiting.ATG.geometry C.law i d).capacity r).det ≠ 0)
+    (waits : Summable (Waiting.Survivor.waitingBefore C.law i)) :
+    ∃ Y : ATGPreparation C, Y.start = i := by
+  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
+  exact ⟨⟨⟨E,V,move,z,add,gram,step⟩,i,fit,clears,waits⟩,rfl⟩
+
+/-- Occupation supplies every first exit. The series here is measured
+only before each exit and uses the original Wilson birth indices. -/
+theorem prepare_occupied (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) {i : ℕ} (fit : radius i ≤ traceRadius)
+    (occ : UV.Occupied g slope m o)
+    (waits : Summable (Waiting.Survivor.waitingBefore C.law i)) :
+    ∃ Y : ATGPreparation C, Y.start = i :=
+  prepare_atg hg hs C fit (Waiting.ATG.occupied_payment C hg hs fit occ).1 waits
+
+theorem ATGPreparation.assemble (Y : ATGPreparation C) (hg : g.IsSimple) (hs : 0 < slope)
+    (words : S.Wilson) (build : ∀ c, S.Calibrated c → C.Realization c) :
+    Nonempty (ATGClosure C) := by
+  obtain ⟨c,cal⟩ := Y.calibrate hg hs
+  obtain ⟨T,recon,phase,samples⟩ := build c cal
+  exact ⟨⟨words,Y.start,Y.fit,Y.price hs,Y.action,c,cal,T,recon,phase,samples⟩⟩
+
 theorem close_atg (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) (input : ATGInputs C) :
     Nonempty (ATGClosure C) := by
   have words : S.Wilson := S.words.elim id (fun bad => WordBudget.words hg hs S (input.cells bad))
   obtain ⟨i,fit,pay⟩ := input.capacity words
-  obtain ⟨c,cal⟩ := scale_from_atg hg hs C fit pay
-  obtain ⟨E,V,move,z,add,gram,step⟩ := joint_action D A C hg hs
-  let action : Action D A C := ⟨E,V,move,z,add,gram,step⟩
-  obtain ⟨T,recon,phase,samples⟩ := input.realize_at hg action words cal
-  exact ⟨⟨words,i,fit,pay,action,c,cal,T,recon,phase,samples⟩⟩
+  obtain ⟨clears,waits⟩ := (Waiting.ATG.budget_iff_exits C hs fit).mp pay
+  obtain ⟨Y,_⟩ := prepare_atg hg hs C fit clears waits
+  exact Y.assemble hg hs words (fun _ cal => input.realize_at hg Y.action words cal)
 
 theorem finish_atg (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) (input : ATGInputs C) :
@@ -288,3 +334,5 @@ end Foundations.Substitutions.WilsonTick.CloverNative.Assembly
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_atg
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.close_atg
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.joint_from_closures
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.prepare_occupied
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.ATGPreparation.calibrate

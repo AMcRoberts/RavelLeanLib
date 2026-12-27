@@ -162,20 +162,10 @@ theorem closure_spectrum (hg : g.IsSimple) (hs : 0 < slope) (Z : ATGClosure C) :
         (x ≠ 0 ∧ ∃ E : ℝ, ∀ t, act t x = phase t E • x) ↔
         x ≠ 0 ∧ ∀ t ∈ s, act t.toAdd x ∈ ℂ ∙ x := by
   obtain ⟨_,_,compact,_⟩ := S.pair.spectral
-  let i := Z.start
-  have fit := Z.fit
-  have pay := Z.paid
-  obtain ⟨B,cap⟩ := pay
-  have finite : Summable (fun k => tick (i+k)*Waiting.count C.law i k) := by
-    rw [Waiting.ATG.price_eq C hs fit] at cap
-    exact summable_of_sum_range_le (fun k => mul_nonneg (tick_pos _).le
-      (Finset.sum_nonneg fun j _ => (Waiting.bounds C.law i j k).1)) (c := B)
-      (fun k => cap (Set.mem_range_self k))
-  have exits := ((Waiting.Survivor.full_loss C fit).mp finite).1
-  have regular := (Waiting.ATG.clears C.law i).mpr exits
+  have regular := ((Waiting.ATG.budget_iff_exits C hs Z.fit).mp Z.paid).1
   refine ⟨Z.properties hg,Z.identification,?_,fun E => energy_line E,?_⟩
   · intro mom
-    obtain ⟨d,sing⟩ := (Waiting.ATG.singular_moment C hs fit).mpr mom
+    obtain ⟨d,sing⟩ := (Waiting.ATG.singular_moment C hs Z.fit).mpr mom
     obtain ⟨r,nonzero⟩ := regular d
     exact nonzero (sing r)
   · intro W' fd
