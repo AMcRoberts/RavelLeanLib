@@ -2,7 +2,11 @@
 
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
-The [core monolith](research/core-monolith/CoreMonolith.v8.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
+The [core monolith](research/core-monolith/CoreMonolith.v9.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
+
+**Substitution and cellular automaton equivalence.** Begin with [substitution_theorem](research/core-monolith/CoreMonolith.v9.lean#L132255). For any finite chronological block of directives, [ca_equivalence](research/core-monolith/CoreMonolith.v9.lean#L142517) identifies its repeated CA histories with the compiled Oracle. Forgetting the occurrence paths gives exactly the iterated substitution words in order. The columns are the corresponding incidence powers. The general theorem supplies the bijection of indexed slots and their full rank at each depth.
+
+[Here is the single-rule theorem for every finite substitution](research/core-monolith/CoreMonolith.v9.lean#L142545), including erasing and reducible rules. Unbounded CA column totals are equivalent both to tiling existence and to invariant flow existence for each positive length assignment. [The complete field equality](research/core-monolith/CoreMonolith.v9.lean#L142250) holds for any seed predicate. [Comparison with the unfolded boundary scan](research/core-monolith/CoreMonolith.v9.lean#L142256) uses a closed seed.
 
 **Every positive choice of tile lengths.** The language admits a two-sided tiling exactly when the lengths of the substituted words are unbounded. This same test decides whether the physical translation flow admits an invariant probability measure. See [all_positive_placements](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L102).
 
@@ -61,22 +65,28 @@ The project’s October classification run covers 13,368 substitutions in the se
 
 The NC group includes 524 constant-length rows, 52 unequal-length integer-expansion rows and 144 irrational Pisot rows. These are computational results for the selected inputs. The reconstruction check concerns the input data. Lean's spectral conclusions and their hypotheses are stated separately above.
 
-## Core monolith v8
+## Core monolith v9
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v8.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). [One finite set of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L812) detects all eigenlines in any fixed finite-dimensional space of observations. The space need not be invariant. [identify_marked](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L15) gives the corresponding finite selection of Hecke operators. [surface_pigeonhole](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L37) produces a single analytic eigensection if one finite-dimensional analytic space supplies a nonzero solution on every finite set of operators. Constructing that space and proving compatibility for every abelian surface over ℚ remain open.
+The [standalone Lean file](research/core-monolith/CoreMonolith.v9.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). [One finite set of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L812) detects all eigenlines in any fixed finite-dimensional space of observations. The space need not be invariant. [identify_marked](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L15) gives the corresponding finite selection of Hecke operators. [surface_pigeonhole](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L37) produces a single analytic eigensection if one finite-dimensional analytic space supplies a nonzero solution on every finite set of operators. Constructing that space and proving compatibility for every abelian surface over ℚ remain open.
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v8.sources.sha256) and check the single file from the repository root.
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v9.sources.sha256) and check the single file from the repository root.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v8.sources.sha256
-(cd research/core-monolith && sha256sum --check CoreMonolith.v8.lean.sha256)
-lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v8.lean
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v9.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v9.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v9.lean
 ```
 
-To check the same development as separate modules, build its two entry points.
+The general CA equivalence is independent of the spectral specialization. For invertible Pisot substitutions, [the D+1 mode sum](research/core-monolith/CoreMonolith.v9.lean#L142763) recovers the exact cut. [Physical locality](research/core-monolith/CoreMonolith.v9.lean#L148126) uses the native mass-shell measure. The separate public Yang–Mills interface still has open obligations for joint existence.
+
+To check the development as separate modules, build the entry points.
 
 ```sh
 lake build Foundations.NumberTheory.AbelianSurfaces.ATG.Identification
+lake build Foundations.Substitutions.Evolution.SubstitutionCA
+lake build Foundations.Substitutions.Dynamics.PisotExactGap
+lake build Foundations.Substitutions.YangMills.PisotCovariance
+lake build Foundations.Substitutions.YangMills.PisotOperators
 ```
 
 The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.

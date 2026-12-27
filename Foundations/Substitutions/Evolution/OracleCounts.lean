@@ -1,4 +1,4 @@
-import Foundations.Substitutions.Evolution.OracleCA
+import Foundations.Substitutions.Evolution.SubstitutionCA
 import Foundations.Substitutions.Dynamics.PisotExactCounts
 
 /-! # The oracle's columns are the CA's tile counts, exactly
@@ -25,24 +25,9 @@ theorem iter_succ_left (σ : Subst n) (K : ℕ) (b : Fin n) :
 counts of the `K`-th iterate. -/
 theorem compile_columns (σ : Subst n) (K : ℕ) (b a : Fin n) :
     (compile n (List.replicate K σ.img)).col b a = ((σ.iter K b).count a : ℤ) := by
-  induction K generalizing b with
-  | zero =>
-    change unit b a = (([b] : List (Fin n)).count a : ℤ)
-    unfold unit
-    by_cases h : a = b
-    · rw [if_pos h, h, List.count_singleton_self]
-      rfl
-    · rw [if_neg h, List.count_singleton, if_neg (fun e => h (beq_iff_eq.mp e).symm)]
-      rfl
-  | succ K ih =>
-    rw [List.replicate_succ', compile, List.foldl_append, List.foldl_cons, List.foldl_nil]
-    change ((extend (compile n (List.replicate K σ.img)) σ.img).col) b a = _
-    simp only [extend, cache_eq, width]
-    rw [iter_succ_left, List.count_flatMap, Nat.cast_list_sum, List.map_map]
-    congr 1
-    apply List.map_congr_left
-    intro c _
-    exact ih c
+  have h := ((Ravel.substitution_ca σ (fun _ => false)).1 K).2.2.1 b a
+  rw [history_eq, σ.mat_pow_apply] at h
+  exact h
 
 /-- The same for the CA history. -/
 theorem history_columns (σ : Subst n) (p : Vec n → Bool) (K : ℕ) (b a : Fin n) :

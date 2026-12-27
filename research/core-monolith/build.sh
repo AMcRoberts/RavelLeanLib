@@ -32,6 +32,17 @@ while read -r m; do
   mods+=("$m")
 done < "$here/modules.txt"
 
+# Keep the general theorem ahead of the CA application. The extension
+# is already topologically sorted and validated by the manifest pass.
+extension=()
+for ((j=0; j<${#mods[@]}; j++)); do
+  if [[ ${mods[j]} == Foundations.Substitutions.Evolution.FaceOracle ]]; then
+    extension=("${mods[@]:j}")
+    mods=("${mods[@]:0:j}")
+    break
+  fi
+done
+
 # Barrier-first order. In one file every structure, inductive, class and #print axioms waits until
 # all earlier proofs are elaborated and kernel-checked, so each module containing one is placed as
 # soon as its imports are placed, before unrelated modules whose proofs it would otherwise wait for.
@@ -73,6 +84,8 @@ while read -r L; do
   unset uses
 done < "$here/late.txt"
 
+mods+=("${extension[@]}")
+
 closers() {
   awk '
   {
@@ -106,7 +119,8 @@ modules of research/core-monolith/modules.txt; source hashes in CoreMonolith.$ve
 TILING AND THE LINEAR CARRIER PRINCIPLE FOR FINITE SUBSTITUTIONS
 
 The theorem names below are in namespace Ravel. The definitions and proofs are in this
-file. The most direct entry points are every_trapped_overlap and every_singular_sheet.
+file. Start with substitution_theorem, then ca_equivalence for arbitrary
+directive blocks and substitution_ca for one rule at every depth.
 
 1. All finite substitutions and every positive choice of lengths
    all_positive_placements proves that unbounded substituted word lengths, a nonempty
@@ -187,6 +201,20 @@ file. The most direct entry points are every_trapped_overlap and every_singular_
    ATG.identify_marked applies the same argument to the Hecke action.
    ATG.surface_pigeonhole needs an analytic family with finite compatibility.
    The construction of that family for every surface remains open.
+10. Substitution and CA equivalence
+   CA.rule reads ordered letters from indexed leaves. CA.iterates identifies
+   repeated blocks with substitution powers. ca_equivalence applies
+   substitution_theorem at each depth to the actual slots. The CA column
+   totals decide tiling and invariant flow for every positive placement.
+   FaceOracle.history_eq identifies the complete field for every seed
+   predicate. FaceOracle.ca_exact checks the unfolded hits for closed seeds.
+
+11. D+1 operators
+   The general equivalence precedes the Pisot spectral specialization.
+   Cut.modes_eq recovers the cut from the exact mode sum. physical_locality
+   acts on the native mass-shell space. The public Yang–Mills interfaces are
+   separate from this file and JointExistence remains open.
+
 Monolith assembly (sources unchanged): modules placed after
 $(grep -v '^#' "$here/late.txt" | sed 's/^/  /')
 only when they import it; private renames:

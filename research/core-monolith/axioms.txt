@@ -15,3 +15,10 @@
 #print axioms Ravel.LevelCarrier.PacketTree.packet_carrier
 #print axioms Ravel.LevelCarrier.PacketTree.stationary_carrier
 #print axioms Ravel.level_cutoff
+#print axioms Ravel.CA.iterates
+#print axioms Ravel.ca_equivalence
+#print axioms Ravel.substitution_ca
+#print axioms Foundations.Substitutions.Evolution.FaceOracle.ca_exact
+#print axioms Foundations.Substitutions.Evolution.FaceOracle.Cut.modes_eq
+#print axioms Foundations.Substitutions.Evolution.LorentzChart.Insertion.oracle_value
+#print axioms Foundations.Substitutions.YangMills.Spectral.physical_locality
