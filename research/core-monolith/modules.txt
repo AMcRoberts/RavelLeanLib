@@ -420,3 +420,4 @@ Foundations.NumberTheory.AbelianSurfaces.ATG.Exchange
 Foundations.NumberTheory.AbelianSurfaces.ATG.Recut
 Foundations.NumberTheory.AbelianSurfaces.ATG.Reflection
 Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
+Foundations.Substitutions.SpectralBridge.PhysicalSymbolic

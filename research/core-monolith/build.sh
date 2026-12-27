@@ -137,6 +137,20 @@ file. The most direct entry points are every_trapped_overlap and every_singular_
    derives the physical spectral conclusion for invertible Pisot substitutions on
    nonempty alphabets from the length-kernel carrier principle inside Lean.
 
+5. Physical translation and the two-sided shift (namespace Ravel.Suspension)
+   repoint identifies every signed boundary return on the original word.
+   fixed_length_iff works for every substitution at any common positive width.
+   signed_units allows either orientation on every tile. Physical width is the
+   absolute displacement. literal_placement_iff treats unmodified real gaps.
+   finite_variance_spectrum uses one finite set of differences between durations
+   of blocks containing the same number of tiles,
+   across every depth. finite_elapsed alone concerns each depth separately.
+   all_placements_iff proves the equivalence at every positive placement given
+   a Pisot polynomial and a positive eigenlength system, allowing singular matrices.
+   original_three_way includes trap freedom in the invertible Pisot case.
+   All spectral statements compare the actual Koopman actions on L² for every
+   invariant probability. No external suspension theorem is used.
+
 The later ATG chapters treat marked Hecke readings for abelian surfaces.
 Monolith assembly (sources unchanged): modules placed after
 $(grep -v '^#' "$here/late.txt" | sed 's/^/  /')

@@ -2,7 +2,7 @@
 
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
-The [core monolith](research/core-monolith/CoreMonolith.v5.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
+The [core monolith](research/core-monolith/CoreMonolith.v6.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
 
 **Every positive choice of tile lengths.** The language admits a two-sided tiling exactly when the lengths of the substituted words are unbounded. This same test decides whether the physical translation flow admits an invariant probability measure. See [all_positive_placements](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L102).
 
@@ -12,24 +12,36 @@ The [core monolith](research/core-monolith/CoreMonolith.v5.lean) starts from a s
 
 **The level-wise carrier principle.** On a refinement tree with the exact width partition and a continuation at every admissible history, singularity of every level means one initial representative retains its full width through every legal history. Its integral descendant populations form a closed noncoincident family. See [level_carrier_principle](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L261) and the [finite-state cutoff](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L275).
 
-**Physical spectrum.** [regular_tiling_spectrum](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L109) derives pure point spectrum for the regular case under primitivity and finiteness of realized overlaps. [pisot_tiling_from_carrier](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L121) derives that conclusion for invertible Pisot substitutions on nonempty alphabets. Lean derives trap exclusion from the length-kernel carrier principle, then proves the spectral conclusion for the physical translation action on `L²`. This theorem makes no claim about equivalence to the symbolic shift.
+**Physical spectrum.** [regular_tiling_spectrum](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L109) derives pure point spectrum for the regular case under primitivity and finiteness of realized overlaps. [pisot_tiling_from_carrier](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L121) derives that conclusion for invertible Pisot substitutions on nonempty alphabets. Lean derives trap exclusion from the length-kernel carrier principle, then proves the spectral conclusion for the physical translation action on `L²`.
 
-## Core monolith v5
+## Physical translation and the symbolic shift
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v5.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+The [comparison](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L979) uses the original two-sided legal word space and the physical quotient of labelled tilings. Each spectrum predicate requires that the eigenfunctions span a dense subspace of complex L² for every invariant probability measure. The [placement test](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1287) handles existence separately, including empty hulls.
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v5.sources.sha256) and check the single file from the repository root.
+* [Every substitution at any common positive width](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1048) has equivalent physical and symbolic pure discrete spectrum. [Signed units](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1318) allow both orientations on a single tiling. These statements impose no matrix hypothesis.
+* [Unequal widths](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1038) work when elapsed time minus a common linear rate is bounded above along each two-sided legal word. Lean constructs the measurable change of time coordinates from the supremum of the discrepancies. [Finitely many differences](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1433) between durations of blocks with the same number of letters, taken together across all depths, suffice. [Finiteness at each fixed depth](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1084) holds unconditionally and is a separate statement.
+* [Every positive placement](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1221) works when the substitution has a Pisot characteristic polynomial and a positive eigenlength system. The proof derives the time correction even for singular incidence matrices. The [three-way theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1227) proves trap freedom, pure discrete physical spectrum and pure discrete shift spectrum equivalent in the invertible Pisot case at its eigenlengths. The reverse implication to trap freedom uses independently proved trap exclusion in this class.
+
+For a signed displacement, the [directed endpoints](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1261) differ by that displacement and the interval has its absolute width. A negative unit runs from right to left. A zero-width letter cannot occupy a tile in a strictly increasing configuration. The [oriented placement theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1313) tests nonemptiness using the letters that actually occur.
+
+The proof [reads back every invariant shift probability](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L898) after spreading it over the interval. In the other direction the integer action transports the word and fixes the relative position. Continuous observables of both coordinates recover the full translation spectrum. The argument uses no assumption of unique ergodicity or outside suspension theorem.
+
+## Core monolith v6
+
+The [standalone Lean file](research/core-monolith/CoreMonolith.v6.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v6.sources.sha256) and check the single file from the repository root.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v5.sources.sha256
-(cd research/core-monolith && sha256sum --check CoreMonolith.v5.lean.sha256)
-lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v5.lean
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v6.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v6.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v6.lean
 ```
 
 To check the same development as separate modules, build its two entry points.
 
 ```sh
-lake build Foundations.Substitutions.Dynamics.CoreTheorems Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
+lake build Foundations.Substitutions.SpectralBridge.PhysicalSymbolic Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
 ```
 
 The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.
