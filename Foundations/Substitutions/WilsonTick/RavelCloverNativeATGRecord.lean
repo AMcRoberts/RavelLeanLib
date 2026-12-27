@@ -1,9 +1,8 @@
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGProjections
-import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGSpectrum
-import Foundations.Substitutions.WilsonTick.RavelCloverNativeTimeAction
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeATGMeasure
 
 namespace Foundations.Substitutions.WilsonTick.CloverNative.Assembly
-open MeasureTheory Filter Topology YangMills Set Bands.Wordwise Repoint
+open MeasureTheory Filter Topology _root_.YangMills Set Bands.Wordwise Repoint
 open UV.Recut UV.Recut.SpectralBalance
 open Foundations.Substitutions.Geometry
 open scoped InnerProductSpace
@@ -108,11 +107,13 @@ theorem source_samples (hg : g.IsSimple) (hs : 0 < slope) :
   rw [(includeAt P a).inner_map_map,C.gram]
   exact gram _ _ (probes i).property (probes j).property y z hy hz
 
-/-- Existence of the translated sector precedes all three global
+/-- Existence of the translated sector precedes all global
 obligations. The same sector reads the original history and the atoms. -/
-theorem record_sector (hg : g.IsSimple) (hs : 0 < slope)
+theorem record_measure (hg : g.IsSimple) (hs : 0 < slope)
     (C : Record (allWords D A) W S row base rows) :
     ∃ P : Action D A C, ∃ Q : Translation P,
+      (∀ {n : ℕ} (σ : PisotSpec.Subst n) (ℓ : Fin n → ℝ), (∀ a, 0 < ℓ a) →
+        (WilsonLaw Q σ ℓ ↔ PisotSpec.IntrinsicTiling.hasTiling σ = true)) ∧
       (∀ E : ℝ, (∃ y : sectorSpace P, y ≠ 0 ∧ ∀ t, Q.op 0 t y = phase t E • y) ↔
         S.spectrum {E} ≠ 0) ∧
       ∃ x : TraceSpace S.spectrum,
@@ -125,7 +126,23 @@ theorem record_sector (hg : g.IsSimple) (hs : 0 < slope)
   obtain ⟨E,V,move,idn,add,gram,step⟩ := joint_action D A C hg hs
   let P : Action D A C := ⟨E,V,move,idn,add,gram,step⟩
   obtain ⟨Q⟩ := translations P hs
-  exact ⟨P,Q,placed_energy P Q,source_samples P hg hs⟩
+  exact ⟨P,Q,fun _ _ pos => measure_for_all_substitutions Q pos,
+    placed_energy P Q,source_samples P hg hs⟩
+
+theorem record_sector (hg : g.IsSimple) (hs : 0 < slope)
+    (C : Record (allWords D A) W S row base rows) :
+    ∃ P : Action D A C, ∃ Q : Translation P,
+      (∀ E : ℝ, (∃ y : sectorSpace P, y ≠ 0 ∧ ∀ t, Q.op 0 t y = phase t E • y) ↔
+        S.spectrum {E} ≠ 0) ∧
+      ∃ x : TraceSpace S.spectrum,
+        (∀ t : ℝ, ∀ tp : 0 < t, ∃! y, UV.fourthPower (evolve P.E.hn tp.le x) y) ∧
+        ∀ a : Γ, ∀ i j : ℕ, ∀ y z,
+          UV.fourthPower (evolve P.E.hn (probes i).property.le x) y →
+          UV.fourthPower (evolve P.E.hn (probes j).property.le x) z →
+          ⟪includeAt P a y, includeAt P a z⟫_ℂ =
+            (History.decode C.law (2*i+1) (2*j+1) : ℂ) := by
+  obtain ⟨P,Q,_,lines,samples⟩ := record_measure hg hs C
+  exact ⟨P,Q,lines,samples⟩
 
 /-- This route takes the native UV signal and first-exit costs. The field
 construction receives the translated sector built on the selected record.
@@ -165,5 +182,6 @@ end Foundations.Substitutions.WilsonTick.CloverNative.Assembly
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.placed_energy
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.mixed_words
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.source_samples
+#print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.record_measure
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.record_sector
 #print axioms Foundations.Substitutions.WilsonTick.CloverNative.Assembly.CrossTime.joint_from_record_data

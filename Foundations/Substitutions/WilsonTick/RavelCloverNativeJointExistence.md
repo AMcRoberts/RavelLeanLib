@@ -33,6 +33,32 @@ derived scale. The supplied action is continuous in time and uses the
 given spatial charts. The full field axioms are part of the remaining
 realization requirement.
 
+## The invariant tiling measure and packet mass
+
+[`record_measure`](RavelCloverNativeATGRecord.lean) fixes the action and
+translation on one Wilson record before any choice of substitution.
+[`measure_for_all_substitutions`](RavelCloverNativeATGMeasure.lean#L298)
+uses `IntrinsicTiling.flow_iff` directly. For every positive placement
+the original finite test `hasTiling` decides existence of the invariant
+tiling probability used here. `measured_wilson` preserves both alternatives
+of `ExactWilson.wilson_exact_main` when lengths admit a common dilation.
+
+For a section x over the tiling hull, transport through time t evaluates x
+on the translated tiling and applies the selected Wilson time action to
+its value. Invariance makes this transport isometric. Constant sections
+recover the original Wilson time action and the original two-point
+readings at every chart origin.
+
+On a packet edge the time is the difference between the source and target
+separations. `edge_index` computes it from the two actual child prefixes.
+`intertwine` transports the original survival matrix, and `read_packet`
+applies `native_tagged_gap` and `first_mass`. Each nonzero section supplies
+an equality witness for the packet ground energy. A closed class carries
+an exact fixed vector. These energy statements concern the packet
+operator on sections. They do not establish a lower bound on the
+support of the Wilson spectral measure or identify the invariant
+tiling probability with the Wilson configuration law.
+
 ## One closure for the selected record
 
 The entry points construct [`ATGClosure C`](RavelCloverNativePCTransfer.lean#L162)
