@@ -2,7 +2,7 @@
 
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
-The [core monolith](research/core-monolith/CoreMonolith.v6.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
+The [core monolith](research/core-monolith/CoreMonolith.v7.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
 
 **Every positive choice of tile lengths.** The language admits a two-sided tiling exactly when the lengths of the substituted words are unbounded. This same test decides whether the physical translation flow admits an invariant probability measure. See [all_positive_placements](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L102).
 
@@ -14,34 +14,50 @@ The [core monolith](research/core-monolith/CoreMonolith.v6.lean) starts from a s
 
 **Physical spectrum.** [regular_tiling_spectrum](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L109) derives pure point spectrum for the regular case under primitivity and finiteness of realized overlaps. [pisot_tiling_from_carrier](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L121) derives that conclusion for invertible Pisot substitutions on nonempty alphabets. Lean derives trap exclusion from the length-kernel carrier principle, then proves the spectral conclusion for the physical translation action on `L²`.
 
+## Native mass gap on the shared histories
+
+For any finite complete overlap packet with unmatched states, [indexed_gap](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1153) gives an exact test for positive ground mass. At some common depth every starting state must have lost some unmatched width to coincidence, and some actual unmatched child must change the offset. Equivalently the unmatched count polynomial must be nonzero at the expansion factor and that motion must occur. [edge_transport](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1120) reads the offset from the two indexed prefixes.
+
+[Persistent saturation](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1181) means one starting state retains full survival at every depth. This forces zero ground mass. When an offset changes, [first_mass](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1162) still gives the least strictly positive mass and proves exactly when it equals the ground mass. These assertions concern the finite overlap Hamiltonian. They impose no unit or invertibility condition.
+
 ## Physical translation and the symbolic shift
 
-The [comparison](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L979) uses the original two-sided legal word space and the physical quotient of labelled tilings. Each spectrum predicate requires that the eigenfunctions span a dense subspace of complex L² for every invariant probability measure. The [placement test](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1287) handles existence separately, including empty hulls.
+**Blind construction of the length sets.** Given the image arities, the coefficient box and the polynomial coefficients, [box_lengths](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L656) computes the exact family of sets compatible with the image equations. It uses the trap constructor's integral multiplication by β. Neither a source word nor an incidence matrix is input. The same assignment works at every depth, and [assembly_read](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L665) connects its prefixes to the clock calculation. The box specifies the finite search domain. The spectral tests below work independently of how the lengths were obtained.
 
-* [Every substitution at any common positive width](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1048) has equivalent physical and symbolic pure discrete spectrum. [Signed units](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1318) allow both orientations on a single tiling. These statements impose no matrix hypothesis.
-* [Unequal widths](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1038) work when elapsed time minus a common linear rate is bounded above along each two-sided legal word. Lean constructs the measurable change of time coordinates from the supremum of the discrepancies. [Finitely many differences](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1433) between durations of blocks with the same number of letters, taken together across all depths, suffice. [Finiteness at each fixed depth](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1084) holds unconditionally and is a separate statement.
-* [Every positive placement](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1221) works when the substitution has a Pisot characteristic polynomial and a positive eigenlength system. The proof derives the time correction even for singular incidence matrices. The [three-way theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1227) proves trap freedom, pure discrete physical spectrum and pure discrete shift spectrum equivalent in the invertible Pisot case at its eigenlengths. The reverse implication to trap freedom uses independently proved trap exclusion in this class.
+**One history for every substitution and every signed length assignment.** The trap constructor already records prefixes before choosing a clock. At each depth [blind_exact](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L480) characterizes the finite set of paired differences using one source assignment for both prefixes. For integer lengths, [integral_exact](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L507) proves both directions of the resulting value set. Each [ordered child cut](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L401) retains its parent prefix and its position inside the parent.
 
-For a signed displacement, the [directed endpoints](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1261) differ by that displacement and the interval has its absolute width. A negative unit runs from right to left. A zero-width letter cannot occupy a tile in a strictly increasing configuration. The [oriented placement theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1313) tests nonemptiness using the letters that actually occur.
+At any physical time, [clock_reading](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L987) uses a single integer vector. Summing its entries gives the shift index. Weighting by signed lengths gives directed displacement. Weighting by absolute lengths gives the boundary time relative to the starting boundary. The word and the offset recover the physical tiling.
 
-The proof [reads back every invariant shift probability](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L898) after spreading it over the interval. In the other direction the integer action transports the word and fixes the relative position. Continuous observables of both coordinates recover the full translation spectrum. The argument uses no assumption of unique ergodicity or outside suspension theorem.
+**What survives a change of clock.** A [pointwise symbolic mode extends](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L997) exactly when its one-step phase matches the physical phase at each tile width occurring on its nonzero support in the hull. For measured observations, [phase_pair](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L892) tests individual modes and [discrete_pair](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L902) tests membership in the closed span of eigenfunctions. The [two spectrum criteria](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L911) apply independently to translation and shift. Each requires finite covers of every observation's orbit in L² at every precision for every invariant probability. Neither criterion requires a common width, a determinant condition or a bound on accumulated time differences.
 
-## Core monolith v6
+For a signed displacement, the [directed endpoints](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1279) differ by that displacement and the interval has its absolute width. A negative unit runs from right to left. A zero-width letter cannot occupy a tile in a strictly increasing configuration. The [oriented placement theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1317) tests nonemptiness using the letters that actually occur.
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v6.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+### When the two pure discrete spectrum predicates agree
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v6.sources.sha256) and check the single file from the repository root.
+The [comparison](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L983) uses the original two-sided legal word space and the physical quotient of labelled tilings. Each spectrum predicate requires that the eigenfunctions span a dense subspace of complex L² for every invariant probability measure. The [placement test](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1291) handles existence separately, including empty hulls.
+
+* [Every substitution at any common positive width](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1052) has equivalent physical and symbolic pure discrete spectrum. [Signed units](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1322) allow both orientations on a single tiling. These statements impose no matrix hypothesis.
+* [Unequal widths](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1042) work when elapsed time minus a common linear rate is bounded above along each two-sided legal word. Lean constructs the measurable change of time coordinates from the supremum of the discrepancies. [Finitely many differences](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1437) between durations of blocks with the same number of letters, taken together across all depths, suffice. [Finiteness at each fixed depth](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1088) holds unconditionally and is a separate statement.
+* [Every positive placement](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1225) works when the substitution has a Pisot characteristic polynomial and a positive eigenlength system. The proof derives the time correction even for singular incidence matrices. The [three-way theorem](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L1231) proves trap freedom, pure discrete physical spectrum and pure discrete shift spectrum equivalent in the invertible Pisot case at its eigenlengths. The reverse implication to trap freedom uses independently proved trap exclusion in this class.
+
+For common width the proof [reads back every invariant shift probability](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L902) after spreading it over the interval. In the other direction the integer action transports the word and fixes the relative position. Continuous observables of both coordinates recover the full translation spectrum. The argument uses no assumption of unique ergodicity or outside suspension theorem.
+
+## Core monolith v7
+
+The [standalone Lean file](research/core-monolith/CoreMonolith.v7.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v7.sources.sha256) and check the single file from the repository root.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v6.sources.sha256
-(cd research/core-monolith && sha256sum --check CoreMonolith.v6.lean.sha256)
-lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v6.lean
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v7.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v7.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v7.lean
 ```
 
 To check the same development as separate modules, build its two entry points.
 
 ```sh
-lake build Foundations.Substitutions.SpectralBridge.PhysicalSymbolic Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
+lake build Foundations.Substitutions.SpectralBridge.SharedHistory Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
 ```
 
 The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.

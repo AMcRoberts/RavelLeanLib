@@ -211,7 +211,8 @@ theorem ap_closed (P : SpectralProfile G H) : IsClosed {x | AP P x} := by
   exact (norm_sub_le_norm_sub_add_norm_sub _ (P.action t y) _).trans_lt
     ((add_lt_add dx e).trans_eq (add_halves ε))
 
-theorem pure_ap (P : SpectralProfile G H) (pure : PureDiscreteSpectra P) (x : H) : AP P x := by
+theorem ap_of_mem (P : SpectralProfile G H) (x : H)
+    (mem : x ∈ (Submodule.span ℂ {v | P.IsEigenfunction v}).topologicalClosure) : AP P x := by
   have sub : (Submodule.span ℂ {v | P.IsEigenfunction v} : Set H) ⊆ {v | AP P v} := by
     intro y hy
     induction hy using Submodule.span_induction with
@@ -235,7 +236,10 @@ theorem pure_ap (P : SpectralProfile G H) (pure : PureDiscreteSpectra P) (x : H)
       apply image.totallyBounded.subset
       rintro _ ⟨t,rfl⟩
       exact ⟨P.action t y,subset_closure ⟨t,rfl⟩,(map_smul _ _ _).symm⟩
-  exact closure_minimal sub (ap_closed P) (pure x)
+  exact closure_minimal sub (ap_closed P) mem
+
+theorem pure_ap (P : SpectralProfile G H) (pure : PureDiscreteSpectra P) (x : H) : AP P x :=
+  ap_of_mem P x (pure x)
 end MetricFacts
 end
 end Ravel.Suspension

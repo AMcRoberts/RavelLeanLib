@@ -137,19 +137,38 @@ file. The most direct entry points are every_trapped_overlap and every_singular_
    derives the physical spectral conclusion for invertible Pisot substitutions on
    nonempty alphabets from the length-kernel carrier principle inside Lean.
 
-5. Physical translation and the two-sided shift (namespace Ravel.Suspension)
-   repoint identifies every signed boundary return on the original word.
-   fixed_length_iff works for every substitution at any common positive width.
-   signed_units allows either orientation on every tile. Physical width is the
-   absolute displacement. literal_placement_iff treats unmodified real gaps.
-   finite_variance_spectrum uses one finite set of differences between durations
-   of blocks containing the same number of tiles,
-   across every depth. finite_elapsed alone concerns each depth separately.
-   all_placements_iff proves the equivalence at every positive placement given
+5. Shared refinement and both spectra for every substitution (Ravel.History)
+   box_lengths enumerates every length set in the integral coefficient box
+   from image arities and the native beta action. assembly_read carries the
+   same assignment through all refinements and every prefix.
+   blind_exact and integral_exact use the trap constructor's prefix differences.
+   At each depth one source supplies both prefixes. Evaluating their integer
+   counts gives every signed integral difference and certifies every entry.
+   cut_code follows each ordered child. clock_reading gives the shift index,
+   signed displacement and physical position from one vector at every time.
+   active_letters tests extension of a pointwise symbolic mode on its support.
+   phase_pair and discrete_pair test the two measured actions. spectra gives
+   separate necessary and sufficient conditions for pure discrete spectrum
+   for every invariant probability, including unequal widths. No restriction on
+   the incidence matrix, common rate or discrepancy is required for these tests.
+   For signed displacements the interval width is the absolute displacement.
+   oriented_placement_iff and literal_placement_iff in Ravel.Suspension test
+   existence for directed intervals and raw gaps respectively.
+
+6. Native mass gap on the same indexed children (Ravel.History)
+   indexed_gap proves that positive ground mass is equivalent to
+   escape at one shared depth together with a change in offset. edge_transport
+   computes that change from the two actual integer prefix addresses.
+   persistent_row detects saturation even in mixed packets. first_mass gives
+   the least positive mass for moving packets, including zero ground energy.
+   The mass is that of the finite overlap Hamiltonian.
+
+7. Additional equivalences (Ravel.Suspension)
+   finite_variance_spectrum uses one finite set of differences across all depths
+   between durations of blocks containing the same number of tiles.
+   all_placements_iff gives equivalence for every positive placement given
    a Pisot polynomial and a positive eigenlength system, allowing singular matrices.
    original_three_way includes trap freedom in the invertible Pisot case.
-   All spectral statements compare the actual Koopman actions on L² for every
-   invariant probability. No external suspension theorem is used.
 
 The later ATG chapters treat marked Hecke readings for abelian surfaces.
 Monolith assembly (sources unchanged): modules placed after
