@@ -4,6 +4,26 @@
 
 The Lean spectral theorem states the standard tiling-flow formulation of the conjecture. In the irreducible Pisot setting, Clark and Sadun’s suspension theorem gives the equivalence with the symbolic-shift formulation. [Lean spectral theorem](Foundations/Substitutions/Dynamics/PisotResolution.lean#L161) · [*On the Pisot substitution conjecture*, §4](https://www.irif.fr/~berthe/Articles/AkiyamaBargeBertheLeeSiegel.pdf#page=20)
 
+## Core monolith v4
+
+The [standalone Lean file](research/core-monolith/CoreMonolith.v4.lean) brings together the [substitution and tiling theorems](Foundations/Substitutions/Dynamics/CoreTheorems.lean), the [level carrier principle](Foundations/Substitutions/Dynamics/LevelCarrier.lean) and the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). The Hecke result gives marked evaluations on an algebraic section. Global modularity remains open.
+
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v4.sources.sha256) and check the single file from the repository root.
+
+```sh
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v4.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v4.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v4.lean
+```
+
+To check the same development as separate modules, build its two entry points.
+
+```sh
+lake build Foundations.Substitutions.Dynamics.CoreTheorems Foundations.NumberTheory.AbelianSurfaces.ATG.Coherent
+```
+
+The [generator](research/core-monolith/build.sh) assembles the modules in dependency order. Run `bash research/core-monolith/build.sh local` to make a separate copy under a new version name.
+
 ## Common-matrix S-adic systems · v0.3.0
 
 [Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.3.0/AdelicSadicMonolith.lean) · [Proof note (PDF)](docs/AdelicSadic.pdf) · [Theorem guide](docs/AdelicSadic.md) · [Earlier S-adic release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.2.0)
