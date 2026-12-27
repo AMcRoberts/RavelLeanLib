@@ -1,19 +1,29 @@
 # RavelLeanLib
 
-**A Lean 4 proof of the irreducible Pisot substitution conjecture.** At its natural Perron tile lengths, every irreducible Pisot substitution has pure discrete tiling spectrum. The theorem covers every nonempty finite alphabet and both unit and nonunit substitutions. The project also proves the Linear Carrier Principle and the nonhalting of the associated certificate automaton.
+## Tiling and the Linear Carrier Principle for finite substitutions
 
-The Lean spectral theorem states the standard tiling-flow formulation of the conjecture. In the irreducible Pisot setting, Clark and Sadun’s suspension theorem gives the equivalence with the symbolic-shift formulation. [Lean spectral theorem](Foundations/Substitutions/Dynamics/PisotResolution.lean#L161) · [*On the Pisot substitution conjecture*, §4](https://www.irif.fr/~berthe/Articles/AkiyamaBargeBertheLeeSiegel.pdf#page=20)
+The [core monolith](research/core-monolith/CoreMonolith.v5.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
 
-## Core monolith v4
+**Every positive choice of tile lengths.** The language admits a two-sided tiling exactly when the lengths of the substituted words are unbounded. This same test decides whether the physical translation flow admits an invariant probability measure. See [all_positive_placements](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L102).
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v4.lean) brings together the [substitution and tiling theorems](Foundations/Substitutions/Dynamics/CoreTheorems.lean), the [level carrier principle](Foundations/Substitutions/Dynamics/LevelCarrier.lean) and the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). The Hecke result gives marked evaluations on an algebraic section. Global modularity remains open.
+**The singular case tiles.** For an expanding substitution length system, [every_trapped_overlap](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L212) starts with any realized overlap in any trap. Its two actual letters, prefix addresses and return displacement determine the entire overlap window. At every depth, every point in the inflated half-open window has exactly one covering descendant on each sheet. The two tiles are distinct. Each belongs to exactly one sheet, and the column matrix has rank two.
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v4.sources.sha256) and check the single file from the repository root.
+[Every sheet](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L172) also gives a legal two-sided tiling of the line at its own seam. For every real point, its unique tile's label and both endpoints are recovered on that sheet after recentering at all sufficiently large return depths. [Every descendant of a persistent tile](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L200) retains the critical tiling conclusion on the original closed chain.
+
+**The level-wise carrier principle.** On a refinement tree with the exact width partition and a continuation at every admissible history, singularity of every level means one initial representative retains its full width through every legal history. Its integral descendant populations form a closed noncoincident family. See [level_carrier_principle](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L261) and the [finite-state cutoff](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L275).
+
+**Physical spectrum.** [regular_tiling_spectrum](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L109) derives pure point spectrum for the regular case under primitivity and finiteness of realized overlaps. [pisot_tiling_from_carrier](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L121) derives that conclusion for invertible Pisot substitutions on nonempty alphabets. Lean derives trap exclusion from the length-kernel carrier principle, then proves the spectral conclusion for the physical translation action on `L²`. This theorem makes no claim about equivalence to the symbolic shift.
+
+## Core monolith v5
+
+The [standalone Lean file](research/core-monolith/CoreMonolith.v5.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). It gives marked evaluations on an algebraic section. Global modularity remains open.
+
+With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v5.sources.sha256) and check the single file from the repository root.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v4.sources.sha256
-(cd research/core-monolith && sha256sum --check CoreMonolith.v4.lean.sha256)
-lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v4.lean
+sha256sum --check --quiet research/core-monolith/CoreMonolith.v5.sources.sha256
+(cd research/core-monolith && sha256sum --check CoreMonolith.v5.lean.sha256)
+lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v5.lean
 ```
 
 To check the same development as separate modules, build its two entry points.
@@ -67,7 +77,7 @@ example :
 | Nonhalting, the Linear Carrier Principle, and the Pisot conjecture in its realized-trap formulation are equivalent. | [ConjectureEquivalents.lean](Foundations/Substitutions/Dynamics/ConjectureEquivalents.lean) |
 | At the natural Perron lengths, the translation flow on the actual legal tiling space admits an invariant probability measure and has pure point spectrum for every such measure. | [PisotResolution.lean](Foundations/Substitutions/Dynamics/PisotResolution.lean) · [PisotSpectrum.lean](Foundations/Substitutions/SpectralBridge/PisotSpectrum.lean) |
 
-## What the proof does
+## The original Pisot proof
 
 A realized overlap comes from two tile occurrences placed using a genuine same-letter return. A trap is a finite collection of overlaps that contains a realized seed, is closed under substitution descendants, and contains no coincidence.
 

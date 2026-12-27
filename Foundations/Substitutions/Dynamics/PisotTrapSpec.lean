@@ -81,8 +81,8 @@ def HasRealTrap : Prop :=
 
 end Subst
 
-/-- The Pisot conjecture in trap form (equivalent to pure discrete spectrum by the cited
-bridge). -/
+/-- No invertible Pisot substitution has a realized trap. The physical spectral
+consequence is derived in Ravel.pisot_tiling_from_carrier. -/
 def PisotConjectureTrap : Prop :=
   ∀ (n : ℕ) (σ : Subst n), σ.InvertiblePisot → ¬ σ.HasRealTrap
 

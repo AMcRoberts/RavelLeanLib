@@ -1225,7 +1225,7 @@ theorem one_sided (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
 
 /-- The two actual letters of a realized class form a free family. Both lie in
 one literal word and the displacement is the same-letter return anchor. -/
-theorem return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
+theorem placed_return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     (refl : ∀ a, R a a) (symm : ∀ a b, R a b → R b a)
     {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
     (bad : ∀ a ∈ T, a.2.2 = 0 → ¬ R a.1 a.2.1)
@@ -1235,6 +1235,8 @@ theorem return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
       P = ((sigma.iter d root).get i, cut (sigma.iter d root) i) ∧
       Q = ((sigma.iter d root).get j, cut (sigma.iter d root) j +
         (cut (sigma.iter d root) s - cut (sigma.iter d root) r)) ∧
+      P.1 = o.1 ∧ Q.1 = o.2.1 ∧ lft ell Q = lft ell P + o.2.2 ∧
+      lo = max (lft ell P) (lft ell Q) ∧ hi = min (rgt ell P) (rgt ell Q) ∧
       P ≠ Q ∧ Family sigma beta ell R lo hi (open Classical in {P,Q}) := by
   classical
   have initial := trap.overlap o ho
@@ -1294,7 +1296,7 @@ theorem return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     exact refl _
   subst hW
   refine ⟨d,root,⟨i,hi⟩,⟨j,hj⟩,⟨r,hr⟩,⟨s,hs⟩,P,Q,max (lft ell P) (lft ell Q),
-    min (rgt ell P) (rgt ell Q),same,rfl,rfl,ne,?_⟩
+    min (rgt ell P) (rgt ell Q),same,rfl,rfl,P1,Q1,lQ,rfl,rfl,ne,?_⟩
   have rP : rgt ell P = lft ell P + ell o.1 := by rw [← eP]; rfl
   have rQ : rgt ell Q = lft ell Q + ell o.2.1 := by rw [← eQ]; rfl
   have p₁ := lengths.1 o.1
@@ -1316,6 +1318,22 @@ theorem return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
     · rw [Finset.mem_singleton.mp hC] at a; rw [hD] at b
       exact fun h => hit m B A b a e.symm (symm _ _ h)
     · exact absurd ((Finset.mem_singleton.mp hC).trans (Finset.mem_singleton.mp hD).symm) nCD
+
+/-- Projection to the original indexed return-family statement. -/
+theorem return_family (lengths : sigma.LengthVec beta ell) (hb : 0 < beta)
+    (refl : ∀ a, R a a) (symm : ∀ a b, R a b → R b a)
+    {T : Finset (Overlap n)} (trap : sigma.IsTrapSet beta ell T)
+    (bad : ∀ a ∈ T, a.2.2 = 0 → ¬ R a.1 a.2.1)
+    (o : Overlap n) (ho : o ∈ T) (real : sigma.RealOverlap beta ell o) :
+    ∃ (d : ℕ) (root : Fin n) (i j r s : Fin (sigma.iter d root).length) (P Q : Tile n) (lo hi : ℝ),
+      (sigma.iter d root).get r = (sigma.iter d root).get s ∧
+      P = ((sigma.iter d root).get i, cut (sigma.iter d root) i) ∧
+      Q = ((sigma.iter d root).get j, cut (sigma.iter d root) j +
+        (cut (sigma.iter d root) s - cut (sigma.iter d root) r)) ∧
+      P ≠ Q ∧ Family sigma beta ell R lo hi (open Classical in {P,Q}) := by
+  obtain ⟨d,root,i,j,r,s,P,Q,lo,hi,eq,left,right,_,_,_,_,_,ne,F⟩ :=
+    placed_return_family lengths hb refl symm trap bad o ho real
+  exact ⟨d,root,i,j,r,s,P,Q,lo,hi,eq,left,right,ne,F⟩
 
 /-- On the actual return pair itself, at every deep level: two equal reset
 states have different next letters, and either these letters meet on the given
