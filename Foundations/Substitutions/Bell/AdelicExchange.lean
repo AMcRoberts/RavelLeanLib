@@ -152,6 +152,41 @@ theorem local_exchange_digit (det : σ.mat.det ≠ 0) (p : IsPisotPoly σ.mat.ch
   rw [hx,hy]
   by_cases s : a ∈ A <;> by_cases t : b ∈ A <;> simp [s,t,vis,Ne.symm vis]
 
+/-- In the two-cone experiment the source decision is read from the
+transported differences. At one common resolving depth and every finer
+depth, a joint future of the marks is equivalent to agreement of the
+source decisions. The same recut and the same two marks work throughout.
+The read head may move by any common tail. -/
+theorem exchange_history (det : σ.mat.det ≠ 0) (p : IsPisotPoly σ.mat.charpoly β)
+    (cost : σ.LengthVec β u) (nonunit : 1 < |σ.mat.det|)
+    (k : Fin n) (short : ∀ i, u k ≤ u i) :
+    ∃ m, ∀ (a b z x y : Addr n) (j l : Fin n), a ≠ b →
+      a + Pi.single k 1 ≤ x → x ≤ z → ¬ b ≤ x →
+      b + Pi.single k 1 ≤ y → y ≤ z → ¬ a ≤ y →
+      ∀ A : Set (Addr n),
+        let left := change (twoCones a b z) A u x j
+        let right := change (twoCones a b z) A u y l
+        ∀ d ≥ m, ∀ tail : Addr n,
+          (∃ w r s, Path σ d (tail + left) r w ∧ Path σ d (tail + right) s w) ↔
+            (a ∈ A ↔ b ∈ A) := by
+  obtain ⟨m,resolve⟩ := local_exchange_digit det p cost cost.1 nonunit k short
+  refine ⟨m,?_⟩
+  intro a b z x y j l ne ax xz bx by' yz ay A left right d md tail
+  rw [common_future,branch_agreement]
+  constructor
+  · intro same
+    apply (resolve a b z x y j l ne ax xz bx by' yz ay A).mp
+    change phase σ m left = phase σ m right
+    induction md with
+    | refl => exact same
+    | step h ih => exact ih (phase_nested σ _ same)
+  · intro agree
+    have hx := cone_change det p cost cost.1 k j short a b z x ax xz bx ne A
+    have hy := cone_change det p cost cost.1 k l short b a z y by' yz ay ne.symm A
+    rw [show twoCones b a z = twoCones a b z from Finset.union_comm _ _] at hy
+    change phase σ d (change _ A u x j) = phase σ d (change _ A u y l)
+    rw [hx,hy,propext agree]
+
 /-- On a binary residue, the gate correlation kernel is the sign
 character times the active probability. Its square has gain 2 p². -/
 theorem binary_character (p : ℝ) (x y : Bool) :

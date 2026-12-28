@@ -1,4 +1,4 @@
-import Foundations.Substitutions.YangMills.PisotOperators
+import Foundations.Substitutions.YangMills.PisotCyclic
 import PublicTheory
 
 /-! Public type check for the native spectral construction.
@@ -458,3 +458,74 @@ end NativePisotInterface
 #print axioms NativePisotInterface.word_cyclic
 #print axioms NativePisotInterface.word_tempered
 #print axioms NativePisotInterface.word_local
+
+namespace NativePisotInterface
+open Foundations.Substitutions.YangMills.Spectral Foundations.Substitutions.Model
+open Foundations.Substitutions.Model.PisotMassGap Foundations.Substitutions.Evolution
+open LorentzChart CausalSectors Set
+open scoped InnerProductSpace Topology
+noncomputable section
+variable {L V : Type} [DecidableEq L] [Fintype V] [DecidableEq V]
+    {C : CompletePacket L V ℝ} [Nonempty C.NC] {hp : 0 < massGap C}
+    {ι : Type} {P : ι → Probe 4} {F : FaceOracle.Field 4}
+
+theorem bump (x : YangMills.Spacetime) (s : Set YangMills.Spacetime) (hs : s ∈ 𝓝 x) :
+    ∃ f : YangMills.TestFunction, f x = 1 ∧ ∀ y ∉ s, f y = 0 := by
+  obtain ⟨f,hf,hc,hd,_,hx⟩ := exists_contDiff_tsupport_subset (n := ⊤) hs
+  refine ⟨(hc.comp_left Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp hd),?_,?_⟩
+  · change (f x : ℂ) = 1
+    rw [hx,Complex.ofReal_one]
+  intro y hy
+  have z : f y = 0 := Classical.byContradiction fun ne => hy (hf (subset_tsupport f ne))
+  change (f y : ℂ) = 0
+  rw [z,Complex.ofReal_zero]
+
+theorem encoded_words (R : Realization C P hp F)
+    (place : Addr 4 → YangMills.Spacetime) :
+    Set.range R.encode ⊆ (wordDomain hp (generators R id place) : Set (Physical C)) := by
+  let S := generators R id place
+  let D := wordDomain hp S
+  have hit (w : List (ι × Addr 4)) : R.ordered w ∈ D := by
+    induction w with
+    | nil => exact Submodule.subset_span ⟨[],rfl⟩
+    | cons a w ih =>
+      obtain ⟨f,hf,_⟩ := bump (place a.2) univ Filter.univ_mem
+      let label : (testLabels S).carrier :=
+        ⟨testOperator R a.1 {a.2} place,Submodule.subset_span ⟨(a.1,{a.2}),rfl⟩⟩
+      have h := word_invariant hp S label f _ ih
+      change R.smeared a.1 {a.2} place (d := 3) f (R.ordered w) ∈ D at h
+      rw [Realization.smeared,Finset.sum_singleton,hf,one_smul] at h
+      exact h
+  rintro _ ⟨⟨v,hv⟩,rfl⟩
+  change R.encode ⟨v,hv⟩ ∈ D
+  induction hv using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨w,rfl⟩ := hx
+    exact R.ordered_eq w ▸ hit w
+  | zero => exact (show R.encode 0 ∈ D by rw [map_zero]; exact D.zero_mem)
+  | add x y hx hy a b =>
+    change R.encode (⟨x,hx⟩ + ⟨y,hy⟩) ∈ D
+    rw [map_add]
+    exact D.add_mem a b
+  | smul c x hx h =>
+    change R.encode (c • ⟨x,hx⟩) ∈ D
+    rw [map_smul]
+    exact D.smul_mem c h
+
+theorem dense_words (R : Realization C P hp F) (dr : DenseRange R.encode)
+    (place : Addr 4 → YangMills.Spacetime) :
+    Dense (wordDomain hp (generators R id place) : Set (Physical C)) :=
+  Dense.mono (encoded_words R place) dr
+
+theorem native_domain [Countable ι] (pos : 0 < massGap C) (G : FaceOracle.Field 4)
+    (cut : FaceOracle.Cut 4) (b : Fin 4) (i : ι) (face : P i = faceRead cut b) :
+    ∃ R : Realization C P pos G, ∀ place : Addr 4 → YangMills.Spacetime,
+      (wordFields pos (generators R id place)).DomainAxioms := by
+  obtain ⟨R,dr⟩ := dense_realization C pos P G (face_rank P G cut b i face)
+  exact ⟨R,fun place => ⟨vacuum_unit C pos,dense_words R dr place,
+    word_cyclic pos _,word_tempered R id place⟩⟩
+
+end
+end NativePisotInterface
+#print axioms NativePisotInterface.native_domain
