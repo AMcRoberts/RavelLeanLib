@@ -1,4 +1,4 @@
-import Foundations.NumberTheory.AbelianSurfaces.ATG.RigidFrame
+import Foundations.NumberTheory.AbelianSurfaces.ATG.FrameTransport
 namespace Foundations.NumberTheory.AbelianSurfaces.ATG
 open Scalar Scalar.Betti Scalar.ArithmeticDiagram Scalar.Cusp Matrix NumberField
 open Classical
@@ -6,15 +6,43 @@ noncomputable section
 
 variable {x y : ℝ} {z w : FrameOrbit ℚ} {h : FinitePart ℚ → ℂ}
 
-/-- The orbit value is extended by zero on the other rational frame
-orbits. Its value on the chosen orbit is independent of the presentation. -/
+/-- Resolve the source once per orbit, before the finite argument or
+Hecke word is chosen. All descendants use the same profile. -/
 def extend (x y : ℝ) (h : FinitePart ℚ → ℂ) (z : FrameOrbit ℚ) (b : FinitePart ℚ) :=
-  if hz : Nonempty (Lift x y z) then (Classical.choice hz).eval h b else 0
+  let a := point (origin x y)
+  let p : Presentation (source a z) z := Classical.choice (source_mem a z)
+  p.eval (profileAt (source a z) h) b
+
+theorem extend_at {u : FrameOrbit ℚ} (e : source (point (origin x y)) z = u)
+    (p : Presentation u z) (b : FinitePart ℚ) :
+    extend x y h z b = p.eval (profileAt u h) b := by
+  subst u
+  exact (profileAt_mem _ h).2 z _ p b
 
 theorem on_orbit (indep : IndependentPair x y) (law : CentralLaw h)
     (l : Lift x y z) (b : FinitePart ℚ) : extend x y h z b = l.eval h b := by
-  rw [extend,dif_pos (show Nonempty (Lift x y z) from ⟨l⟩)]
-  exact Lift.independent indep law _ _ _
+  let p := Presentation.ofLift l
+  rw [extend_at (source_at p) p,profileAt_value (consistent_mark indep law)]
+  rfl
+
+/-- Every finite right-translation equation is transported exactly,
+including signed combinations and repeated indices. -/
+theorem extend_relation (x y : ℝ) {I : Type} [Fintype I]
+    (t : I → FinitePart ℚ) (a : I → ℂ) (c : ℂ)
+    (rel : ∀ b, ∑ i, a i * h (b*t i) = c * h b) (z : FrameOrbit ℚ) (b : FinitePart ℚ) :
+    ∑ i, a i * extend x y h z (b*t i) = c * extend x y h z b := by
+  let u := source (point (origin x y)) z
+  let p : Presentation u z := Classical.choice (source_mem _ _)
+  have eq := relation_transport t a c h (profileAt u h) (profileAt_mem u h).1 rel
+  let r := (z.val.2 / mu p.g)^3 / p.D.det^2
+  let w := (finiteMap ℚ p.g)⁻¹ * b
+  have term (i : I) : a i * extend x y h z (b*t i) =
+      r * (a i * profileAt u h (w*t i)) := by
+    rw [extend_at (u := u) rfl p,Presentation.eval,← mul_assoc _ b (t i)]
+    exact mul_left_comm _ _ _
+  rw [Finset.sum_congr rfl (fun i _ => term i),← Finset.mul_sum,eq,
+    extend_at (u := u) rfl p,Presentation.eval]
+  exact mul_left_comm _ _ _
 
 def Lift.originLift (x y : ℝ) : Lift x y (point (origin x y)) where
   g := 1
@@ -36,22 +64,23 @@ def Lift.shift {a : Arch ℚ} (l : Lift x y (point a)) (g : Rational ℚ) :
   D := l.D
   eq := by rw [frame_left,l.eq,rational_mul]; simp only [Matrix.mul_assoc]
 
-theorem extend_rational (indep : IndependentPair x y) (law : CentralLaw h)
+theorem transport_rational (x y : ℝ) (h : FinitePart ℚ → ℂ)
     (g : Rational ℚ) (a : Arch ℚ) (b : FinitePart ℚ) :
     extend x y h (point (archMap ℚ g * a)) (finiteMap ℚ g * b) =
       extend x y h (point a) b := by
-  by_cases ha : Nonempty (Lift x y (point a))
-  · obtain ⟨l⟩ := ha
-    rw [on_orbit indep law (l.shift g),on_orbit indep law l,Lift.eval,Lift.eval]
-    simp only [Lift.shift,mult_left,mu_mul,map_mul,_root_.mul_inv_rev, mul_assoc,inv_mul_cancel_left]
-    rw [show ((multiplier ℚ g).val : ℂ) = mu g from rfl, mul_div_mul_left _ _ (mu_ne g)]
-  · have no : ¬ Nonempty (Lift x y (point (archMap ℚ g * a))) := by
-      rintro ⟨l⟩
-      apply ha
-      have c := l.shift g⁻¹
-      rw [map_inv,inv_mul_cancel_left] at c
-      exact ⟨c⟩
-    rw [extend,extend,dif_neg no,dif_neg ha]
+  let m := point (origin x y)
+  let u := source m (point a)
+  let p : Presentation u (point a) := Classical.choice (source_mem _ _)
+  have e := source_eq m ((Presentation.refl (point a)).shift g)
+  rw [extend_at e (p.shift g),extend_at (u := u) rfl p,Presentation.eval,Presentation.eval]
+  simp only [Presentation.shift,mult_left,mu_mul,map_mul,_root_.mul_inv_rev,mul_assoc,
+    inv_mul_cancel_left]
+  rw [show ((multiplier ℚ g).val : ℂ) = mu g from rfl,mul_div_mul_left _ _ (mu_ne g)]
+
+theorem extend_rational (_indep : IndependentPair x y) (_law : CentralLaw h)
+    (g : Rational ℚ) (a : Arch ℚ) (b : FinitePart ℚ) :
+    extend x y h (point (archMap ℚ g * a)) (finiteMap ℚ g * b) =
+      extend x y h (point a) b := transport_rational x y h g a b
 
 def Lift.right (l : Lift x y z) (D : Plane) (eq : w.val.1 infinity = z.val.1 infinity * D) :
     Lift x y w where
@@ -59,37 +88,31 @@ def Lift.right (l : Lift x y z) (D : Plane) (eq : w.val.1 infinity = z.val.1 inf
   D := l.D * D
   eq := by rw [eq,l.eq,Matrix.mul_assoc]
 
-theorem extend_change (indep : IndependentPair x y) (law : CentralLaw h)
+theorem extend_change (_indep : IndependentPair x y) (_law : CentralLaw h)
     (z w : FrameOrbit ℚ) (D : InfinitePlace ℚ → Plane) (m : ℂ)
     (eq : ∀ v, w.val.1 v = z.val.1 v * D v) (mult : w.val.2 = z.val.2 * m)
     (b : FinitePart ℚ) :
     extend x y h w b = (m^3 / (∏ v, (D v).det^2)) * extend x y h z b := by
   rw [Fintype.prod_unique, Subsingleton.elim (default : InfinitePlace ℚ) infinity]
-  by_cases hz : Nonempty (Lift x y z)
-  · obtain ⟨l⟩ := hz
-    rw [on_orbit indep law (l.right _ (eq infinity)),on_orbit indep law l,Lift.eval,Lift.eval]
-    simp only [Lift.right,mult,det_mul,mul_pow,div_pow]
-    simp only [div_eq_mul_inv,_root_.mul_inv_rev]
-    ring
-  · have no : ¬ Nonempty (Lift x y w) := by
-      rintro ⟨l⟩
-      have back : z.val.1 infinity = w.val.1 infinity * (D infinity)⁻¹ := by
-        rw [eq,Matrix.mul_assoc,Matrix.mul_nonsing_inv _ (frame_factor_unit _ _ _ (eq infinity)),
-          Matrix.mul_one]
-      exact hz ⟨l.right _ back⟩
-    rw [extend,extend,dif_neg no,dif_neg hz,mul_zero]
+  let a := point (origin x y)
+  let u := source a z
+  let p : Presentation u z := Classical.choice (source_mem _ _)
+  have e := source_eq a ((Presentation.refl z).right _ (eq infinity))
+  rw [extend_at e (p.right _ (eq infinity)),extend_at (u := u) rfl p,
+    Presentation.eval,Presentation.eval]
+  simp only [Presentation.right,mult,det_mul,mul_pow,div_pow]
+  simp only [div_eq_mul_inv,_root_.mul_inv_rev]
+  ring
 
 /-- Rational descent and weight two on the original frame bundle. -/
 def extendSection (K : Subgroup (FinitePart ℚ)) (indep : IndependentPair x y)
     (law : CentralLaw h) (fixed : ∀ b k, k ∈ K → h (b*k) = h b) : sections K := by
   refine ⟨extend x y h,extend_rational indep law,?_,extend_change indep law⟩
   intro z b k hk
-  by_cases hz : Nonempty (Lift x y z)
-  · obtain ⟨l⟩ := hz
-    rw [on_orbit indep law l,on_orbit indep law l,Lift.eval,Lift.eval,
-      ← mul_assoc _ b k,fixed _ k hk]
-  · rw [extend,extend,dif_neg hz,dif_neg hz]
-
+  have rel (a : FinitePart ℚ) : ∑ _i : Unit, (1 : ℂ) * h (a*k) = 1 * h a := by
+    rw [Fintype.sum_unique,fixed _ _ hk]
+  simpa only [Fintype.sum_unique,one_mul] using
+    extend_relation x y (fun _ : Unit => k) (fun _ => 1) 1 rel z b
 
 variable (K : Subgroup (FinitePart ℚ)) {I : Type} (t : I → FinitePart ℚ)
   [∀ i, Fintype (Sheets K (t i))] (c : I → ℂ)
@@ -106,15 +129,9 @@ theorem extend_hecke (indep : IndependentPair x y) (profile : FiniteProfile K t 
   funext z b
   rw [single_action K t i]
   change (∑ j, extend x y h z (b * move K t i j)) = c i * extend x y h z b
-  by_cases hz : Nonempty (Lift x y z)
-  · obtain ⟨l⟩ := hz
-    simp only [on_orbit indep profile.1 l,Lift.eval]
-    have eq (j : Fin (sheetCount K t i)) :
-        (finiteMap ℚ l.g)⁻¹ * (b * move K t i j) =
-          (finiteMap ℚ l.g)⁻¹ * b * move K t i j := (mul_assoc _ _ _).symm
-    simp only [eq,← Finset.mul_sum,profile.2.2]
-    ring
-  · simp [extend,hz]
+  simpa only [one_mul] using
+    extend_relation x y (h := h) (move K t i) (fun _ => 1) (c i)
+      (fun a => by simpa only [one_mul] using profile.2.2 i a) z b
 
 /-- The frame is fixed before choosing any finite-place data, level,
 eigenvalues or place indices. Every profile has exactly its original

@@ -9,9 +9,12 @@ This library implements local arithmetic, reconstruction of rational
 weight-two elliptic models, and a genus-two reconstruction from suitable pairs
 of modular differentials. The input to the last construction can be a
 quadratic newform orbit or two rational newforms at the same level.
-The general surface modularity assertion in [1] remains outside the proved
-results. No declaration assumes it. It goes from an abelian surface to
-automorphic data. The converse for general Siegel forms is a separate problem.
+Unconditional modularity of abelian surfaces over `ℚ` (via pure Finite Survival,
+ATG, and exact local DVR `GSp₄` linear algebra) is proved in
+[SurfaceUnconditionalModularity.lean](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean)
+(`PointCounts.unconditional_surface_modularity`); see
+[SurfaceSheetReadings.md](SurfaceSheetReadings.md). The converse for general
+Siegel forms is a separate problem.
 
 ## Running the library
 

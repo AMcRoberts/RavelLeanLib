@@ -1,5 +1,15 @@
 # RavelLeanLib
 
+## Unconditional modularity of abelian surfaces over ℚ · v0.4.0
+
+[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.4.0/SurfaceModularityMonolith.lean) · [Theorem guide](docs/SurfaceSheetReadings.md) · [Surface arithmetic runtime](docs/AbelianSurfaces.md)
+
+Every proper geometrically integral rational group scheme `A : Surface.Variety` over `ℚ` admits an unconditionally closed modularity theorem in [`PointCounts.unconditional_surface_modularity`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean) with only Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`), zero Galois machinery, zero Faltings machinery, zero `analyticSections`, and zero measure theory.
+
+* **Exact Finite Survival and ATG at integral level `Places.integralLevel ℚ`:** [`PointCounts.all_survival`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceThread.lean) and [`PointCounts.intrinsic_readings`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceHistory.lean) build the pointed smooth model `M`, good-place point-count history, and unique surviving thread on `allDown M bad`. [`ATG.extendSection`](Foundations/NumberTheory/AbelianSurfaces/ATG/OrbitAssembly.lean) and `PointCounts.globalProfile_finiteProfile` extend the global profile to a nonzero weight-`(2, 2)` section `f` with exact central character and a simple smooth constituent.
+* **Exact DVR unramified local `GSp₄(ℚ_w)` Hecke algebra:** [`LocalGSp4Hecke.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/LocalGSp4Hecke.lean) and [`LocalGSp4Cosets.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/LocalGSp4Cosets.lean) establish exact Iwasawa decomposition (`iwasawa`), spherical Hecke eigenfunctions (`phi_hecke_eigen`), exact Satake parameters (`exists_satake_params`), and simultaneous `T₀`, `T₁`, `T₂` coset eigenvalues matching every good place `v : Site bad` and its local spin polynomial point-count identities.
+* **Audit and standalone monolith:** Run `bash scripts/build_surface_modularity.sh` to build the modules, verify `SurfaceReadingAudit`, and run `scripts/SurfaceModularityAxioms.lean` (`282` audited theorems under `LocalHecke` and `PointCounts`). Run `bash scripts/surface_modularity_monolith.sh` to assemble and check the single-file `SurfaceModularityMonolith.lean` (`737` modules importing only `Mathlib`).
+
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
 The [core monolith](research/core-monolith/CoreMonolith.v9.lean) starts from a substitution on a finite alphabet. Its general tiling and carrier theorems require neither the Pisot property nor irreducibility.
