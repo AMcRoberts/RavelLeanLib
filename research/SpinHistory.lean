@@ -1,5 +1,5 @@
 import research.ExactSurvivalReadings
-import Foundations.NumberTheory.AbelianSurfaces.Scalar.SiegelSpinSheets
+import Foundations.NumberTheory.AbelianSurfaces.Scalar.SiegelMovedReadings
 
 /-! Wilson response columns on the actual good-place spin correspondences. -/
 namespace Foundations.Logic.Survival.ExactWilson.SpinHistory
@@ -195,6 +195,62 @@ theorem recurring_labels (ν : History.Law) (i : ℕ) (births : Finset ℕ) :
   intro r s
   rw [eq,eq]
   exact exact_labels q ν i b d (Finset.le_sup hb) r s
+
+
+section Surface
+open AlgebraicGeometry CategoryTheory FiniteSurvivalModularity ArithmeticDiagram Places
+open scoped CategoryTheory.MonObj
+
+variable [Fact p.Prime] (X : Surface.Variety) [GrpObj X] [IsProper X.hom]
+    [GeometricallyIntegral X.hom] (basis : Module.Basis Betti.Index ℤ_[p] (Surface.Integral X p))
+
+def sheetMoves (d : ℕ) (j : Sheets principalFour (SpinSheets.tower q d)) :=
+  (Quotient.out j).val * SpinSheets.tower q d
+
+/-- Realize all the recurring labels of a finite population on one common
+level. The central eigenvalue at every good place is that of the input
+surface and is computed by the same integral reading at every precision. -/
+theorem lifted_labels (ν : History.Law) (i : ℕ) (births : Finset ℕ) :
+    ∃ d T : ℕ, let move := sheetMoves q d
+      let L := translationLevel move
+      IsOpen (L : Set (FinitePart ℚ)) ∧ IsCompact (L : Set (FinitePart ℚ)) ∧
+      (∀ u, Finite (Sheets L u)) ∧
+      (∀ N ≥ T, ∀ b ∈ births, ∀ r s,
+        column principalFour (SpinSheets.tower q d) (finiteAddress q ν i b d N r) =
+        column principalFour (SpinSheets.tower q d) (finiteAddress q ν i b d N s) ↔
+        SameColumn ν i b r s) ∧
+      (∀ j, adelic L (thetaTranslate move j).val ≠ 0 ∧
+        ∀ v : Surface.Away ℚ p bad, ∀ _inst : Fintype (Sheets L (heckeElement ℚ p bad (v,0))),
+          sectionHecke L (heckeElement ℚ p bad (v,0)) (thetaTranslate move j).val =
+            Surface.complexRead p (integralReading X basis bad (v,0)) •
+              (thetaTranslate move j).val) ∧
+      adelic principalFour (sectionHecke principalFour (SpinSheets.tower q d) thetaBase.val) =
+        ∑ j, adelic L (thetaTranslate move j).val := by
+  obtain ⟨d,T,labels⟩ := recurring_labels q ν i births
+  refine ⟨d,T,?_⟩
+  intro move L
+  have op := translationLevel_open move
+  have le : L ≤ principalFour := inf_le_left
+  have compact := open_sub_integralLevel_compact ℚ
+    (le.trans (congruenceLevel_le_integral ℚ fourSupport fourDepth)) op
+  refine ⟨op,compact,fun u => sheets_finite L u compact op,
+    fun N hn b hb => (labels N hn b hb).2,?_,?_⟩
+  · intro j
+    refine ⟨thetaTranslate_nonzero move j,?_⟩
+    intro v inst
+    exact SurfaceMatch.translated_central X basis bad move j v
+  let t := SpinSheets.tower q d
+  have full : Function.Bijective (fun j : Sheets principalFour t =>
+      (QuotientGroup.mk (Quotient.out j) : Sheets principalFour t)) := by
+    rw [show (fun j : Sheets principalFour t =>
+      (QuotientGroup.mk (Quotient.out j) : Sheets principalFour t)) = id from
+        funext fun _ => Quotient.out_eq' _]
+    exact Function.bijective_id
+  rw [section_translation principalFour (SpinSheets.tower q d) _ full]
+  exact Finset.sum_congr rfl fun j _ => (thetaTranslate_eval move j).symm
+
+#print axioms lifted_labels
+end Surface
 
 #print axioms visible_at_exit
 #print axioms recurring_labels
