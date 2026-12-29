@@ -15,39 +15,7 @@ variable {g : GaugeGroup} {slope : ℝ} {m o r : ℕ → ℕ} {hm : StrictMono m
 
 open SpaceTime.Source
 
-def Matched {N : ℕ → ℕ} {mono : StrictMono N} (T : Hierarchy (model g slope N mono))
-    (D : Answers) :=
-  ∀ n (v : Fin n → Bands.Token), ∀ᵐ x : Points n, x ∈ WilsonFamily.separated n →
-    (∫ i, T.correlation (some i) (T.project ∘ v) x ∂T.phaseMeasure) = Bands.Wordwise.extend D v x
-
-theorem assembled (hg : g.IsSimple) (hs : 0 < slope)
-    (L : RatioLimit g slope m o r) (control : MobileFailure g slope m o → CoreControl g slope m o)
-    {T : Hierarchy (model g slope (m ∘ r) (hm.comp L.order))}
-    (recon : T.Reconstructed) (phase : PhaseEstimates T)
-    (trace : T.TraceTest)
-    (matchWords : Matched T (centeredAnswers (scaledAnswers S.answers L.value.val))) :
-    (Orbit.transport T).Properties o := by
-  refine ⟨?_,transport_reconstruction recon,
-    transport_ope (CloverNative.Assembly.expansion T recon phase),transport_nonfree trace⟩
-  intro n v t
-  have orders : (meshModel g slope (m ∘ r) (hm.comp L.order)).Converges o
-      (fun a => Bands.Wordwise.extend (centeredAnswers (scaledAnswers S.answers L.value.val)) a) := by
-    by_cases ready : S.Wilson
-    · exact selected_convergence S hg hs L ready
-    have failure := S.words.resolve_left ready
-    exact fun _ a test => (channel_read S hg hs L (control failure) a test).2
-  obtain ⟨fit,row,mesh,vol⟩ := orders n v t
-  refine ⟨fit,row,mesh,?_⟩
-  have eq : (∫ x, t x * T.correlation none (T.project ∘ v) x) =
-      ∫ x, t x * Bands.Wordwise.extend (centeredAnswers (scaledAnswers S.answers L.value.val)) v x := by
-    apply integral_congr_ae
-    filter_upwards [matchWords n v] with x h
-    by_cases z : t x = 0
-    · simp only [z,zero_mul]
-    have sep := t.tsupport_subset (subset_tsupport _ z)
-    rw [← recon.mixture (T.project ∘ v) x sep,h sep]
-  rw [← eq] at vol
-  exact vol
+export Orbit (Matched assembled)
 
 def ScalarData (hg : g.IsSimple) (hs : 0 < slope)
     (L : RatioLimit g slope m o r) {c : ℝ} (cal : S.Calibrated c) : Prop :=
@@ -77,13 +45,13 @@ theorem joint_from_scalar
   obtain ⟨m,hm,r,hr,F,row,base,rows,reg,_,pick⟩ := joint_selection hg hs A W
   refine ⟨_,reg,fun p hp => ?_⟩
   obtain ⟨q,hq,S,K,B,Q,⟨L⟩,_⟩ := pick p hp
-  obtain ⟨pay,⟨i,fit,total⟩,build⟩ := inputs K B Q L
+  obtain ⟨pay,paid,build⟩ := inputs K B Q L
   have control := fun failure => ordered_control hg hs hm S.order (pay failure)
-  obtain ⟨c,cal⟩ := scale_from_atg hg hs K fit ((joint_sheet_price K.law i).mpr total)
+  obtain ⟨c,cal⟩ := sheet_calibration K hg hs paid
   obtain ⟨labels,J,F₀,D,tagged,laws,phase,words,pair⟩ := build c cal
   have recov := word_reconstruction B Q hs (fromScalar B Q hg hs cal F₀) F₀.vacuum D laws
   have trace := calibrated_trace B Q hg hs cal F₀ D tagged pair
-  exact ⟨q,hq,Orbit.transport (D.build (fromScalar B Q hg hs cal F₀)),assembled (S := S) hg hs L control recov phase trace words⟩
+  exact ⟨q,hq,Orbit.transport (D.build (fromScalar B Q hg hs cal F₀)),assembled (S := S) hg hs L (S.words.imp_right control) recov phase trace words⟩
 
 #print axioms joint_from_scalar
 end

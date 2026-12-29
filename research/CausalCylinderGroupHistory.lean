@@ -1,3 +1,4 @@
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeWilsonEnergyCut
 import research.CausalCylinderHorizon
 import research.CausalCylinderContinuum
 import research.CausalCylinderLayerExact
@@ -274,7 +275,7 @@ theorem actual_cost (ν : History.Law) (i b : ℕ) :
 
 /-- For a fixed change of starting cut, all sufficiently late births have
 the same first exit in absolute coordinates. The invisible law is included. -/
-theorem shift_duration (hs : 0 < slope) (d : ℕ) :
+theorem shift_duration (d : ℕ) :
     (fun b => Survivor.duration C.law 0 (b+d)) =ᶠ[atTop] Survivor.duration C.law d := by
   have visible : ∀ᶠ b in atTop, ∀ h ≥ b,
       radius (h+d) < size C.law (h+d) ↔ radius h < size C.law (h+d) := by
@@ -283,9 +284,11 @@ theorem shift_duration (hs : 0 < slope) (d : ℕ) :
       filter_upwards [eventually_ge_atTop n,radius_small.eventually (gt_mem_nhds pos)] with b nb sm
       intro h bh
       have up : size C.law n ≤ size C.law (h+d) := by
-        rw [size_eq C,size_eq C]
-        exact (limit_order S.pair.axial hs (radius_positive _)
-          (radius_anti (nb.trans (bh.trans (Nat.le_add_right h d))))).2
+        obtain ⟨cut,hn,_,_,read,_⟩ := S.pair.spectral
+        rw [size_eq C,size_eq C,read _ (radius_positive _),read _ (radius_positive _)]
+        have ordered := WilsonConditioner.EnergyEntry.subread_order cut hn (radius_positive _)
+          (radius_anti (nb.trans (bh.trans (Nat.le_add_right h d)))) Set.univ
+        rwa [Measure.restrict_univ] at ordered
       have seen := (radius_anti bh).trans_lt (sm.trans_le up)
       exact iff_of_true ((radius_anti (Nat.le_add_right h d)).trans_lt seen) seen
     push Not at some
@@ -322,10 +325,10 @@ theorem shift_duration (hs : 0 < slope) (d : ℕ) :
   rw [← (Survivor.column C.law 0 (b+d)).sum_add_tsum_nat_add d,early,zero_add]
   exact tsum_congr eq
 
-theorem price_start (hs : 0 < slope) (d : ℕ) :
+theorem price_start (d : ℕ) :
     BddAbove (Set.range (ATG.price C.law 0)) ↔ BddAbove (Set.range (ATG.price C.law d)) := by
   rw [ReturnPair.price_count,ReturnPair.price_count,Survivor.swap,Survivor.swap,
-    ← summable_nat_add_iff d,summable_congr_atTop (shift_duration C hs d)]
+    ← summable_nat_add_iff d,summable_congr_atTop (shift_duration C d)]
 
 #print axioms shift_duration
 #print axioms price_start

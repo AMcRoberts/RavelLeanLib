@@ -301,29 +301,50 @@ theorem joint_selection (hg : g.IsSimple) (hs : 0 < slope)
   exact h
 
 
-theorem refined_finish (hg : g.IsSimple) (hs : 0 < slope)
-    (L : RatioLimit g slope m o r) (control : CoreControl g slope m o)
-    {c : ℝ} (cal : S.Calibrated c)
+def Matched {N : ℕ → ℕ} {mono : StrictMono N} (T : Hierarchy (model g slope N mono))
+    (D : Answers) :=
+  ∀ n (v : Fin n → Bands.Token), ∀ᵐ x : Points n, x ∈ WilsonFamily.separated n →
+    (∫ i, T.correlation (some i) (T.project ∘ v) x ∂T.phaseMeasure) = Bands.Wordwise.extend D v x
+
+theorem assembled (S : Row g slope m o hm F) (hg : g.IsSimple) (hs : 0 < slope)
+    (L : RatioLimit g slope m o r) (control : S.Wilson ∨ CoreControl g slope m o)
     {T : Hierarchy (model g slope (m ∘ r) (hm.comp L.order))}
     (recon : T.Reconstructed) (phase : PhaseEstimates T)
-    (ident : Identifies T (centeredAnswers (scaledAnswers S.answers L.value.val)) S.spectrum c) :
+    (trace : T.TraceTest)
+    (matchWords : Matched T (centeredAnswers (scaledAnswers S.answers L.value.val))) :
     (transport T).Properties o := by
   refine ⟨?_,transport_reconstruction recon,
-    transport_ope (CloverNative.Assembly.expansion T recon phase),
-    transport_nonfree (nonfree hg S.pair.spectral recon ident cal.2)⟩
+    transport_ope (CloverNative.Assembly.expansion T recon phase),transport_nonfree trace⟩
+  have orders : (meshModel g slope (m ∘ r) (hm.comp L.order)).Converges o
+      (fun a => Bands.Wordwise.extend (centeredAnswers (scaledAnswers S.answers L.value.val)) a) := by
+    rcases control with ready | paid
+    · exact selected_convergence S hg hs L ready
+    exact fun _ a test => (channel_read S hg hs L paid a test).2
   intro n v t
-  obtain ⟨_,fit,row,mesh,vol⟩ := channel_read S hg hs L control v t
+  obtain ⟨fit,row,mesh,vol⟩ := orders n v t
   refine ⟨fit,row,mesh,?_⟩
   have eq : (∫ x, t x * T.correlation none (T.project ∘ v) x) =
-      ∫ x, t x * Wordwise.extend (centeredAnswers (scaledAnswers S.answers L.value.val)) v x := by
+      ∫ x, t x * Bands.Wordwise.extend (centeredAnswers (scaledAnswers S.answers L.value.val)) v x := by
     apply integral_congr_ae
-    filter_upwards [ident.mixture n v] with x h
+    filter_upwards [matchWords n v] with x h
     by_cases z : t x = 0
     · simp only [z,zero_mul]
     have sep := t.tsupport_subset (subset_tsupport _ z)
     rw [← recon.mixture (T.project ∘ v) x sep,h sep]
   rw [← eq] at vol
   exact vol
+
+#print axioms assembled
+
+theorem refined_finish (hg : g.IsSimple) (hs : 0 < slope)
+    (L : RatioLimit g slope m o r) (control : MobileFailure g slope m o → CoreControl g slope m o)
+    {c : ℝ} (cal : S.Calibrated c)
+    {T : Hierarchy (model g slope (m ∘ r) (hm.comp L.order))}
+    (recon : T.Reconstructed) (phase : PhaseEstimates T)
+    (ident : Identifies T (centeredAnswers (scaledAnswers S.answers L.value.val)) S.spectrum c) :
+    (transport T).Properties o := by
+  exact assembled S hg hs L (S.words.imp_right control) recon phase
+    (nonfree hg S.pair.spectral recon ident cal.2) ident.mixture
 
 theorem joint_refined
     (input : ∀ g : GaugeGroup, g.IsSimple → ∃ slope : ℝ, 0 < slope ∧
@@ -332,7 +353,7 @@ theorem joint_refined
         {S : Row g slope m o hm F} {row base : ℕ → History.Law} {rows : Bands.Rows}
         (K : Record (allWords (grid g slope) A) W S row base rows)
         (B : Action (grid g slope) A K) (_ : Translation B) (L : RatioLimit g slope m o r),
-        CoreControl g slope m o ∧ CauchySeq (relativeReserve K.law) ∧
+        (MobileFailure g slope m o → CoreControl g slope m o) ∧ CauchySeq (relativeReserve K.law) ∧
         ∀ z ≥ (1:ℝ), Tendsto (relativeReserve K.law) atTop (𝓝 z) →
           ∃ T : Hierarchy (model g slope (m ∘ r) (hm.comp L.order)),
             T.Reconstructed ∧ PhaseEstimates T ∧

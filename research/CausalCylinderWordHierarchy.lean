@@ -67,9 +67,9 @@ structure Compatibility (M : Moments T A) : Prop where
   represents : Surjective D.project
   normalized : IsProbabilityMeasure D.phaseMeasure
   fullSupport : D.phaseMeasure.IsOpenPosMeasure
-  permutation (s : Option D.Character) {n : ℕ} (a : Fin n → D.Tag)
+  purePermutation (s : D.Character) {n : ℕ} (a : Fin n → D.Tag)
       (x : Points n) (hx : x ∈ WilsonFamily.separated n) (π : Equiv.Perm (Fin n)) :
-    D.correlation s (a ∘ π) (WithLp.toLp 2 (x.ofLp ∘ π)) = D.correlation s a x
+    D.correlation (some s) (a ∘ π) (WithLp.toLp 2 (x.ofLp ∘ π)) = D.correlation (some s) a x
   smooth (s : Option D.Character) {n : ℕ} (a : Fin n → D.Tag) :
     ContDiffOn ℝ ∞ (D.correlation s a) (WilsonFamily.separated n)
   characterContinuity {n : ℕ} (a : Fin n → D.Tag) (x : Points n)
@@ -85,6 +85,22 @@ structure Compatibility (M : Moments T A) : Prop where
     Tendsto (fun r => ∫ x : Points n, D.continuation v (complexShift r height x) (spatialPoints x) *
       tensorTest tests x) (𝓝[>] 0)
       (𝓝 (M.value (List.ofFn fun i => (D.toLabel (v i).1 (v i).2, tests i))))
+
+/-- The phase average inherits permutation symmetry on the same separated
+configuration, including simultaneous permutations of all spectator slots. -/
+theorem Compatibility.permutation {D : Channels C L} {M : Moments T A} (h : D.Compatibility M)
+    (s : Option D.Character) {n : ℕ} (a : Fin n → D.Tag) (x : Points n)
+    (hx : x ∈ WilsonFamily.separated n) (π : Equiv.Perm (Fin n)) :
+    D.correlation s (a ∘ π) (WithLp.toLp 2 (x.ofLp ∘ π)) = D.correlation s a x := by
+  cases s with
+  | some i => exact h.purePermutation i a x hx π
+  | none =>
+    have sep : WithLp.toLp 2 (x.ofLp ∘ π) ∈ WilsonFamily.separated n :=
+      (show Function.Injective x.ofLp from hx).comp π.injective
+    rw [← h.mixture _ _ sep,← h.mixture _ _ hx]
+    exact integral_congr_ae (Eventually.of_forall fun i => h.purePermutation i a x hx π)
+
+#print axioms Compatibility.permutation
 
 /-- Generic reconstruction needs a nonzero label. In the calibrated
 observer construction the trace itself supplies that label. -/
@@ -110,7 +126,7 @@ theorem reconstruct {M : Moments T A} (h : D.Laws M) (unit : ‖M.v []‖ = 1)
   represents := h.represents
   normalized := h.normalized
   fullSupport := h.fullSupport
-  permutation := h.permutation
+  permutation := h.toCompatibility.permutation
   smooth := h.smooth
   characterContinuity := h.characterContinuity
   mixture := h.mixture

@@ -110,7 +110,7 @@ theorem joint_from_pairs
   have sel := LocalHull.select (S := S) (D.build M) recov words link
   have center : Wick.Centered (D.build M) := centered_trace X _ D tagged
   have trace := trace_from_pairs B Q hs hg (D.build M) c b sel recov center uv
-  exact ⟨q,hq,Orbit.transport (D.build M),assembled (S := S) hg hs L control recov phase trace words⟩
+  exact ⟨q,hq,Orbit.transport (D.build M),assembled (S := S) hg hs L (S.words.imp_right control) recov phase trace words⟩
 
 #print axioms joint_from_pairs
 end

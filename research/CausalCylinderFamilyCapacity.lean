@@ -1,4 +1,4 @@
-import research.CausalCylinderLevelJoint
+import research.CausalCylinderMatrixJoint
 
 namespace Foundations.Substitutions.WilsonTick.CloverNative.Assembly.Waiting.Horizon
 open UV.Recut UV.Recut.SpectralBalance Bands.Wordwise
@@ -216,9 +216,9 @@ theorem family_trace (hg : g.IsSimple) (slots sample : ℕ → ℕ)
   have budget := (joint_price C.law i).mpr ⟨slots,share,sample,le,finite⟩
   obtain ⟨j,small⟩ := (radius_small.eventually (gt_mem_nhds radius_pos)).exists
   have fit := small.le
-  have paid := (price_start C hs j).mp ((price_start C hs i).mpr budget)
+  have paid := (price_start C j).mp ((price_start C i).mpr budget)
   have sheets := (joint_sheet_price C.law j).mp paid
-  refine ⟨⟨j,fit,sheets⟩,?_⟩
+  refine ⟨⟨j,sheets⟩,?_⟩
   rcases group_alternatives C hg hs fit with ⟨⟨T,single⟩,_⟩|yes|⟨_,fail⟩
   · obtain ⟨t,hit⟩ := all_exits (Survivor.swap C.law j |>.mp ((ReturnPair.price_count C.law j).mp paid)) T
     exact (singleton_iff.mp (single T le_rfl) ⟨t,hit⟩).elim

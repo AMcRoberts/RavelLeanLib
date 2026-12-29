@@ -328,7 +328,7 @@ theorem joint
         {S : Row g slope m o hm F} {row base : ℕ → History.Law} {rows : Bands.Rows}
         (K : Record (allWords (grid g slope) A) W S row base rows)
         (B : Action (grid g slope) A K) (_ : Translation B) (L : RatioLimit g slope m o r),
-        (∀ k, ∀ v : Letters (k+1), ∀ t : WilsonFamily.SeparatedTest (k+1),
+        (MobileFailure g slope m o → ∀ k, ∀ v : Letters (k+1), ∀ t : WilsonFamily.SeparatedTest (k+1),
           Active g slope m o v t → PersistentRows g slope m v t → DenseLines g slope m v t →
           TensorDemand g slope m v t → OrderDemand g slope m v t →
           WordBudget.ScalarTails g slope m o v t ∧ WordBudget.GroupedBands g slope m o v t) ∧
@@ -348,7 +348,7 @@ theorem joint
   refine ⟨_,reg,fun p hp => ?_⟩
   obtain ⟨q,hq,S,K,B,Q,⟨L⟩,_⟩ := pick p hp
   obtain ⟨pay,few,⟨μ,lim,nz⟩,build⟩ := inputs K B Q L
-  have control := ordered_control hg hs hm S.order pay
+  have control := fun failure => ordered_control hg hs hm S.order (pay failure)
   obtain ⟨grid,cal,unique⟩ := measure_calibration K hg hs few lim nz
   obtain ⟨T,recon,phase,ident⟩ := build μ lim nz unique grid
   exact ⟨q,hq,Orbit.transport T,refined_finish S hg hs L control cal recon phase ident⟩
