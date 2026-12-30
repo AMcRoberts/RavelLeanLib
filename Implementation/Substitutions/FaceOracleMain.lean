@@ -3,6 +3,7 @@ import Foundations.Substitutions.Evolution.FaceTate
 import Foundations.Substitutions.Evolution.FacePulse
 import Foundations.Substitutions.Evolution.FaceTrace
 import Implementation.Substitutions.LinearOracle
+import Implementation.Substitutions.ReceiverOracle
 
 open Lean
 open Foundations.Substitutions.Evolution.FaceOracle
@@ -166,6 +167,8 @@ def run (req : Input) (cfg : Option LinearRequest) : Except String Json := do
 
 def process (input : String) : Except String Json := do
   let data ← Json.parse input
+  if let .ok query := data.getObjVal? "receiverQuery" then
+    return ← Implementation.Substitutions.ReceiverOracle.run (← fromJson? query)
   let cfg ← match data.getObjVal? "linear" with
     | .ok x =>
       let _ ← x.getObj?

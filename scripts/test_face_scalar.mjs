@@ -232,3 +232,17 @@ mixedPulse.linear.precision=1
 const shallow=linear(mixedPulse)
 assert.deepEqual(shallow.realization.rootThreads[0].phaseDigits,mp.realization.rootThreads[0].phaseDigits.slice(0,1))
 console.log('Linear finite-survival & Wilson Equivalence face-oracle regression checks passed')
+
+// Receiver-local time and two dated waits on a non-unit chart.
+const receiverQuery = {rule:[3,1,1,2],steps:[[10,3,1,0],[4,1,0,1],[5,1,0,0],[6,2,0,0]],
+  receiver:[22,7,1,3],axis:2,records:[[[14,5,1,1],[18,5,1,2]],[[18,6,1,2],[26,7,1,4]]],tick:[5,1,0,0]}
+assert.deepEqual(run({receiverQuery}), {
+  tick:receiverQuery.tick,consumption:[13,4,1,2],corrected:[5,2,1,0],
+  shifts:[[[14,5,1,1],[4,1,0,1]],[[18,6,1,2],[4,1,0,1]]],
+  views:[{axes:[0,1,2,3],rawTwice:0,waitingTwice:9,maskedTwice:7,starTwice:10}]
+})
+const five = run({receiverQuery:{rule:[2,0,0,0,1],
+  steps:[[8,4,2,1,0],[0,0,0,0,1],[1,0,0,0,0],[2,1,0,0,0],[4,2,1,0,0]],
+  receiver:[24,12,5,2,12],axis:2,records:[],tick:[1,0,0,0,0]}})
+assert.deepEqual(five.views.map(v=>v.axes),[[0,1,2,3],[0,1,2,4],[0,2,3,4],[1,2,3,4]])
+console.log('Direct receiver checks passed')

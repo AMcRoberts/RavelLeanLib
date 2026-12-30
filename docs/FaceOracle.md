@@ -57,3 +57,19 @@ Optional fields:
 - `linear`: optional object enabling exact `ℤ`/`ℚ` linear aggregation, contacts, prefix replay, Smith/HNF invariants, and Wilson-equivalence quotient realization (see [Linear Face Oracle schema](ScalarFaceOracle.md))
 
 The base response includes `frame`, `records`, and (when `pulse` is present) `pulseDates`, plus optional `pulseSnapshot`, `pulseOpenings`, and `linear`.
+
+## Standalone Oracle and random-access receiver
+
+[OracleMonolith.lean](../research/oracle-monolith/OracleMonolith.lean) contains the executable, the face proofs and the receiver. It uses the Lean toolchain pinned in this repository and imports only standard Lean modules. From the project root, regenerate and run it with
+
+```sh
+python3 scripts/oracle_monolith.py
+(cd research/oracle-monolith && sha256sum -c OracleMonolith.lean.sha256)
+lean --run research/oracle-monolith/OracleMonolith.lean research/oracle-monolith/receiver.json
+```
+
+The [receiver example](../research/oracle-monolith/receiver.json) supplies the nonnegative companion recurrence, the columns of an invertible nonnegative integral chart, the head address, the incoming axis, all additional wait sites paired with their measured firing dates, and a local clock vector. Tick zero is the opening of the selected input. The initial ideal is empty. The chart must accommodate the complete four-axis stencil. A five-axis request returns each four-axis view containing the selected axis.
+
+The receiver reads origins by binary carry support. Equal carries admit identical continuations, so the least clock label survives. Clock comparisons use integer trace signatures. During setup the receiver recovers each extra wait against the earlier events and indexes the measured offsets by chart coset and coordinate order. A lookup intersects the masks for the requested point. Setup cost depends on the event list. No intervening cells or route lists are needed.
+
+The example gives a consumption time of `[13,4,1,2]` and a corrected time of `[5,2,1,0]` after removing two waits of `[4,1,0,1]`. Each score is twice the indicated clover reading. The four scores use occupied links, waiting links, waiting links with the selected input masked, and only waiting links entering the receiver. Here the measured marginal is (9 − 7)/2 = 1. The isolated star has score 10/2 = 5. These diagnostic scores use binary link signs. They do not establish an absolute continuum Wilson normalization.

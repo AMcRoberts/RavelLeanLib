@@ -13,6 +13,7 @@ lake build Foundations.Substitutions.Evolution.FaceOracle \
   Foundations.Substitutions.Evolution.FaceTrace \
   Foundations.Substitutions.Evolution.FacePulse \
   Implementation.Substitutions.LinearOracle \
+  Implementation.Substitutions.ReceiverOracle \
   Implementation.Substitutions.FaceOracleMain
 lake env leanc -O3 -o "$out/face-oracle" \
   "$ir/Foundations/Substitutions/Evolution/FaceOracle.c" \
@@ -21,6 +22,7 @@ lake env leanc -O3 -o "$out/face-oracle" \
   "$ir/Foundations/Substitutions/Evolution/FacePulse.c" \
   "$ir/Foundations/Substitutions/Evolution/FaceOracleProof.c" \
   "$ir/Implementation/Substitutions/LinearOracle.c" \
+  "$ir/Implementation/Substitutions/ReceiverOracle.c" \
   "$ir/Implementation/Substitutions/FaceOracleMain.c"
 mv "$out/face-oracle" .lake/build/bin/face-oracle
 echo .lake/build/bin/face-oracle
