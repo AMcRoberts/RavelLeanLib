@@ -696,6 +696,7 @@ For EVERY proper geometrically integral rational group scheme `A` over `ℚ`:
    inverse system `allDown M bad` realizing `target M bad`;
 3. Constructs a nonzero global weight-`(2, 2)` section `f : sections (Places.integralLevel ℚ)`
    (`f.val (point (origin x y)) 1 = 1`, `adelic (Places.integralLevel ℚ) f ≠ 0`) with:
+   - The full finite profile at that same marked frame, at every argument;
    - Exact simultaneous Hecke eigenform equations
      `sectionHecke (Places.integralLevel ℚ) (heckeElement ℚ 1 bad (v, j)) f = target M bad (v, j) • f`
      at EVERY good place `v : Site bad` and ALL `j : Fin 3`;
@@ -722,6 +723,7 @@ theorem unconditional_surface_modularity (A : Surface.Variety) [GrpObj A] [IsPro
         adelic K f ≠ 0 ∧
         (∀ (v : Site bad) (j : Fin 3),
           sectionHecke K (heckeElement ℚ 1 bad (v, j)) f = target M bad (v, j) • f) ∧
+        f.val (point (origin x y)) = globalProfile M bad ∧
         (∀ z ∈ Subgroup.center (Global ℚ), ∀ g : Global ℚ,
           adelic K f (z * g) = multiplierNorm ℚ z * adelic K f g) ∧
         (∃ J, realizes K f J) ∧
@@ -738,9 +740,10 @@ theorem unconditional_surface_modularity (A : Surface.Variety) [GrpObj A] [IsPro
   obtain ⟨x, y, hindep⟩ := exists_pair
   have hprof := globalProfile_finiteProfile M bad
   let f : sections K := extendSection K hindep hprof.1 hprof.2.1
+  have profile : f.val (point (origin x y)) = globalProfile M bad :=
+    funext (at_origin hindep hprof.1)
   have hone : f.val (point (origin x y)) 1 = 1 := by
-    change extend x y (globalProfile M bad) (point (origin x y)) 1 = 1
-    rw [funext (at_origin hindep hprof.1)]; exact globalProfile_one M bad
+    rw [profile, globalProfile_one]
   have hne_sec : f ≠ 0 := fun h0 => one_ne_zero (hone.symm.trans (by rw [h0]; rfl))
   have had_ne : adelic K f ≠ 0 := fun h0 => hne_sec (adelic_injective K (h0.trans (map_zero _).symm))
   have hcent : ∀ z ∈ Subgroup.center (Global ℚ), ∀ g : Global ℚ,
@@ -809,7 +812,7 @@ theorem unconditional_surface_modularity (A : Surface.Variety) [GrpObj A] [IsPro
     exact finprod_mul_distrib (finite_weights (multiplier 𝔸ᶠ[ℚ] c)) (globalProfile_finSupp M bad b)
   refine ⟨M, bad, hM, intrinsic_readings A M, hgood, hsurv, huniq, x, y, f, hone, had_ne,
     fun v j => extend_hecke K (heckeElement ℚ 1 bad) (target M bad) hindep hprof (v, j),
-    hcent, section_constituent K f hne_sec, fun v => ?_⟩
+    profile, hcent, section_constituent K f hne_sec, fun v => ?_⟩
   have hpi := ((fibre M v.val).point_identities (fun j => target M bad (v, j))).mpr rfl
   exact ⟨hpi.2.1, hpi.2.2⟩
 

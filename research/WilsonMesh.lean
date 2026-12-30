@@ -18,57 +18,8 @@ local notation "L" => Places.integralLevel ℚ
 local notation "op" => Places.integralLevel_isOpen ℚ
 local notation "hc" => Places.integralLevel_isCompact ℚ
 
-structure MarkedSection {X : Surface.Variety} (M : Model X) (bad : Finset Place) where
-  frame : Arch ℚ
-  form : sections L
-  unit : form.val (point frame) 1 = 1
-  eigen : ∀ i : Test bad, sectionHecke L (heckeElement ℚ 1 bad i) form =
-    PointCounts.target M bad i • form
-
 namespace MarkedSection
 variable {X : Surface.Variety} {M : Model X} {bad : Finset Place} (D : MarkedSection M bad)
-
-def digit (n e : ℕ) : ℚˣ := Units.mk0 (((n+1:ℕ) : ℚ)^e) (by positivity)
-def positionAt (n e : ℕ) : FiniteG := finiteMap ℚ (Central.scalar (digit n e))
-
-def depthAt (u : FiniteG) := cellIndex L op (DoubleCoset.mk L L u)
-
-def read (u : FiniteG) (extra : ℕ) :=
-  fineMean L op hc (depthAt u + extra) D.form (point D.frame) u
-
-theorem read_at (u : FiniteG) (extra : ℕ) :
-    D.read u extra = D.form.val (point D.frame) u :=
-  recover_all L op hc u _ (Nat.le_add_right _ _) _ _
-
-theorem scalar_read (n e extra : ℕ) :
-    D.read (positionAt n e) extra = (((n+1:ℕ) : ℂ)⁻¹)^(e*2) := by
-  have id := scalar_action D.form D.frame _ _ (Central.scalar_matrix (digit n e)) 1
-  rw [D.unit,mul_one] at id
-  have nz : ((digit n e).val : ℂ) ≠ 0 := by exact_mod_cast (digit n e).ne_zero
-  have w : (((n+1:ℕ) : ℂ)⁻¹)^(e*2) = (((digit n e).val : ℂ)^2)⁻¹ := by
-    change _ = ((((((n+1:ℕ) : ℚ)^e : ℚ) : ℂ)^2))⁻¹
-    rw [Rat.cast_pow,Rat.cast_natCast,pow_mul,inv_pow,inv_pow]
-  rw [read_at,w,← mul_one ((((digit n e).val : ℂ)^2)⁻¹),id,
-    inv_mul_cancel_left₀ (pow_ne_zero 2 nz)]
-  rfl
-
-theorem hecke (a : Thread (allDown M bad)) (t : Test bad) (u : FiniteG)
-    (extra : FiniteG → ℕ) :
-    (∑ j, D.read (u * stepAt L (heckeElement ℚ 1 bad t) j)
-      (extra (u * stepAt L (heckeElement ℚ 1 bad t) j))) =
-      PointCounts.readings M bad a t * D.read u (extra u) := by
-  simp only [read_at,PointCounts.readings_eq]
-  rw [step_eq_move L (heckeElement ℚ 1 bad) (D.form.val (point D.frame)) t u]
-  exact (restrict_finite L (heckeElement ℚ 1 bad) (PointCounts.target M bad)
-    D.form D.eigen D.frame).2.2 t u
-
-def weight (N d extra : ℕ) := D.read (positionAt (N+1) (2*d)) extra
-
-theorem mesh_weight (g : GaugeGroup) (s : ℝ) (N d extra : ℕ) :
-    D.weight N d extra = ((family g s).mesh N : ℂ) ^ (4*d) := by
-  rw [weight,scalar_read,show 2*d*2 = 4*d by omega]
-  change _ = (((((N+2:ℕ) : ℝ)⁻¹ : ℝ) : ℂ) ^ (4*d))
-  rw [Complex.ofReal_inv,Complex.ofReal_natCast]
 
 def uvWeight (i extra : ℕ) :=
   (D.read (positionAt i 4) extra).re * Real.log ((i:ℝ)+1)^2

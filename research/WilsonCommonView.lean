@@ -1,4 +1,10 @@
-import research.WilsonSignedCapacity
+import Implementation.Substitutions.OracleRealization
+import research.WilsonMovingSection
+import research.WilsonActiveInterval
+import research.WilsonGroupOrders
+import research.WilsonGridFields
+import research.WilsonSpectralSpace
+import research.WilsonSpatialKernel
 
 /-! Common Wilson data for every good-place chart, with the mesh and
 the volume refinement fixed before choosing a place. -/
@@ -7,6 +13,7 @@ open Foundations.Logic.Survival WilsonSlots
 open Foundations.NumberTheory.AbelianSurfaces
 open Scalar Scalar.Betti Scalar.ArithmeticDiagram PointCounts ATG
 open Foundations.Substitutions.WilsonTick CloverNative CloverNative.Assembly
+open Foundations.Substitutions.OracleRealization
 open NativePisotInterface.Singular.Past.Wilson Repoint CrossTime
 open MeasureTheory Filter Topology _root_.YangMills NumberField
 open scoped Classical NumberField.AdeleRing
@@ -15,71 +22,7 @@ noncomputable section
 variable {A : Surface.Variety} (M : Model A) {bad : Finset Place} (v : PointCounts.Site bad)
 
 /-- There are available charts outside any prescribed finite set. -/
-theorem fresh_chart (bad : Finset Place) : Nonempty (PointCounts.Site bad) := by
-  let e : ATG.Prime ≃ Nat.Primes := Rat.HeightOneSpectrum.primesEquiv
-  let index := fun u : Place => (e (placeSpectrum ℚ u)).val
-  obtain ⟨p,hp,prime⟩ := Nat.exists_infinite_primes (bad.sup index + 1)
-  let w := e.symm ⟨p,prime⟩
-  let u : Place := ⟨w.asIdeal,w.isMaximal⟩
-  have eq : index u = p :=
-    congrArg Subtype.val (e.apply_symm_apply ⟨p,prime⟩)
-  refine ⟨PointCounts.site u ?_⟩
-  intro hit
-  have le := Finset.le_sup (f := index) hit
-  rw [eq] at le
-  exact (Nat.not_succ_le_self _) (hp.trans le)
-
-section Integral
-open SpinSheets
-local notation "R" => 𝔸ᶠ[ℚ]
-
-/-- Separation survives passage from level four to the actual integral
-level of the Hecke equations. -/
-private theorem integral_separation (k : ℕ) (i j : Fin (k+1)) (hij : i < j)
-    (eq : (QuotientGroup.mk (incoming v k i) : FiniteG ⧸ Places.integralLevel ℚ) =
-      QuotientGroup.mk (incoming v k j)) : False := by
-  let t := tower v (k+1)
-  let x := (rep v.val i.val).val
-  let y := (rep v.val j.val).val
-  let h := (incoming v k i)⁻¹ * incoming v k j
-  have mem : h ∈ Places.integralLevel ℚ := QuotientGroup.eq.mp eq
-  have rel : (x⁻¹ * y) * t = t * h := by
-    change x⁻¹ * y * t = t * ((x * t)⁻¹ * (y*t))
-    simp only [_root_.mul_inv_rev,mul_assoc,mul_inv_cancel_left]
-  let a := (standard R h).val (.inr 0) (.inl 0)
-  have mat := congrArg (fun z => (standard R z).val (.inr 0) (.inl 0)) rel
-  change (standard R (x⁻¹*y*t)).val (.inr 0) (.inl 0) =
-    (standard R (t*h)).val (.inr 0) (.inl 0) at mat
-  rw [map_mul,map_mul,Units.val_mul,Units.val_mul] at mat
-  change ((standard R ((shear (entry v.val i.val))⁻¹ * shear (entry v.val j.val))).val *
-    (standard R (tower v (k+1))).val) (.inr 0) (.inl 0) =
-    ((standard R (tower v (k+1))).val * (standard R h).val) (.inr 0) (.inl 0) at mat
-  rw [shear_sub,spin_matrix,Matrix.mul_diagonal,Matrix.diagonal_mul] at mat
-  have clean : entry v.val j.val - entry v.val i.val =
-      (localUniformizer ℚ v.val).val ^ depth v.val (k+1) * a := by
-    simpa [SpinSheets.lower,a] using mat
-  have cap : Valued.v (a (loc v.val)) ≤ 1 := mem.1 _ _ (loc v.val)
-  have ev := congrArg (fun u : R => u (loc v.val)) clean
-  change entry v.val j.val (loc v.val) - entry v.val i.val (loc v.val) =
-    πv v.val ^ depth v.val (k+1) * a (loc v.val) at ev
-  have lt {d e : ℕ} (de : d < e) :
-      WithZero.exp (-(depth v.val e : ℤ)) < WithZero.exp (-(depth v.val d : ℤ)) :=
-    WithZero.exp_lt_exp.mpr (neg_lt_neg (Int.ofNat_lt.mpr (Nat.add_lt_add_left de _)))
-  rw [entry_local,entry_local] at ev
-  have cmp := congrArg (fun z : FieldAt v => Valued.v z) ev
-  rw [Valuation.map_sub_eq_of_lt_right _ (by rw [val_pow,val_pow]; exact lt hij),
-    map_mul,val_pow,val_pow] at cmp
-  exact (lt i.isLt).not_ge (cmp.trans_le (mul_le_of_le_one_right zero_le cap))
-
-theorem indexed_integral (k : ℕ) :
-    Function.Injective (fun i : Fin (k+1) => (QuotientGroup.mk (incoming v k i) :
-      FiniteG ⧸ Places.integralLevel ℚ)) := by
-  intro i j eq
-  rcases lt_trichotomy i j with lt|e|gt
-  · exact (integral_separation v k i j lt eq).elim
-  · exact e
-  · exact (integral_separation v k j i gt eq.symm).elim
-end Integral
+theorem fresh_chart (bad : Finset Place) : Nonempty (PointCounts.Site bad) := fresh_site bad
 
 section Common
 attribute [local instance] levelSheets
@@ -93,14 +36,14 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
     (A₀ : History.Family g s) (W : Recut.Tables) :
     ∃ (N : Model X) (exc : Finset Place), N.Pointed ∧ Nonempty (PointCounts.Site exc) ∧
       CompleteSurvival.{0,0} (allDown N exc) ∧ (∃! _a : Thread (allDown N exc), True) ∧
-      ∃ D : MarkedSection N exc,
+      ∃ D : MarkedSection N exc, ∃ history : Thread (Fine.forgetGrid g s),
       ∃ m : ℕ → ℕ, ∃ hm : StrictMono m, ∃ F : ℕ → ℝ → ℝ,
       ∃ row base : ℕ → History.Law, ∃ rows : Bands.Rows,
         WilsonRegularity (Orbit.meshModel g s m hm) ∧ Mesh g s m F ∧
         ∀ p : ℕ → ℕ, StrictMono p → ∃ q : ℕ → ℕ, StrictMono q ∧
         ∃ S : Row g s m (p ∘ q) hm F,
         ∃ K : Record (allWords (grid g s) A₀) W S row base rows,
-        ∃ B : Action (grid g s) A₀ K, Nonempty (Translation B) ∧
+        ∃ B : Action (grid g s) A₀ K, ∃ Q : Translation B,
         ∃ U : rightHalf → ℂ,
           (∀ r, ∀ hr : 0 < r, U (realPoint r hr) = (S.timeRead r : ℂ)) ∧
           (∀ i extra, D.uvWeight i extra *
@@ -120,9 +63,23 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
                   PointCounts.target N exc t * rowAt N w k (g := g) (s := s) x i b a u) ∧
             CompleteSurvival.{0,0} (down N w g s) ∧
             ∃! h : Thread (down N w g s),
-              Fine.FullReadings g s ((historyEquiv N w g s).symm h) ∧
+              (historyEquiv N w g s).symm h = history ∧
+              Fine.FullReadings g s history ∧
+              Fine.SelectedOrders g s history m (p ∘ q) S.answers ∧
               (∀ a : Thread (allDown N exc), SignedCapacity.Changing ((historyEquiv N w g s).symm h) D a ∧
                 SignedCapacity.MeshReadings ((historyEquiv N w g s).symm h) D K a) ∧
+              SheetReadings D w h ∧
+              D.MovingRead w h K ∧
+              D.TranslationRead ((historyEquiv N w g s).symm h) ∧
+              D.SignedTotals ((historyEquiv N w g s).symm h) ∧
+              D.GroupOrders ((historyEquiv N w g s).symm h) K ∧
+              D.FieldTables w h ∧
+              D.Active ((historyEquiv N w g s).symm h) ∧
+              (∃! c, D.TableScale ((historyEquiv N w g s).symm h) c) ∧
+              CanonicalSpace B Q hg hs ((historyEquiv N w g s).symm h) ∧
+              SpatialRead B Q hg hs ((historyEquiv N w g s).symm h) ∧
+              MotionRead B Q hg hs ((historyEquiv N w g s).symm h) ∧
+              RefinementRead ((historyEquiv N w g s).symm h) m (p ∘ q) ∧
               scaleSet ((historyEquiv N w g s).symm h) m (p ∘ q) = {c | S.Calibrated c} ∧
               SplitRead D ((historyEquiv N w g s).symm h) m (p ∘ q) S.spectrum
                 (diagonal K.law) (SpaceTime.LocalHull.price S) ∧
@@ -135,25 +92,28 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
                   T.Reconstructed ∧ T.OperatorProductExpansion ∧ T.TraceTest) ∧
               ∀ c, S.Calibrated c ↔
                 0 < c ∧ UVRead (fun r => c^2 * timeReadOf U r) (CloverNative.target g) := by
-  obtain ⟨N,exc,pt,_,_,surv,unique,x,y,f,unit,_,act,_⟩ := unconditional_surface_modularity X
-  let D : MarkedSection N exc := ⟨origin x y,f,unit,fun i => act i.1 i.2⟩
+  obtain ⟨N,exc,pt,site,surv,unique,D,history,charts⟩ := oracle_ym_wilson_realization X g hg hs
   obtain ⟨m,hm,F,row,base,rows,reg,mesh,pick⟩ := Orbit.selection_two hg hs A₀ W
-  refine ⟨N,exc,pt,fresh_chart exc,surv,unique,D,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
+  refine ⟨N,exc,pt,site,surv,unique,D,history,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
   obtain ⟨q,hq,S,K,B,⟨Q⟩,_⟩ := pick p hp
-  refine ⟨q,hq,S,K,B,⟨Q⟩,axis S,axis_real S,?_,fun w => ?_⟩
+  refine ⟨q,hq,S,K,B,Q,axis S,axis_real S,?_,fun w => ?_⟩
   · intro i extra
     rw [D.uv_weight,axis_real,Complex.ofReal_re,exact_diagonal K]
-  obtain ⟨finite,full,⟨h,⟨ok,_⟩,_⟩⟩ := wilson_equivalence N w g s hs
+  obtain ⟨full,h,⟨same,oracle⟩,_⟩ := charts w
+  have ok := Fine.fullReadingsAt g s hs history
+  have orders : Fine.SelectedOrders g s history m (p ∘ q) S.answers :=
+    Fine.selectedOrders g s hg hs history S (r := id) strictMono_id
   have hit := axis_reads N w K hg hs h
-  refine ⟨fun k => ⟨indexed_integral w k,(finite k).2.1,(finite k).2.2.1,(finite k).2.2.2,
+  have finite := oracle.2.1
+  refine ⟨fun k => ⟨(finite k).1,(finite k).2.1,(finite k).2.2.1,(finite k).2.2.2.1,
     row_hecke N w (g := g) (s := s) k⟩,full,h,
-    ⟨ok,(fun a => ⟨SignedCapacity.changing _ D a,SignedCapacity.mesh_readings _ D K hs a⟩),
+    ⟨same,ok,orders,(fun a => ⟨SignedCapacity.changing _ D a,SignedCapacity.mesh_readings _ D K hs a⟩),
+      oracle,D.moving_read w h K hg hs,D.translation_read _ hs,D.signed_totals _ hs,D.group_orders _ K hs,
+      D.field_tables w h hs,D.active _ hg hs,D.table_scale _ hg hs,
+      canonical_space B Q hg hs _,spatial_readings B Q hg hs _,motion_read B Q hg hs _,refinement_read B Q hg hs _,
       scales_from_history B Q hg hs _,split_read B Q hg hs D _,fun V => ⟨fun hv => reads_unique N w h hv hit,fun eq => eq.symm ▸ hit⟩,
       properties_iff N w hs h m hm (p ∘ q),calibration_iff N w K hg hs h hit⟩,?_⟩
-  intro b hb
-  apply (historyEquiv N w g s).symm.injective
-  obtain ⟨_,_,one⟩ := Fine.fullReadings g s hs
-  exact (one _ hb.1).trans (one _ ok).symm
+  exact fun y hy => (historyEquiv N w g s).symm.injective (hy.1.trans same.symm)
 end Common
 
 #print axioms fresh_chart

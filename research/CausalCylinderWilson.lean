@@ -1,3 +1,4 @@
+import Foundations.Substitutions.WilsonTick.RavelWilsonPrior
 import research.CausalCylinder
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeWholeSource
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeUVMaximum
@@ -72,25 +73,6 @@ theorem combined (x y : Site l)
   rw [fourth,mass,mul_div_cancel_left₀ _ (by norm_num : (4:ℝ) ≠ 0)]
 
 open CloverNative
-def nativeLaw (g : GaugeGroup) (slope : ℝ) (N p : ℕ) :=
-  let W := ravelWilsonFamily g slope
-  wilsonLaw g (ravelLattice g slope N p) (W.beta N p) W.haar
-
-theorem native_mean (g : GaugeGroup) (slope : ℝ) (N p : ℕ)
-    (x : Site (ravelLattice g slope N p)) :
-    (∫ U, cloverEnergy x U ∂nativeLaw g slope N p) = sliceMean (nativeLaw g slope N p) := by
-  let W := ravelWilsonFamily g slope
-  have : IsProbabilityMeasure W.haar := W.probability
-  have : W.haar.IsHaarMeasure := W.invariantHaar
-  exact clover_mean W.haar (ravel_lattice_even (g := g) slope N p) (ravel_h_ge N p) x
-
-instance native_probability (g : GaugeGroup) (slope : ℝ) (N p : ℕ) :
-    IsProbabilityMeasure (nativeLaw g slope N p) := by
-  let W := ravelWilsonFamily g slope
-  have : IsProbabilityMeasure W.haar := W.probability
-  change IsProbabilityMeasure (wilsonLaw g (ravelLattice g slope N p) (W.beta N p) W.haar)
-  infer_instance
-
 def moment (g : GaugeGroup) (slope c : ℝ) (N p i : ℕ) :=
   (c * CloverNative.scale g slope N p)^2 *
     fourth (nativeLaw g slope N p) 0 (tsite _ i)

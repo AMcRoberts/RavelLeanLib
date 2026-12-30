@@ -1,49 +1,56 @@
 /- Ravel Project, various models -/
-import Foundations.Substitutions.Evolution.TrackMass
-import Foundations.Substitutions.Evolution.CarrierFeedback
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeParity
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeFamily
+import Foundations.Substitutions.Model.MassGeometryResponse
+import Foundations.Substitutions.Model.TraceLens
 
-/-! Local detector comparisons in a four-axis causal chart. -/
+/-! YM-backed local observer mass, calibration, and gravity-lensing readout,
+replacing legacy finite track-mass ratios with `CloverNative` + `MassGeometryResponse`
++ `TraceLens`. -/
 namespace Foundations.Substitutions.Evolution.ObserverMass
-open TrackMass CausalSectors BoundaryClock Matrix Foundations.Substitutions.Model
+
+open Foundations.Substitutions.WilsonTick
+open Foundations.Substitutions.WilsonTick.CloverNative
+open Foundations.Substitutions.Model
+open MeasureTheory Filter _root_.YangMills
+
 noncomputable section
 
-/-- A complete intake always has a tight face. -/
-theorem tight_port {S : Finset (Addr 4)} {u : Fin 4 → ℝ} (cut : ConvexCut S)
-    (x : Addr 4) (mem : x ∈ S) (active : 0 < date S u x) :
-    ∃ i : Fin 4, x - Pi.single i 1 ∈ S ∧
-      date S u x - date S u (x - Pi.single i 1) - u i = 0 := by
-  obtain ⟨p,h,i,e,t⟩ := date_no_idle cut u x mem active
-  exact ⟨i,by rw [e,add_sub_cancel_right]; exact h,
-    by rw [e,add_sub_cancel_right]; rw [e] at t; linarith⟩
+/-- Calibrated YM observer ratio: multiplying the axial readout by `scaleA` recovers the
+universal Lie-algebra continuum amplitude `CloverNative.target g * CloverNative.read`. -/
+theorem ym_calibrated_readout (g : GaugeGroup) (hg : g.IsSimple) {slope : ℝ} (hs : 0 < slope)
+    {scaleA : ℝ} (hScale : 0 < scaleA) :
+    ∃ c > 0, ∀ᶠ N in atTop, ∀ p n,
+      scaleA * CloverNative.axial g slope c N p n =
+        CloverNative.target g * CloverNative.read g slope N p n :=
+  CloverNative.calibrated hg hs hScale
 
-/-- A single-port probe at a noncentral lane of each co-moving profile.
-These are first moments in the track transfer model. -/
-theorem contact_readout :
-    energy rail ![0,1] = 5/9 ∧ energy fork ![0,1,0] = 5/9 ∧
-    energy fork ![0,0,1] = 5/9 := by
-  refine ⟨?_,?_,?_⟩
-  · linarith [rail_energy 0 1]
-  · linarith [fork_energy 0 1 0]
-  · linarith [fork_energy 0 0 1]
+/-- Uniform screened-Laplacian gravitational susceptibility under YM screening
+`μ := CloverNative.target g > 0`. -/
+theorem ym_uniform_gravity_readout {V E : Type*} [Fintype V] [DecidableEq V]
+    [Fintype E] [DecidableEq E] (g : GaugeGroup) (hg : g.IsSimple)
+    (source target : E → V) (weight : E → ℝ) (coupling density : ℝ) :
+    (geometryOperator source target weight (CloverNative.target g)).mulVec
+        (fun _ => gravitationalSusceptibility coupling (CloverNative.target g) * density) =
+      (fun _ => coupling * density) :=
+  geometry_uniform_response source target weight (CloverNative.target g)
+    (Wick.amplitude_positive hg).ne' coupling density
 
-def second {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) (v : Fin n → ℝ) :=
-  let b := (neutralHamiltonian 3 (fun _ => 1) C).mulVec v
-  dotProduct b b
+/-- Flat-clock degenerate routes break identically under any positive scaled potential
+`m • Φ` (`0 < m`). -/
+theorem ym_lens_tie_break {V E : Type*} (source target : E → V) (weight : E → ℝ)
+    (Φ : V → ℝ) (p q : List E)
+    (tie : traceCost source target weight 0 p = traceCost source target weight 0 q)
+    {m : ℝ} (hm : 0 < m) :
+    traceCost source target weight (m • Φ) p < traceCost source target weight (m • Φ) q ↔
+      traceCost source target weight Φ p < traceCost source target weight Φ q :=
+  positive_drive_order source target weight Φ p q tie hm
 
-theorem contact_second :
-    second rail ![0,1] = 29/81 ∧ second fork ![0,1,0] = 30/81 := by
-  have h : (2 : Fin 3) ≠ 1 := by decide
-  constructor <;> norm_num [second,rail,fork,neutralHamiltonian,neutralBoundary,
-    survivalMatrix,Matrix.mulVec,Matrix.mul_apply,dotProduct,Fin.sum_univ_succ,Matrix.one_apply,h]
-
-theorem same_mass_readout (s : ℝ) (pos : 0 < s) :
-    (energy rail ![0,1] / s) / (energy fork ![0,1,0] / s) = 1 := by
-  rw [contact_readout.1,contact_readout.2.1,div_self (by positivity)]
-
-/-- A common calibration cannot change a line ratio. -/
+/-- Common positive calibration invariance of positive energy/response ratios. -/
 theorem ratio_cancel (a b scale : ℝ) (positive : 0 < scale) :
-    (scale*a)/(scale*b)=a/b := by
-  exact mul_div_mul_left _ _ positive.ne'
+    (scale * a) / (scale * b) = a / b :=
+  mul_div_mul_left _ _ positive.ne'
 
 end
+
 end Foundations.Substitutions.Evolution.ObserverMass

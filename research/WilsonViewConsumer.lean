@@ -30,7 +30,7 @@ def rowAt (k : ℕ) (x : Fine.RowsAt g s k) (i : Fin (k+1)) (b : FiniteG) :
 theorem row_identity (k : ℕ) (x : Fine.RowsAt g s k) (i : Fin (k+1)) :
     rowAt M v k (g := g) (s := s) x i 1 = encode M v g s k x i := by
   funext a u
-  rw [rowAt,mul_one]
+  rw [rowAt,mul_one,encode_at]
   rfl
 
 theorem row_hecke (k : ℕ) (x : Fine.RowsAt g s k) (i : Fin (k+1)) (b : FiniteG)
@@ -38,7 +38,7 @@ theorem row_hecke (k : ℕ) (x : Fine.RowsAt g s k) (i : Fin (k+1)) (b : FiniteG
     (∑ r, rowAt M v k (g := g) (s := s) x i
       (b * stepAt L (heckeElement ℚ 1 bad t) r) a u) =
       PointCounts.target M bad t * rowAt M v k (g := g) (s := s) x i b a u := by
-  simp only [rowAt,← mul_assoc,← Finset.sum_mul,profile_action]
+  exact WilsonEquivalence.row_hecke M v k (fun _ => x i a u) i b t
 
 /-- This is the original Properties predicate at the original volume
 order, with its Wilson field expressed entirely using the encoded grid. -/

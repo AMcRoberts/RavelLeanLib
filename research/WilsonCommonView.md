@@ -4,13 +4,27 @@ The Lean entry point is [common_view](WilsonCommonView.lean) in
 `Foundations.Logic.Survival.ExactWilson.Modular`. Build the named target
 `research.WilsonCommonView` in the Wilson workspace.
 
-## The section used by the Wilson construction
+## The one shared history
 
-`common_view` takes the frame and normalized section returned by
-[unconditional_surface_modularity](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean)
+[oracle_ym_wilson_realization](../Implementation/Substitutions/OracleRealization.lean)
+uses the section returned by
+[unconditional_surface_modularity](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean).
+The theorem now exposes the equality of the whole marked finite profile
+with `globalProfile`. It fixes one `Fine.forgetGrid` thread before any
+choice of good place. Every sheet chart decodes to that thread.
+
+The definitions of the [prior](../Foundations/Substitutions/WilsonTick/RavelWilsonPrior.lean),
+[finite population](../Foundations/Substitutions/WilsonTick/RavelWilsonGrid.lean)
+and [sheet encoding](../Foundations/Substitutions/WilsonTick/RavelWilsonSheets.lean)
+live in Foundations. A row has nonzero coordinates only in the component
+indexed by its own arity, mesh and volume. Reading that component recovers
+the original row. The equality `onGrid_read` holds for every containing
+prefix and every section depth.
+
+`common_view` uses this same frame and normalized section
 before choosing any mesh or volume order. At this frame the central law
 gives the value $r^{-2}$ at a nonzero rational scalar $r$.
-[MarkedSection.mesh_weight](WilsonMesh.lean) uses $r=(N+2)^{2d}$ to
+[MarkedSection.mesh_weight](../Foundations/Substitutions/WilsonTick/RavelWilsonSheets.lean) uses $r=(N+2)^{2d}$ to
 obtain the entire mesh factor $(N+2)^{-4d}$. For reciprocal time
 $1/(i+1)$ the scalar $(i+1)^4$ gives $(i+1)^{-8}$. The squared logarithm
 in the UV weight remains the one in the challenge.
@@ -29,6 +43,31 @@ the mesh and volume limits for every fixed clipping threshold. The
 determinant gives the first threshold clearing a retained prefix. The
 ordering required by `TableQuiet` asks for control of later meshes
 after the threshold is fixed.
+
+[WilsonTranslationProjection](WilsonTranslationProjection.lean) reads
+the inverse lattice cardinality from the same section. For lattice side
+length $L$ the central scalar $L^2$ gives $L^{-4}$. Averaging over
+simultaneous translations of every insertion is an idempotent projection.
+Subtracting this average from a test gives an exactly zero signed reading
+for every grid, word and pointwise operation on its moment. This includes
+the full, clipped and complementary readings. The translation average
+itself still contributes.
+
+[WilsonExitTotals](WilsonExitTotals.lean) groups the remaining signed
+terms by the ceiling of the norm of the moment. The last group with
+nonzero total gives the least clearing cutoff on that grid, including
+any exact cancellation within a group. [WilsonGroupOrders](WilsonGroupOrders.lean)
+computes both ordered limits for any fixed finite complex combination
+of these groups. The constant mask selecting every group need not have
+finite support across grids.
+
+[WilsonGridFields](WilsonGridFields.lean) evaluates each finite prefix on
+one space of sample vectors. The square roots of the prior weights form
+a unit vacuum. One density operator accounts for the change of grid.
+Each insertion carries one mesh factor. The ordered product has the
+original signed Wilson reading as its normalized expectation. The
+conjugate multiplier gives the adjoint. The lifted operator satisfies
+the Hecke equations before taking the vacuum expectation.
 
 ## Finite correspondence
 
@@ -97,8 +136,15 @@ of sites. Comparing this with a centered action test gives one coupling
 cutoff for every volume. Strict reflection on three sites then gives a
 positive clover reading at address three. The proof uses exact Wilson
 integrals, order comparisons, and the existing reflection theorem.
-A fixed grid can recur in every longer prefix while the winning address
-varies across different grids.
+[active_interval](../Foundations/Substitutions/WilsonTick/RavelCloverNativeParity.lean)
+extends positivity to every axial separation from 2 through the lattice
+period minus 2. A single mesh threshold works for every volume.
+[WilsonActiveInterval](WilsonActiveInterval.lean) gives the unique positive
+scale whose finite rational supremum is the target.
+[WilsonMovingSection](WilsonMovingSection.lean) reads the selected continuum
+axis at positive radii and identifies the reciprocal samples with the
+diagonal on that record. The subsequent limit as the radius tends to
+zero is a separate requirement.
 
 ## Real time and the consumer
 
@@ -112,6 +158,28 @@ contains the spatially continuous component including its stationary
 part. The second accounts for the omitted component. `scale_unique`
 gives at most one positive calibration for these schedules.
 
+## The physical Hilbert space
+
+[WilsonMomentum](WilsonMomentum.lean) uses two independently chosen
+time indices at each spatial displacement. The mixed readings determine
+the matrix elements on a dense family of time states. Translated samples
+then determine the full four-momentum measure of the projected source.
+`refinement_read` proves that the two time measures, the momentum measure
+and the set of admissible UV normalizations are unchanged under further
+cofinal mesh and volume choices in the original order.
+
+For the recovered momentum measure $\mu$, the spectral space uses
+$\delta_0+\mu|_{\{0\}^c}$. [WilsonSpectralSpace](WilsonSpectralSpace.lean)
+constructs a unique unitary from this scalar $L^2$ space onto the native
+connected Hilbert space. The constant function goes to the vacuum plus
+the source. Its projection at zero gives the vacuum. A test packet
+restricted off zero maps to the native smeared vector. This unitary
+intertwines every translation and every measurable momentum projection.
+[WilsonOperatorSupport](WilsonOperatorSupport.lean) identifies precisely
+which measurable cuts annihilate the whole representation. These results
+do not supply the products of local field operators required by the
+higher correlation functions.
+
 [recover_axis](WilsonViewTrace.lean) recovers the positive-time reading
 from the complete sequence of decoded reflected pairs. It uses the actual
 nested Wilson mesh and volume limits. The sample times approach an interior
@@ -119,6 +187,11 @@ point of the right half-plane. The existing project uniqueness theorem
 then identifies the entire continuation in that class. The argument uses
 the spectral representation of the selected Wilson record. It does not
 assign a continuum limit to an isolated finite array.
+
+[WilsonSpatialKernel](WilsonSpatialKernel.lean) evaluates the displaced
+two-point reading on the scheduled pairs from the joint measure. At
+ordered placements the connected continuation subtracts precisely the
+stationary atom before multiplying by the square of the label.
 
 The arithmetic mark can index the Wilson probe on the native Hilbert
 space. [ModularWilson](ModularWilson.lean) proves that this keeps the

@@ -1,3 +1,4 @@
+import Foundations.Substitutions.WilsonTick.RavelWilsonSheets
 import Foundations.NumberTheory.AbelianSurfaces.PointCounts.SurfaceContinuity
 import research.ExactSurvivalReadings
 import research.CausalCylinderSourceUltraviolet
@@ -19,8 +20,7 @@ variable {A : Surface.Variety} (M : Model A) (bad : Finset Place)
 
 local notation "P" => globalProfile M bad
 local notation "L" => Places.integralLevel ℚ
-local instance levelSheets (b : FiniteG) : Fintype (Sheets L b) :=
-  @Fintype.ofFinite _ (Places.integralLevel_sheets_finite ℚ b)
+attribute [local instance] levelSheets
 
 /-- Each Hecke correspondence acts on the probes with exactly the
 point-count eigenvalue, at every incoming position. -/

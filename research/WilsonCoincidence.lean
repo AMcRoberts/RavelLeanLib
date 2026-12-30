@@ -368,7 +368,7 @@ theorem common_coincidence
     (O : Local.Observer E) (hg : g.IsSimple) (hs : 0 < s)
     (A : History.Family g s) (W : Recut.Tables) :
     ∃ (N : Model X) (exc : Finset Place), Nonempty (PointCounts.Site exc) ∧
-    ∃ R₀ : MarkedSection N exc, ∃ P : LatticePool E, ∃ D : ℕ,
+    ∃ R₀ : MarkedSection N exc, ∃ history : Thread (Fine.forgetGrid g s), ∃ P : LatticePool E, ∃ D : ℕ,
       (∀ a : E.ι, ∃ j : (P.packet a).NC,
         P.offset j.val = Waiting.ReturnPair.stepVector 0 1) ∧
       (∀ k ≥ D, ∀ a : E.ι, ∀ j : (P.packet a).NC, 0 < fraction P a j k) ∧
@@ -419,9 +419,23 @@ theorem common_coincidence
             ∀ v : PointCounts.Site exc,
               CompleteSurvival.{0,0} (down N v g s) ∧
               ∃ h : Thread (down N v g s),
-                Fine.FullReadings g s ((historyEquiv N v g s).symm h) ∧
+                (historyEquiv N v g s).symm h = history ∧
+                Fine.FullReadings g s history ∧
+                Fine.SelectedOrders g s history m (p ∘ q) S.answers ∧
                 (∀ a : Thread (allDown N exc), SignedCapacity.Changing ((historyEquiv N v g s).symm h) R₀ a ∧
                   SignedCapacity.MeshReadings ((historyEquiv N v g s).symm h) R₀ K a) ∧
+                Foundations.Substitutions.OracleRealization.SheetReadings R₀ v h ∧
+                R₀.MovingRead v h K ∧
+                R₀.TranslationRead ((historyEquiv N v g s).symm h) ∧
+                R₀.SignedTotals ((historyEquiv N v g s).symm h) ∧
+                R₀.GroupOrders ((historyEquiv N v g s).symm h) K ∧
+                R₀.FieldTables v h ∧
+                R₀.Active ((historyEquiv N v g s).symm h) ∧
+                (∃! c, R₀.TableScale ((historyEquiv N v g s).symm h) c) ∧
+                CanonicalSpace B Q hg hs ((historyEquiv N v g s).symm h) ∧
+                SpatialRead B Q hg hs ((historyEquiv N v g s).symm h) ∧
+                MotionRead B Q hg hs ((historyEquiv N v g s).symm h) ∧
+                RefinementRead ((historyEquiv N v g s).symm h) m (p ∘ q) ∧
                 scaleSet ((historyEquiv N v g s).symm h) m (p ∘ q) = {c | S.Calibrated c} ∧
                 SplitRead R₀ ((historyEquiv N v g s).symm h) m (p ∘ q) S.spectrum
                   (diagonal K.law) (SpaceTime.LocalHull.price S) ∧
@@ -444,9 +458,9 @@ theorem common_coincidence
                   IsLUB (exitSignal P a j k ((historyEquiv N v g s).symm h) n t '' resolved n) 1 := by
   obtain ⟨P,small,nodes⟩ := Waiting.ReturnPair.step_pool (0 : Fin 4) 1 E (by decide) (by decide)
   obtain ⟨D,pos⟩ := uniform_release P
-  obtain ⟨N,exc,_,sites,_,_,R₀,m,hm,F,row,base,rows,reg,mesh,pick⟩ := common_view X g hg s hs A W
-  refine ⟨N,exc,sites,R₀,P,D,nodes,pos,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
-  obtain ⟨q,hq,S,K,B,⟨Q⟩,U,axisEq,uvEq,all⟩ := pick p hp
+  obtain ⟨N,exc,_,sites,_,_,R₀,history,m,hm,F,row,base,rows,reg,mesh,pick⟩ := common_view X g hg s hs A W
+  refine ⟨N,exc,sites,R₀,history,P,D,nodes,pos,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
+  obtain ⟨q,hq,S,K,B,Q,U,axisEq,uvEq,all⟩ := pick p hp
   have one (a : E.ι) : ∃ v : (P.packet a).NC → ℝ, ∃ e : ℝ,
       ∃ _ : Nonempty (P.packet a).NC,
         0 < massGap (P.packet a) ∧
@@ -503,8 +517,8 @@ theorem common_coincidence
       exact inv_pos.mpr (pow_pos (zero_lt_one.trans E.pisot.2.1) k)
     rw [timeReadOf, dif_pos ht, axisEq _ ht, Complex.ofReal_re]
     exact prism_read P _ B Q hs O i w k j (pos k hk _ j) u
-  · obtain ⟨_,full,h,⟨read,across,scales,split,unique,_,_⟩,_⟩ := all v
-    refine ⟨full,h,read,across,scales,split,unique,?_,
+  · obtain ⟨_,full,h,⟨same,read,orders,across,oracle,moving,projection,totals,grouped,fields,active,scale,canonical,spatialRead,motion,refinement,scales,split,unique,_,_⟩,_⟩ := all v
+    refine ⟨full,h,same,read,orders,across,oracle,moving,projection,totals,grouped,fields,active,scale,canonical,spatialRead,motion,refinement,scales,split,unique,?_,
       fun n t k hk c j => exit_saturation P c j k (pos k hk c j) _ n t,finite_peak P hg hs _⟩
     intro d n t
     obtain ⟨count,R,amp,answer⟩ := finite_smear hs ((historyEquiv N v g s).symm h) d n t

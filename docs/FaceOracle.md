@@ -1,79 +1,59 @@
-# Exact S-adic face descent
+# Face Oracle
 
-From the RavelLeanLib root run
+The native Lean executable tracks chronological substitutions, schedules pulse propagation and computes transport over integers and rationals. The command line and the proof library use the same typed root records.
 
-```sh
-scripts/build_face_oracle.sh
-.lake/build/bin/face-oracle input.json
+## Build and verify
+
+Run these commands from the RavelLeanLib root.
+
+```bash
+bash scripts/build_face_oracle.sh
+node scripts/test_face_scalar.mjs
 ```
 
-The build checks the kernel and its comparison proof, emits C in
-`.lake/build/face-oracle/` and links the program with Lean's native runtime.
-The executable reads one JSON request and writes a JSON response. It needs
-neither a Python interpreter nor a Lean elaborator at query time.
+The executable links the face, pulse, trace and Tate modules with
+[LinearOracle](../Implementation/Substitutions/LinearOracle.lean) and
+[FaceOracleMain](../Implementation/Substitutions/FaceOracleMain.lean).
+The CLI emits the original root tensors. It does not numerically evaluate a
+Yang–Mills measure or solve for a gravitational potential.
 
-## Request
+## Reading the same roots in Lean
 
-* `rules` is a nonempty array of substitutions. Each substitution is an
-  array of nonempty words of zero-based letter indices. The words are
-  indexed by the parent letter. Ordinary requests require the same incidence
-  matrix and every letter must occur. [Adelic requests](AdelicFaceOracle.md) also support varying nonsingular incidence matrices.
-* `actions` lists rule indices in chronological order. The empty list
-  selects the initial sheet.
-* `ideals` is a nonempty array of objects with `K`, a vector of positive
-  box sizes, and `cells`, an array of integer vectors in that box. Every
-  cell must have all its in-box immediate predecessors.
-* `queries` is an array of objects with `kind`, a letter index, and `u`,
-  an integer numerator vector. At depth n the numerator is M^n x.
-  Supply JSON integer literals, including for large and negative values.
+`evaluateLinearData` returns the response and the exact `RealizationData`
+used to serialize it. Each `RootThread` carries the run, sheet, root and
+target indices, multiplicity, displacement, class and transport matrix.
+`RootThread.values` supplies the integral and residue tensors.
 
-The array `records` follows the query order, including misses. Each record
-contains a sheet bit mask (first sheet is bit zero), a common prefix age
-(-1 if any sheet misses), and an array of per-sheet hits. Each hit is
-null or contains `origin`, `kind` and the zero-based occurrence `path` in
-reverse refinement order. Age measures ancestry, not elapsed physical time.
+[OracleRealization](../Implementation/Substitutions/OracleRealization.lean)
+reads those records through the same
+[Wilson grid](../Foundations/Substitutions/WilsonTick/RavelWilsonGrid.lean)
+and [marked section](../Foundations/Substitutions/WilsonTick/RavelWilsonSheets.lean)
+as [common_view](../research/WilsonCommonView.lean). The root-cell index
+selects the mesh offset, with the axial separation fixed at three. This is
+an indexing convention. The theorem `density_from_root` identifies that
+reading with the graph source at any recovery depth. The finite graph
+theorem uses the clover target as the screening parameter. Its potential
+is unique and positive for a connected graph with positive conductances
+and coupling.
 
-## Proof boundary
+In the Wilson workspace, the named target
+`Foundations.Substitutions.Evolution.FaceOracleAudit` checks the two
+dependency lists in [FaceOracleAudit](../Foundations/Substitutions/Evolution/FaceOracleAudit.lean).
+It checks the discrete functions and YM theorems separately. The CLI
+regression test checks the serialized tensors.
 
-[FaceOracle](../Foundations/Substitutions/Evolution/FaceOracle.lean)
-builds the columns of each successive ordered word by adding the previous
-columns with multiplicity. At a crossing only one subword needs descent.
-[FaceOracleProof](../Foundations/Substitutions/Evolution/FaceOracleProof.lean)
-defines the separate specification by full expansion to unit steps.
-`checked_observe` proves equality of the complete optional hit for any
-finite directive and any seed that passes the downward-closure check.
-`local_separability` proves the result cannot depend on both of two
-independent incomparable source cells when the directive and box are fixed.
+## Input and base output
 
-The proof concerns the Lean observation kernel. JSON handling, mask/age
-aggregation, code generation and the runtime are outside that theorem.
-The native port currently handles explicit directives and numerator
-addresses. Compressed directives, certified deep jumps and relative
-phase conversion remain in the Python implementation.
+Pass one JSON path to `.lake/build/bin/face-oracle`. Required top-level fields:
 
-To compare this executable with both the Python reference and independent
-forward expansion, run the following command from RavelLeanLib in the
-standard workspace layout.
+- `rules`: list of substitution rules (each rule is a list of letter image lists over `0 .. n-1`)
+- `actions`: chronological indices into `rules`
+- `ideals`: sheets `{ K: [...], cells: [...] }` specifying finite cut ideals
+- `queries`: occurrence lookups `{ u: [...], kind: j }`
 
-```sh
-python3 -B ../../../RavelMathPub/research/experiments/causal_sectors/check_oracle.py .lake/build/bin/face-oracle
-```
+Optional fields:
 
-## Passive and active response
+- `pulse`: `{ cells, runs, holds, watch?, openings? }` for parallel discrete pulse scheduling
+- `linear`: optional object enabling exact `ℤ`/`ℚ` linear aggregation, contacts, prefix replay, Smith/HNF invariants, and Wilson-equivalence quotient realization (see [Linear Face Oracle schema](ScalarFaceOracle.md))
 
-[CausalResponse](../Foundations/Substitutions/Evolution/CausalResponse.lean)
-compares the two readouts. For two distinct critical roots in the same
-chart, let the four source settings be 00, 01, 10 and 11. Their mixed
-response is the value at 11 minus the values at 10 and 01 plus the
-value at 00. Under a fixed directive and independent seed changes at
-those cells, every integer-valued observation of one returned face has
-zero mixed response. With all other roots advanced, the earliest
-completion indicator has mixed response one at exactly the tick before
-ordinary completion and zero at every other tick.
-
-The latter statement depends on the earliest unit-edge schedule. It
-does not say that the field selects that schedule. Both observations use
-the same two root coordinates. The theorem does not assert that each
-legal four-seed family is the dynamical history of the other readout.
-
-[Adelic trajectories](AdelicFaceOracle.md) adds ordered changing-matrix S-adic paths, place-by-place motion and pair comparisons. The native build now also requires PARI development files.
+The base response includes `frame`, `records`, and (when `pulse` is present) `pulseDates`, plus optional `pulseSnapshot`, `pulseOpenings`, and `linear`.
