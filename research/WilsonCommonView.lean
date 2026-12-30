@@ -1,4 +1,4 @@
-import research.WilsonViewConsumer
+import research.WilsonSignedCapacity
 
 /-! Common Wilson data for every good-place chart, with the mesh and
 the volume refinement fixed before choosing a place. -/
@@ -93,6 +93,7 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
     (A₀ : History.Family g s) (W : Recut.Tables) :
     ∃ (N : Model X) (exc : Finset Place), N.Pointed ∧ Nonempty (PointCounts.Site exc) ∧
       CompleteSurvival.{0,0} (allDown N exc) ∧ (∃! _a : Thread (allDown N exc), True) ∧
+      ∃ D : MarkedSection N exc,
       ∃ m : ℕ → ℕ, ∃ hm : StrictMono m, ∃ F : ℕ → ℝ → ℝ,
       ∃ row base : ℕ → History.Law, ∃ rows : Bands.Rows,
         WilsonRegularity (Orbit.meshModel g s m hm) ∧ Mesh g s m F ∧
@@ -102,7 +103,7 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
         ∃ B : Action (grid g s) A₀ K, Nonempty (Translation B) ∧
         ∃ U : rightHalf → ℂ,
           (∀ r, ∀ hr : 0 < r, U (realPoint r hr) = (S.timeRead r : ℂ)) ∧
-          (∀ i, zoomWeight (UV.Recut.radius i) *
+          (∀ i extra, D.uvWeight i extra *
             (U (realPoint _ (UV.Recut.radius_positive i))).re = diagonal K.law i) ∧
           ∀ w : PointCounts.Site exc,
             (∀ k, Function.Injective (fun i : Fin (k+1) =>
@@ -120,6 +121,11 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
             CompleteSurvival.{0,0} (down N w g s) ∧
             ∃! h : Thread (down N w g s),
               Fine.FullReadings g s ((historyEquiv N w g s).symm h) ∧
+              (∀ a : Thread (allDown N exc), SignedCapacity.Changing ((historyEquiv N w g s).symm h) D a ∧
+                SignedCapacity.MeshReadings ((historyEquiv N w g s).symm h) D K a) ∧
+              scaleSet ((historyEquiv N w g s).symm h) m (p ∘ q) = {c | S.Calibrated c} ∧
+              SplitRead D ((historyEquiv N w g s).symm h) m (p ∘ q) S.spectrum
+                (diagonal K.law) (SpaceTime.LocalHull.price S) ∧
               (∀ V, ReadsAxis N w h m (p ∘ q) V ↔ V = U) ∧
               (∀ T : Hierarchy (Orbit.meshModel g s m hm),
                 T.Properties (p ∘ q) ↔
@@ -129,18 +135,20 @@ theorem common_view (g : GaugeGroup) (hg : g.IsSimple) (s : ℝ) (hs : 0 < s)
                   T.Reconstructed ∧ T.OperatorProductExpansion ∧ T.TraceTest) ∧
               ∀ c, S.Calibrated c ↔
                 0 < c ∧ UVRead (fun r => c^2 * timeReadOf U r) (CloverNative.target g) := by
-  obtain ⟨N,exc,pt,_,_,surv,unique,_⟩ := unconditional_surface_modularity X
+  obtain ⟨N,exc,pt,_,_,surv,unique,x,y,f,unit,_,act,_⟩ := unconditional_surface_modularity X
+  let D : MarkedSection N exc := ⟨origin x y,f,unit,fun i => act i.1 i.2⟩
   obtain ⟨m,hm,F,row,base,rows,reg,mesh,pick⟩ := Orbit.selection_two hg hs A₀ W
-  refine ⟨N,exc,pt,fresh_chart exc,surv,unique,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
-  obtain ⟨q,hq,S,K,B,Q,_⟩ := pick p hp
-  refine ⟨q,hq,S,K,B,Q,axis S,axis_real S,?_,fun w => ?_⟩
-  · intro i
-    rw [axis_real,Complex.ofReal_re,exact_diagonal K]
+  refine ⟨N,exc,pt,fresh_chart exc,surv,unique,D,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
+  obtain ⟨q,hq,S,K,B,⟨Q⟩,_⟩ := pick p hp
+  refine ⟨q,hq,S,K,B,⟨Q⟩,axis S,axis_real S,?_,fun w => ?_⟩
+  · intro i extra
+    rw [D.uv_weight,axis_real,Complex.ofReal_re,exact_diagonal K]
   obtain ⟨finite,full,⟨h,⟨ok,_⟩,_⟩⟩ := wilson_equivalence N w g s hs
   have hit := axis_reads N w K hg hs h
   refine ⟨fun k => ⟨indexed_integral w k,(finite k).2.1,(finite k).2.2.1,(finite k).2.2.2,
     row_hecke N w (g := g) (s := s) k⟩,full,h,
-    ⟨ok,fun V => ⟨fun hv => reads_unique N w h hv hit,fun eq => eq.symm ▸ hit⟩,
+    ⟨ok,(fun a => ⟨SignedCapacity.changing _ D a,SignedCapacity.mesh_readings _ D K hs a⟩),
+      scales_from_history B Q hg hs _,split_read B Q hg hs D _,fun V => ⟨fun hv => reads_unique N w h hv hit,fun eq => eq.symm ▸ hit⟩,
       properties_iff N w hs h m hm (p ∘ q),calibration_iff N w K hg hs h hit⟩,?_⟩
   intro b hb
   apply (historyEquiv N w g s).symm.injective

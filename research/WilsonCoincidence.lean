@@ -368,7 +368,7 @@ theorem common_coincidence
     (O : Local.Observer E) (hg : g.IsSimple) (hs : 0 < s)
     (A : History.Family g s) (W : Recut.Tables) :
     ∃ (N : Model X) (exc : Finset Place), Nonempty (PointCounts.Site exc) ∧
-    ∃ P : LatticePool E, ∃ D : ℕ,
+    ∃ R₀ : MarkedSection N exc, ∃ P : LatticePool E, ∃ D : ℕ,
       (∀ a : E.ι, ∃ j : (P.packet a).NC,
         P.offset j.val = Waiting.ReturnPair.stepVector 0 1) ∧
       (∀ k ≥ D, ∀ a : E.ι, ∀ j : (P.packet a).NC, 0 < fraction P a j k) ∧
@@ -409,6 +409,8 @@ theorem common_coincidence
             TendstoUniformly (exitWords P O J (fun n => base (p (q n))))
               (TiledWords.read K.physical) atTop) ∧
           ∃ U : rightHalf → ℂ,
+            (∀ i extra, R₀.uvWeight i extra *
+              (U (realPoint _ (UV.Recut.radius_positive i))).re = diagonal K.law i) ∧
             (∀ i w k, D ≤ k → ∀ j : (P.packet (O.seq k)).NC, ∀ u : Moves,
               zoomWeight (prismRatio O i w k) * timeReadOf U (prismRatio O i w k) =
                 ((k : ℝ) * Real.log E.beta)^2 *
@@ -418,12 +420,17 @@ theorem common_coincidence
               CompleteSurvival.{0,0} (down N v g s) ∧
               ∃ h : Thread (down N v g s),
                 Fine.FullReadings g s ((historyEquiv N v g s).symm h) ∧
+                (∀ a : Thread (allDown N exc), SignedCapacity.Changing ((historyEquiv N v g s).symm h) R₀ a ∧
+                  SignedCapacity.MeshReadings ((historyEquiv N v g s).symm h) R₀ K a) ∧
+                scaleSet ((historyEquiv N v g s).symm h) m (p ∘ q) = {c | S.Calibrated c} ∧
+                SplitRead R₀ ((historyEquiv N v g s).symm h) m (p ∘ q) S.spectrum
+                  (diagonal K.law) (SpaceTime.LocalHull.price S) ∧
                 (∀ V, ReadsAxis N v h m (p ∘ q) V ↔ V = U) ∧
                 (∀ d n t, ∃ count, ∃ R : FiniteRow g s n t count,
                   R.amplitude = CloverNative.scale g s n t ∧
                   ∀ labels : Fin d → Bands.Token, ∀ test : WilsonFamily.SeparatedTest d, ∀ extra,
-                    Fine.tableSmear g s ((historyEquiv N v g s).symm h) n t labels test extra =
-                      ((family g s).mesh n : ℂ) ^ (4*d) *
+                    R₀.smear ((historyEquiv N v g s).symm h) n t labels test extra =
+                      R₀.weight n d extra *
                         ∑ z : Sites g s n t d, test (Bands.locate (family g s) n t z) *
                           R.word (traceNormalization g s n) labels z) ∧
                 (∀ n t, ∀ k ≥ D, ∀ a : E.ι, ∀ j : (P.packet a).NC,
@@ -437,9 +444,9 @@ theorem common_coincidence
                   IsLUB (exitSignal P a j k ((historyEquiv N v g s).symm h) n t '' resolved n) 1 := by
   obtain ⟨P,small,nodes⟩ := Waiting.ReturnPair.step_pool (0 : Fin 4) 1 E (by decide) (by decide)
   obtain ⟨D,pos⟩ := uniform_release P
-  obtain ⟨N,exc,_,sites,_,_,m,hm,F,row,base,rows,reg,mesh,pick⟩ := common_view X g hg s hs A W
-  refine ⟨N,exc,sites,P,D,nodes,pos,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
-  obtain ⟨q,hq,S,K,B,⟨Q⟩,U,axisEq,_,all⟩ := pick p hp
+  obtain ⟨N,exc,_,sites,_,_,R₀,m,hm,F,row,base,rows,reg,mesh,pick⟩ := common_view X g hg s hs A W
+  refine ⟨N,exc,sites,R₀,P,D,nodes,pos,m,hm,F,row,base,rows,reg,mesh,fun p hp => ?_⟩
+  obtain ⟨q,hq,S,K,B,⟨Q⟩,U,axisEq,uvEq,all⟩ := pick p hp
   have one (a : E.ι) : ∃ v : (P.packet a).NC → ℝ, ∃ e : ℝ,
       ∃ _ : Nonempty (P.packet a).NC,
         0 < massGap (P.packet a) ∧
@@ -463,7 +470,7 @@ theorem common_coincidence
     exact ⟨v,_,ne,px,ev,least,rfl,ep,unit,gram,read⟩
   choose modes energy spec using one
   refine ⟨q,hq,S,K,B,Q,modes,energy,spec,fun u => ?_,
-    fun k hk j => recover_state P _ B Q j k (pos k hk _ j),fun J => ?_,U,?_,fun v => ?_⟩
+    fun k hk j => recover_state P _ B Q j k (pos k hk _ j),fun J => ?_,U,uvEq,?_,fun v => ?_⟩
   · have sz : measuredSize P B Q O modes energy u = Assembly.size K.law := by
       funext n
       obtain ⟨_,_,_,_,_,ep,_,_,read⟩ := spec (O.seq n)
@@ -496,9 +503,13 @@ theorem common_coincidence
       exact inv_pos.mpr (pow_pos (zero_lt_one.trans E.pisot.2.1) k)
     rw [timeReadOf, dif_pos ht, axisEq _ ht, Complex.ofReal_re]
     exact prism_read P _ B Q hs O i w k j (pos k hk _ j) u
-  · obtain ⟨_,full,h,⟨read,unique,_,_⟩,_⟩ := all v
-    exact ⟨full,h,read,unique,finite_smear hs _,
+  · obtain ⟨_,full,h,⟨read,across,scales,split,unique,_,_⟩,_⟩ := all v
+    refine ⟨full,h,read,across,scales,split,unique,?_,
       fun n t k hk c j => exit_saturation P c j k (pos k hk c j) _ n t,finite_peak P hg hs _⟩
+    intro d n t
+    obtain ⟨count,R,amp,answer⟩ := finite_smear hs ((historyEquiv N v g s).symm h) d n t
+    refine ⟨count,R,amp,fun labels test extra => ?_⟩
+    rw [R₀.smear_exact,R₀.mesh_weight g s,answer]
 
 #print axioms uniform_release
 #print axioms recover_state

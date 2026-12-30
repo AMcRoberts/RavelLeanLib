@@ -4,6 +4,32 @@ The Lean entry point is [common_view](WilsonCommonView.lean) in
 `Foundations.Logic.Survival.ExactWilson.Modular`. Build the named target
 `research.WilsonCommonView` in the Wilson workspace.
 
+## The section used by the Wilson construction
+
+`common_view` takes the frame and normalized section returned by
+[unconditional_surface_modularity](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean)
+before choosing any mesh or volume order. At this frame the central law
+gives the value $r^{-2}$ at a nonzero rational scalar $r$.
+[MarkedSection.mesh_weight](WilsonMesh.lean) uses $r=(N+2)^{2d}$ to
+obtain the entire mesh factor $(N+2)^{-4d}$. For reciprocal time
+$1/(i+1)$ the scalar $(i+1)^4$ gives $(i+1)^{-8}$. The squared logarithm
+in the UV weight remains the one in the challenge.
+
+[SignedCapacity.commonDepth](WilsonSignedCapacity.lean) includes all
+sites, grid indices and Hecke sheets admitted so far. At that depth or
+any later one, `recover_all` recovers each individual entry of the
+section. Summing the central Hecke sheets and dividing by the nonzero
+reading on the all-place thread gives the same mesh factor. This holds
+when the place, mesh, arity and volume all change.
+
+The ATG carrier records the original signed readings and the threshold
+at which each leaves the population. `recentered` identifies both terms
+of the split with their original test weights. `mesh_readings` proves
+the mesh and volume limits for every fixed clipping threshold. The
+determinant gives the first threshold clearing a retained prefix. The
+ordering required by `TableQuiet` asks for control of later meshes
+after the threshold is fixed.
+
 ## Finite correspondence
 
 At cutoff $k$, the grid has $k+1$ rows. The index of a row specifies its
@@ -75,6 +101,16 @@ A fixed grid can recur in every longer prefix while the winning address
 varies across different grids.
 
 ## Real time and the consumer
+
+[WilsonMeshSpectrum](WilsonMeshSpectrum.lean) takes the original and
+spatially displaced reflected pairs on the same grids. Their signed
+difference is formed before passing through the chosen orders. The
+track indices $4n+1$ give samples at $4(n+1)$. Rescaling the energy
+coordinate by four and undoing it after integer-time recovery identifies
+the two measures uniquely. Their sum is the selected spectrum. The first
+contains the spatially continuous component including its stationary
+part. The second accounts for the omitted component. `scale_unique`
+gives at most one positive calibration for these schedules.
 
 [recover_axis](WilsonViewTrace.lean) recovers the positive-time reading
 from the complete sequence of decoded reflected pairs. It uses the actual
