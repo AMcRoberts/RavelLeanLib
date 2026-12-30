@@ -1,9 +1,8 @@
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeUVRaw
 import Foundations.Substitutions.WilsonTick.RavelBlockHaar
 import Mathlib.Probability.ProductMeasure
 import research.CausalCylinderSlotSymmetry
-import Mathlib.Analysis.Convex.Caratheodory
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import Foundations.Substitutions.WilsonTick.RavelWilsonSlotLaw
 namespace NativePisotInterface.Singular.Past.Wilson.Orbit.Cells
 open MeasureTheory Filter Topology YangMills Foundations.Substitutions.WilsonTick
 open CloverNative Bands Bands.Wordwise CloverNative.Assembly
@@ -11,53 +10,7 @@ open Waiting.ReturnPair.HistorySlots (slotSmear smear_exact slotMoment)
 open scoped Classical
 noncomputable section
 
-private theorem sample {Ω I : Type} [TopologicalSpace Ω] [CompactSpace Ω]
-    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] [Fintype I]
-    (μ : Measure Ω) [IsProbabilityMeasure μ] (f : Ω → I → ℂ) (hf : Continuous f) :
-    ∃ n : ℕ, ∃ w : stdSimplex ℝ (Fin n), ∃ u : Fin n → Ω,
-      ∀ i, (∫ U, f U i ∂μ) = ∑ j, (w.val j : ℂ) * f (u j) i := by
-  let D := Module.finrank ℝ (I → ℂ) + 1
-  let P (k : Fin (D+1)) (a : stdSimplex ℝ (Fin k.val) × (Fin k.val → Ω)) :=
-    ∑ j, a.1.val j • f (a.2 j)
-  have eq : convexHull ℝ (Set.range f) = ⋃ k, Set.range (P k) := by
-    ext y
-    constructor
-    · intro hy
-      obtain ⟨ι,inst,z,w,hz,ind,pos,one,total⟩ := eq_pos_convex_span_of_mem_convexHull hy
-      have bound : Fintype.card ι ≤ D :=
-        ind.card_le_finrank_succ.trans (Nat.add_le_add_right (Submodule.finrank_le _) 1)
-      let k : Fin (D+1) := ⟨Fintype.card ι,Nat.lt_succ_of_le bound⟩
-      let e : Fin k.val ≃ ι := (Fintype.equivFin ι).symm
-      choose u hit using fun i => hz (Set.mem_range_self (f := z) i)
-      let b : stdSimplex ℝ (Fin k.val) :=
-        ⟨w ∘ e,fun j => (pos _).le,(Equiv.sum_comp e w).trans one⟩
-      refine Set.mem_iUnion.mpr ⟨k,⟨(b,u ∘ e),?_⟩⟩
-      change (∑ j, w (e j) • f (u (e j))) = y
-      simp_rw [hit]
-      exact (Equiv.sum_comp e (fun i => w i • z i)).trans total
-    · intro hy
-      obtain ⟨k,a,rfl⟩ := Set.mem_iUnion.mp hy
-      exact mem_convexHull_of_exists_fintype a.1.val (f ∘ a.2)
-        a.1.property.1 a.1.property.2 (fun j => Set.mem_range_self _) rfl
-  have closed : IsClosed (convexHull ℝ (Set.range f)) := by
-    rw [eq]
-    apply isClosed_iUnion_of_finite
-    intro k
-    have c : Continuous (P k) := continuous_finsetSum _ fun j _ =>
-      ((continuous_apply j).comp (continuous_subtype_val.comp continuous_fst)).smul
-        (hf.comp ((continuous_apply j).comp continuous_snd))
-    exact (isCompact_range c).isClosed
-  have hi : Integrable f μ := hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have mem := (convex_convexHull ℝ (Set.range f)).integral_mem closed
-    (Eventually.of_forall fun x => subset_convexHull ℝ _ (Set.mem_range_self (f := f) x)) hi
-  rw [eq] at mem
-  obtain ⟨k,a,h⟩ := Set.mem_iUnion.mp mem
-  refine ⟨k.val,a.1,a.2,fun i => ?_⟩
-  have ci (j : I) : Integrable (fun U => f U j) μ :=
-    ((continuous_apply j).comp hf).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  rw [← eval_integral (f := f) ci i,← h]
-  simp [P,Finset.sum_apply,Complex.real_smul]
-#print axioms sample
+open Foundations.Logic.Survival.SlotBalance
 
 variable {s : ℝ}
 open Waiting.ReturnPair.HistorySlots (moment_exact)
@@ -159,7 +112,8 @@ theorem together (I : K → Type) [∀ k, Fintype (I k)]
   have cg : Continuous G := continuous_pi fun a =>
     (Complex.continuous_ofReal.comp (density_cont g s _ _)).mul
       ((hc a.1 a.2).comp (restrict_cont g s _ _))
-  obtain ⟨n,w,V,h⟩ := sample (prior g s) G cg
+  obtain ⟨n,w,V,_,h⟩ := realize G _ (prior g s).support
+    (Measure.nonempty_support (μ := prior g s) (NeZero.ne _)) (support_balance (prior g s) G cg)
   refine ⟨n,w,V,?_⟩
   intro k a
   have exactH (i : Option (I k)) :

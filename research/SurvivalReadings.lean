@@ -1,3 +1,6 @@
+import research.CausalCylinderSlotQuadrature
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeUVRaw
+import Foundations.Substitutions.WilsonTick.RavelCloverNativePopulation
 import research.FiniteSurvivalSlots
 import research.CausalCylinderEvolution
 import research.CausalCylinderFullPopulation
@@ -1228,21 +1231,73 @@ abbrev Grid := ℕ × ℕ × ℕ
 abbrev Values (z : Grid) :=
   (Fin z.1 → Bands.Token) → Sites g s z.2.1 z.2.2 z.1 → ℂ
 
-def evaluate {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → NativePisotInterface.Singular.Past.Wilson.Orbit.Cells.Refinement.Field g)
-    (z : Grid) : Values g s z :=
-  fun v x => ∑ b, ((w.val b * density g s z.2.1 z.2.2 (V b) : ℝ) : ℂ) *
-    ∏ j, (family g s).insertion z.2.1 z.2.2 (v j) (x j)
-      (restrict g s z.2.1 z.2.2 (V b))
+abbrev ConfigStream (g : GaugeGroup) :=
+  NativePisotInterface.Singular.Past.Wilson.Orbit.Cells.Refinement.Field g
 
-def agrees {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → NativePisotInterface.Singular.Past.Wilson.Orbit.Cells.Refinement.Field g) (z : Grid) :=
-  (∑ b, w.val b * density g s z.2.1 z.2.2 (V b)) = 1 ∧
+def population {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → ConfigStream g)
+    (z : Grid) : FiniteRow g s z.2.1 z.2.2 n :=
+  ⟨w,fun b => restrict g s z.2.1 z.2.2 (V b)⟩
+
+/-- Only finite sums, products, the UV cell maximum and the original
+trace coefficient are used to evaluate the entire retained row. -/
+def evaluate {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → ConfigStream g)
+    (z : Grid) : Values g s z :=
+  fun v x => (∏ i, FiniteRow.original (traceNormalization g s z.2.1) (v i)) *
+    (population g s w V z).word 1 v x
+
+theorem evaluate_word {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → ConfigStream g)
+    (z : Grid) (v : Fin z.1 → Bands.Token) (x : Sites g s z.2.1 z.2.2 z.1) :
+    evaluate g s w V z v x =
+      (population g s w V z).word (traceNormalization g s z.2.1) v x :=
+  ((population g s w V z).factor_word _ v x).symm
+
+/-- The finite tests identifying a population with the native source.
+They are taken on the same field configurations as every word. -/
+def recordsUV {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → ConfigStream g) (z : Grid) :=
+  let R := population g s w V z
+  R.partition = wilsonPartition (ravelLattice g s z.2.1 z.2.2)
+    ((ravelWilsonFamily g s).beta z.2.1 z.2.2) (ravelWilsonFamily g s).haar ∧
+  R.center = sliceMean (nativeLaw g s z.2.1 z.2.2) ∧
+  ∀ k ∈ UVCells.slots z.2.1, R.pair (2*k+1) = CloverNative.raw g s z.2.1 z.2.2 (2*k+1)
+
+def agrees {n : ℕ} (w : stdSimplex ℝ (Fin n)) (V : Fin n → ConfigStream g) (z : Grid) :=
+  recordsUV g s w V z ∧
   ∀ a : Letters z.1, ∀ x : Sites g s z.2.1 z.2.2 z.1,
     evaluate g s w V z (basis ∘ a) x =
       (family g s).finiteMoment z.2.1 z.2.2 (basis ∘ a) x
 
+theorem evaluate_eq (hs : 0 < s) {n : ℕ} {w : stdSimplex ℝ (Fin n)} {V : Fin n → ConfigStream g}
+    (z : Grid) (data : recordsUV g s w V z) (v : Fin z.1 → Bands.Token)
+    (x : Sites g s z.2.1 z.2.2 z.1) :
+    evaluate g s w V z v x =
+      ∑ b, ((w.val b * Orbit.Cells.Refinement.density g s z.2.1 z.2.2 (V b) : ℝ) : ℂ) *
+        ∏ j, (family g s).insertion z.2.1 z.2.2 (v j) (x j)
+          (restrict g s z.2.1 z.2.2 (V b)) := by
+  let R := population g s w V z
+  have amp : R.amplitude = CloverNative.scale g s z.2.1 z.2.2 := by
+    rw [FiniteRow.amplitude,UVCells.peak_congr data.2.2]
+    rfl
+  rw [evaluate_word,FiniteRow.word]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  have wt : R.mass b = w.val b * Orbit.Cells.Refinement.density g s z.2.1 z.2.2 (V b) := by
+    rw [FiniteRow.mass,data.1,Orbit.Cells.Refinement.density,← mul_div_assoc]
+    rfl
+  refine congrArg₂ (· * ·) (congrArg Complex.ofReal wt) (Finset.prod_congr rfl fun i _ => ?_)
+  change R.insert _ (v i) (x i) b = _
+  rcases hv : v i with ((a|c)|c)
+  · cases a with
+    | plaquette => rfl
+    | zeroInDegree => rfl
+    | trace => rw [FiniteRow.insert,data.2.1]; rfl
+  · rw [FiniteRow.insert,data.2.1]
+    rfl
+  · rw [FiniteRow.insert,amp,data.2.1,← factor_at g s hs.le]
+    simp only [family,cloverFamily,Complex.ofReal_mul,mul_assoc]
+    exact mul_left_comm _ _ _
+
 abbrev RowsAt (k : ℕ) := ∀ j : Fin (k+1), Values g s (gridIndex.symm j.val)
 
-/-- Only the finite basis is tested. The quadrature is shared within a cut. -/
+/-- The UV slots and the finite word basis use one population. The quadrature is shared within a cut. -/
 abbrev Level (k : ℕ) := {rows : RowsAt g s k //
   ∃ n, ∃ w : stdSimplex ℝ (Fin n), ∃ V : Fin n → NativePisotInterface.Singular.Past.Wilson.Orbit.Cells.Refinement.Field g,
     ∀ j : Fin (k+1), agrees g s w V (gridIndex.symm j.val) ∧
@@ -1258,15 +1313,53 @@ theorem populated (hs : 0 < s) (k : ℕ) : Nonempty (Level g s k) := by
   let m := fun j => (idx j).2.1
   let o := fun j => (idx j).2.2
   let I := fun j => Letters (idx j).1 × Sites g s (m j) (o j) (idx j).1
-  let F := fun j (U : Configuration g (ravelLattice g s (m j) (o j))) (q : I j) =>
-    ∏ i, (family g s).insertion (m j) (o j) (basis (q.1 i)) (q.2 i) U
-  have cont : ∀ j, Continuous (F j) := fun j =>
-    continuous_pi fun q => continuous_finsetProd _ fun i _ =>
-      (regular g hs).continuous (m j) (o j) (basis (q.1 i)) (q.2 i)
-  obtain ⟨n,w,V,data⟩ := together g s m o I F cont
-  refine ⟨⟨fun j => evaluate g s w V (idx j),n,w,V,fun j => ⟨⟨(data j).1,?_⟩,rfl⟩⟩⟩
-  intro a x
-  exact ((data j).2 (a,x)).symm
+  let J := fun j => Option (↥(UVCells.slots (m j))) ⊕ I j
+  let μ := fun j => sliceMean (nativeLaw g s (m j) (o j))
+  let F (j) (U : Configuration g (ravelLattice g s (m j) (o j))) : J j → ℂ
+    | .inl none => (cloverEnergy 0 U : ℂ)
+    | .inl (some h) => (((cloverEnergy 0 U - μ j) *
+        (cloverEnergy (tsite _ (2*h.val+1)) U - μ j) : ℝ) : ℂ)
+    | .inr q => ∏ i, (family g s).insertion (m j) (o j) (basis (q.1 i)) (q.2 i) U
+  have cont (j) : Continuous (F j) := by
+    apply continuous_pi
+    rintro ((_ | h) | q)
+    · exact Complex.continuous_ofReal.comp (clover_cont _)
+    · exact Complex.continuous_ofReal.comp
+        (((clover_cont _).sub continuous_const).mul ((clover_cont _).sub continuous_const))
+    · exact continuous_finsetProd _ fun i _ =>
+        (regular g hs).continuous (m j) (o j) (basis (q.1 i)) (q.2 i)
+  obtain ⟨n,w,V,data⟩ := together g s m o J F cont
+  refine ⟨⟨fun j => evaluate g s w V (idx j),n,w,V,fun j => ?_⟩⟩
+  let R := population g s w V (idx j)
+  obtain ⟨mass,test⟩ := data j
+  have z : R.partition = wilsonPartition (ravelLattice g s (m j) (o j))
+      ((ravelWilsonFamily g s).beta (m j) (o j)) (ravelWilsonFamily g s).haar := by
+    let : IsProbabilityMeasure (ravelWilsonFamily g s).haar := (ravelWilsonFamily g s).probability
+    simp only [Orbit.Cells.Refinement.density,← mul_div_assoc,← Finset.sum_div] at mass
+    exact ((div_eq_iff (wilsonPartition_pos _ _ _).ne').mp mass).trans (one_mul _)
+  have wt (b) : R.mass b = w.val b * Orbit.Cells.Refinement.density g s (m j) (o j) (V b) := by
+    rw [FiniteRow.mass,z,Orbit.Cells.Refinement.density,← mul_div_assoc]
+    rfl
+  have mean : R.center = μ j := by
+    have eq := test (.inl none)
+    simp only [F,integral_complex_ofReal,native_mean,Complex.ofReal_mul] at eq
+    apply Complex.ofReal_injective
+    rw [FiniteRow.center,Complex.ofReal_sum]
+    simp only [wt,Complex.ofReal_mul]
+    exact eq.symm
+  have recUV : recordsUV g s w V (idx j) := by
+    refine ⟨z,mean,fun h hh => ?_⟩
+    have eq := test (.inl (some ⟨h,hh⟩))
+    simp only [F,integral_complex_ofReal] at eq
+    apply Complex.ofReal_injective
+    change (R.pair (2*h+1) : ℂ) = _
+    rw [FiniteRow.pair,mean,Complex.ofReal_sum]
+    simp only [wt,Complex.ofReal_mul]
+    simp only [Complex.ofReal_mul] at eq
+    exact eq.symm
+  refine ⟨⟨recUV,fun a x => ?_⟩,rfl⟩
+  rw [evaluate_eq g s hs _ recUV]
+  exact (test (.inr (a,x))).symm
 
 theorem exactValues (hs : 0 < s) {n : ℕ} {w : stdSimplex ℝ (Fin n)} {V : Fin n → NativePisotInterface.Singular.Past.Wilson.Orbit.Cells.Refinement.Field g}
     (z : Grid) (h : agrees g s w V z) (v : Fin z.1 → Bands.Token)
@@ -1285,7 +1378,7 @@ theorem exactValues (hs : 0 < s) {n : ℕ} {w : stdSimplex ℝ (Fin n)} {V : Fin
         exact Finset.sum_congr rfl fun _ _ => Finset.prod_mul_distrib
   rw [Bands.expand_moment (g := g) hs]
   simp_rw [← h.2]
-  unfold evaluate
+  simp_rw [evaluate_eq g s hs z h.1]
   unfold U at products
   simp_rw [products,Finset.mul_sum,Function.comp_apply]
   rw [Finset.sum_comm]
@@ -1298,6 +1391,35 @@ theorem level_exact (hs : 0 < s) {k} (a : Level g s k) (j : Fin (k+1)) :
   intro z v x
   rw [(h j).2]
   exact exactValues g s hs z (h j).1 v x
+
+/-- One finite population per prefix. Even when the next prefix chooses
+new configurations, the partition, center, UV table and all signed word
+entries at every retained grid agree. -/
+theorem finite_prefix (k : ℕ) (a : Level g s k) :
+    ∃ n, ∃ w : stdSimplex ℝ (Fin n), ∃ V : Fin n → ConfigStream g,
+      ∀ j : Fin (k+1), let z := gridIndex.symm j.val
+        let R := population g s w V z
+        recordsUV g s w V z ∧
+        R.amplitude = CloverNative.scale g s z.2.1 z.2.2 ∧
+        (∀ v x, a.val j v x = R.word (traceNormalization g s z.2.1) v x) ∧
+        (∀ i : Fin (k+1), ∀ b, let y := gridIndex.symm i.val
+          let T := population g s w V y
+          R.mass b * R.partition *
+            Real.exp (-(ravelWilsonFamily g s).beta y.2.1 y.2.2 * wilsonEnergy (T.field b)) =
+          T.mass b * T.partition *
+            Real.exp (-(ravelWilsonFamily g s).beta z.2.1 z.2.2 * wilsonEnergy (R.field b))) := by
+  obtain ⟨n,w,V,h⟩ := a.property
+  refine ⟨n,w,V,fun j => ?_⟩
+  intro z R
+  obtain ⟨⟨recUV,_⟩,val⟩ := h j
+  refine ⟨recUV,?_,fun v x => ?_,?_⟩
+  · rw [FiniteRow.amplitude,UVCells.peak_congr recUV.2.2]
+    rfl
+  · exact (congrFun (congrFun val v) x).trans (evaluate_word g s w V z v x)
+  · intro i b y T
+    rw [FiniteRow.mass,FiniteRow.mass,div_mul_cancel₀ _ R.partition_pos.ne',
+      div_mul_cancel₀ _ T.partition_pos.ne',FiniteRow.charge,FiniteRow.charge]
+    exact mul_right_comm _ _ _
 
 theorem uniqueLevel (hs : 0 < s) (k : ℕ) : Subsingleton (Level g s k) := by
   constructor
@@ -1460,57 +1582,13 @@ theorem entry_exact (hs : 0 < s) {k : ℕ} (a : Level g s k) (z : Grid)
   rw [show a.val ⟨gridIndex z,Nat.lt_succ_of_le present⟩ = _ from value]
   exact transport _ _ (gridIndex.symm_apply_apply z)
 
-open CloverSplit in
 theorem factor_exact (hs : 0 ≤ s) (N p : ℕ) :
-    CloverNative.factor g s N p * traceNormalization g s N = CloverNative.scale g s N p := by
-  unfold CloverNative.factor
-  by_cases nonzero : traceNormalization g s N ≠ 0
-  · exact div_mul_cancel₀ _ nonzero
-  have vanish := not_not.mp nonzero
-  have lower : traceEnvelope g s N ≤ 0 := by
-    rw [traceNormalization,inv_eq_zero,Real.sqrt_eq_zero'] at vanish
-    exact vanish
-  let W := ravelWilsonFamily g s
-  have : IsProbabilityMeasure W.haar := W.probability
-  have : W.haar.IsHaarMeasure := W.invariantHaar
-  have finite : BddAbove (traceLevels g s N) := by
-    refine ⟨zoomWeight traceRadius * 24^2,?_⟩
-    rintro _ ⟨q,r,pos,fit,_,rfl⟩
-    have raw : ravelTwoPoint g s N q (2*oddScale r N + 1) ≤ 24^2 := by
-      let μ := wilsonLaw g (ravelLattice g s N q) (W.beta N q) W.haar
-      exact (le_abs_self _).trans (uniform_slice_abs μ 0 (tsite _ (2*oddScale r N+1)))
-    exact (mul_le_mul_of_nonneg_left raw (zoomWeight_pos pos (fit.trans_lt radius_lt)).le).trans
-      (mul_le_mul_of_nonneg_right (zoomWeight_mono pos fit (le_refl _)) (sq_nonneg _))
-  have localZero : CloverNative.envelope g s N p ≤ 0 := by
-    apply Real.sSup_nonpos
-    rintro _ ⟨r,pos,fit,one,rfl⟩
-    have lim := address_fit (N := N) pos fit
-    have room : oddScale r N + 2 ≤ (p+1)*(N+2) := by
-      unfold oddAddress at lim
-      have total : N+2 ≤ (p+1)*(N+2) := le_mul_of_one_le_left (Nat.zero_le _) (Nat.succ_pos _)
-      exact le_trans (by omega : oddScale r N + 2 ≤ N+2) total
-    have nn := CloverSplit.corr_nonneg false W.haar (ravel_lattice_even (g := g) s N p)
-      (ravel_h_ge N p) (ravel_beta_nonneg (g := g) hs N p) one room
-    simp only [CloverSplit.part,Bool.false_eq_true,if_false] at nn
-    have le : CloverNative.raw g s N p (oddAddress N r) ≤
-        ravelTwoPoint g s N p (oddAddress N r) := sub_nonneg.mp nn
-    exact (mul_le_mul_of_nonneg_left le (zoomWeight_pos pos (fit.trans_lt radius_lt)).le).trans
-      ((le_csSup finite (show _ ∈ traceLevels g s N from ⟨p,r,pos,fit,one,rfl⟩)).trans lower)
-  have scaleZero : CloverNative.scale g s N p = 0 := by
-    rw [CloverNative.scale,Real.sqrt_eq_zero_of_nonpos localZero,inv_zero]
-  rw [scaleZero,zero_div,zero_mul]
+    CloverNative.factor g s N p * traceNormalization g s N = CloverNative.scale g s N p :=
+  CloverNative.factor_at g s hs N p
 
 theorem raw_axial (hs : 0 ≤ s) (N p k : ℕ) (c : ℝ) :
     CloverNative.axial g s c N p k = moment g s c N p k := by
-  let x : Fin 2 → Site (ravelLattice g s N p) := ![tsite _ k,0]
-  have pair := (CloverNative.weighted_moment g s c N p x).trans
-    (congrArg (_ * ·) (clover_moment (g := g) (slope := s) (N := N) (p := p) x))
-  rw [moment_read]
-  refine (congrArg Complex.re pair).trans ?_
-  unfold x
-  simp only [Matrix.cons_val_zero,Matrix.cons_val_one,← Complex.ofReal_mul,← Complex.ofReal_pow,
-    Complex.ofReal_re,cloverRead,CloverNative.read,CloverNative.raw,cloverF]
-  rw [← mul_assoc,← mul_pow,mul_assoc c,factor_exact g s hs,mul_pow,mul_assoc]
+  rw [moment_read,CloverNative.axial_at g s hs]
 
 theorem axial_table (hs : 0 < s) (N p extra : ℕ)
     (a : Level g s (gridIndex (2,N,p) + extra)) (j : ℕ) (c : ℝ) :
@@ -1716,26 +1794,28 @@ theorem probe_fits (N p : ℕ) :
       ∀ i, CloverNative.Fits g s N p ((axisTrack g s (probes i)).sites N p) := by
   rcases le_or_gt N 2 with small | room
   · left
-    have empty : CloverNative.levels g s N p = ∅ := by
-      apply Set.eq_empty_of_forall_notMem
-      rintro v ⟨r,rp,fit,step,_⟩
+    have noSlot : ¬ (UVCells.slots N).Nonempty := by
+      rintro ⟨i,hi⟩
+      have step := (Finset.mem_Icc.mp hi).1.trans (Finset.mem_Icc.mp hi).2
       have radiusHalf : traceRadius < 1/2 := by
         have lower : (2:ℝ) < Real.exp 1 := by
           simpa only [one_add_one_eq_two] using Real.add_one_lt_exp (one_ne_zero : (1:ℝ) ≠ 0)
         rw [traceRadius,Real.exp_neg,one_div,inv_lt_inv₀ (Real.exp_pos _) (by norm_num)]
         exact lower
       have n : (N:ℝ) ≤ 2 := by exact_mod_cast small
-      have short : oddScale r N < 1 := by
-        rw [oddScale,Nat.floor_lt (by positivity),Nat.cast_one]
+      have short : oddScale traceRadius N < 1 := by
+        rw [oddScale,Nat.floor_lt (div_nonneg (mul_nonneg radius_pos.le (by positivity)) zero_le_two),Nat.cast_one]
         calc
-          r * ((N:ℝ)+2) / 2 < 1/2 * ((N:ℝ)+2) / 2 :=
-            div_lt_div_of_pos_right (mul_lt_mul_of_pos_right (fit.trans_lt radiusHalf)
+          traceRadius * ((N:ℝ)+2) / 2 < 1/2 * ((N:ℝ)+2) / 2 :=
+            div_lt_div_of_pos_right (mul_lt_mul_of_pos_right radiusHalf
               (by positivity)) (by norm_num)
           _ ≤ 1/2 * ((2:ℝ)+2) / 2 := div_le_div_of_nonneg_right
             (mul_le_mul_of_nonneg_left (add_le_add_left n 2) (by norm_num)) (by norm_num)
           _ = 1 := by norm_num
       exact short.not_ge step
-    rw [CloverNative.scale,CloverNative.envelope,empty,Real.sSup_empty,Real.sqrt_zero,inv_zero]
+    have z : CloverNative.envelope g s N p ≤ 0 :=
+      le_of_not_gt fun h => noSlot (UVCells.nonempty h)
+    rw [CloverNative.scale,Real.sqrt_eq_zero_of_nonpos z,inv_zero]
   right
   intro i
   let u := oddAddress N (probes i).val
@@ -3160,6 +3240,8 @@ theorem joint_readings (g : GaugeGroup) (simple : g.IsSimple) :
 #print axioms mark_image
 #print axioms simultaneous_marks
 #print axioms Fine.populated
+#print axioms Fine.finite_prefix
+#print axioms Fine.evaluate_eq
 #print axioms Fine.exactValues
 #print axioms Fine.survive
 #print axioms Fine.read_eq

@@ -1,3 +1,4 @@
+import Foundations.Substitutions.WilsonTick.RavelCloverNativeFamily
 import Foundations.Substitutions.WilsonTick.RavelCloverNativeRetention
 
 /-! # Off-axis bounds from the reflected clover vector itself -/
@@ -6,37 +7,6 @@ open MeasureTheory Filter Set Topology YangMills
 open CloverSplit
 noncomputable section
 variable {g : GaugeGroup} {l : ℕ+} {h : ℕ} {β : ℝ}
-
-def placed (μ : Measure (Configuration g l)) (x : Site l) (X : PosLink (l := l) h → g.image) :=
-  cloverEnergy x (recon X 1 1) - sliceMean μ
-
-theorem placed_cont (μ : Measure (Configuration g l)) (x : Site l) :
-    Continuous (placed (h := h) μ x) :=
-  ((clover_cont _).comp (recon_continuous.comp
-    ((continuous_id.prodMk continuous_const).prodMk continuous_const))).sub continuous_const
-
-theorem placed_pair (hl : l.val = 2*h) (μ : Measure (Configuration g l))
-    (x y : Site l) (hx : 1 ≤ siteTime x) (hx' : siteTime x+2 ≤ h)
-    (hy : 1 ≤ siteTime y) (hy' : siteTime y+2 ≤ h) :
-    reflForm μ (placed (h := h) μ x) (placed μ y) = cloverPair μ x (reflSite y) := by
-  simp only [reflForm,placed,clover_pos hl hx hx',clover_mir hl hy hy',cloverPair]
-
-theorem placed_diagonal (haar : Measure g.image) [IsProbabilityMeasure haar] (x : Site l) :
-    cloverPair (wilsonLaw g l β haar) x (reflSite x) =
-      cloverF (wilsonLaw g l β haar) (2*siteTime x+1) := by
-  have e : tsite l (2*siteTime x+1) + reflSite x = x := by
-    funext i
-    by_cases hi : i = timeAxis
-    · subst i
-      simp only [tsite,Pi.add_apply,Pi.single_eq_same,reflSite,Function.update_self,siteTime]
-      push_cast
-      simp only [ZMod.natCast_zmod_val]
-      ring
-    · simp [tsite,reflSite,hi]
-  rw [clover_comm]
-  simpa only [zero_add,e,cloverF] using
-    clover_pair_shift (β := β) haar 0 (tsite l (2*siteTime x+1)) (reflSite x)
-
 section
 variable (hl : l.val = 2*h) (hh : 2 ≤ h)
   (haar : Measure g.image) [IsProbabilityMeasure haar] [haar.IsHaarMeasure]
