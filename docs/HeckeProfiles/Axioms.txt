@@ -1,0 +1,36 @@
+'Foundations.NumberTheory.AbelianSurfaces.LocalHecke.iwasawaGL' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.LocalHecke.phiGL_hecke_eigen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.LocalHecke.exists_satake_params_gl' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.LocalHecke.glHecke_eigen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.LocalHecke.exists_glHecke_eigen_of_poly' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.unconditional_surface_modularity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.unconditional_gln_langlands' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.gln_isobaric_sum' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.gln_rankin_selberg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.gln_contragredient' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.gln_exterior_power' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Foundations.NumberTheory.AbelianSurfaces.PointCounts.GlobalGLn.unconditional_surface_gl4_lift' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

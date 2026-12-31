@@ -1,0 +1,1259 @@
+% From point counts to finite-adelic Hecke profiles
+% Second edition. Standalone LaTeX source. Compile twice with pdfLaTeX.
+% All references and tables are included. No shell escape, BibTeX or figures needed.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,array,booktabs}
+\usepackage[margin=23mm,headheight=15pt,headsep=8mm,footskip=11mm]{geometry}
+\usepackage{xcolor,fancyhdr,microtype}
+\usepackage[unicode,colorlinks=true,linkcolor=teal,urlcolor=teal,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={From point counts to finite-adelic Hecke profiles},
+  pdfauthor={Ravel Project},pdfsubject={Exact reconstruction, finite survival and the general linear group}}
+\definecolor{ink}{HTML}{192C42}
+\definecolor{teal}{HTML}{006858}
+\definecolor{muted}{HTML}{495F71}
+\definecolor{wash}{HTML}{EDF6F3}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{muted}\sffamily\footnotesize RAVEL PROJECT}
+\fancyhead[R]{\color{muted}\sffamily\footnotesize FINITE-ADELIC HECKE PROFILES}
+\fancyfoot[L]{\color{muted}\sffamily\footnotesize RavelLeanLib \quad / \quad v0.5.0}
+\fancyfoot[R]{\color{muted}\sffamily\footnotesize December 2026 \qquad \thepage}
+\renewcommand{\footrulewidth}{.35pt}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.58em plus .06em minus .06em}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\arraystretch}{1.12}
+\linespread{1.07}
+\raggedbottom
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\GSp}{GSp}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\rk}{rank}
+\newcommand{\Af}{\mathbb{A}_{f}}
+\newcommand{\code}[1]{{\small\color{teal}\texttt{#1}}}
+\newcommand{\kicker}[1]{{\sffamily\bfseries\footnotesize\color{teal}#1\par}}
+\newcommand{\paperpage}[2]{\clearpage\pdfbookmark[1]{#2}{paper.\thepage}\kicker{#1}\section*{#2}}
+\newcommand{\subhead}[1]{\par\medskip{\sffamily\large\bfseries\color{teal}#1\par}\nobreak}
+\newcommand{\source}[1]{\par\smallskip{\raggedright\footnotesize\color{muted}\textsf{\textbf{\color{teal}LEAN}}\quad #1\par}}
+\newcommand{\panel}[1]{\par\begingroup\setlength{\fboxsep}{8pt}%
+  \noindent\colorbox{wash}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+  \setlength{\parskip}{.4em}#1\end{minipage}}\par\endgroup}
+\newcommand{\entry}[2]{\par\hangindent=2.3em\hangafter=1\makebox[2.3em][l]{\color{teal}\textbf{[#1]}}#2\par}
+\newcounter{theorem}
+\begin{document}
+\color{ink}
+\thispagestyle{empty}\pdfbookmark[1]{From point counts to finite-adelic Hecke profiles}{paper.title}
+\kicker{RAVEL PROJECT \quad / \quad PROOF EXPOSITION 05 \quad / \quad SECOND EDITION}
+\vspace{7pt}
+{\fontsize{25}{29}\selectfont\bfseries From point counts to\\finite-adelic Hecke profiles\par}
+{\large\sffamily\color{teal}Exact reconstruction, finite survival and the general linear group\par}
+\medskip
+\textbf{Ravel Project \quad $\cdot$ \quad A. McRoberts}\hfill 31 December 2026\par
+{\color{teal}\hrule height .7pt}
+
+
+\subhead{Abstract}
+
+Given monic complex polynomials of degree $n$ with nonzero constant term at all but finitely many primes, we construct a normalized, nowhere-zero Hecke eigenfunction on $\GL_{n} (\Af)$. We compute the eigenvalues by counting triangular coset representatives. In degree four, the arithmetic input comes from two point counts. Their reconstruction also gives a section on symplectic frames and an exact descent law for solutions modulo integers.\par
+
+\panel{%
+\textbf{One input, three constructions.} At a good place $v$, let $N_{1}>0$ and $N_{2}$ count points of the chosen model over $\mathbb{F}_{q}$ and $\mathbb{F}_{q^{2}}$. They determine a unique quartic of the form\par
+
+\[
+P(X)=X^{4}-b X^{3}+m X^{2}-q b X+q^{2},
+\]
+
+\[
+P(1)=N_{1}, \quad P(1)P(-1)=N_{2}.
+\]
+
+The quartic gives a $\GL_{4}$ profile (\S{}4). Its coefficients give three symplectic Hecke readings (\S{}8). Their scaled integer vector is forced by one further residue refinement (\S{}\S{}6–7).\par
+
+}
+
+The formal $\GL_{4}$ proof takes the model and exceptional set from the surface theorem and applies the arbitrary-rank construction to the quartic. It requires neither a representation-theoretic transfer of the symplectic section nor passage through the residue tower. We distinguish the resulting finite-adelic theorem from the additional conditions on a classical automorphic representation.\par
+
+\subhead{Guide to the argument}
+
+Sections 1–4 prove the arbitrary-rank result. Sections 5–8 explain the arithmetic normalization, the two uses of finite survival and the descent from a marked frame. Section 9 separates polynomial operations from the related results on substitution dynamics, prefix recovery and rank. Throughout, \textbf{M} followed by a line number refers to \href{https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean}{\code{LanglandsMonolith.lean}}, release v0.5.0, our sole Lean source. Bracketed references give mathematical and historical credit.\par
+
+
+% -----------------------------------------------------------------
+\paperpage{01    /    STATEMENT}{The finite-adelic theorem}
+
+Write $\Af$ for the finite adeles of $\mathbb{Q}$. Let $B$ be a finite set of finite places. For each $v \notin B$, put $q_{v}=|k_{v}|$, where $k_{v}$ is the residue field. Fix $n\geq1$ and give a polynomial\par
+
+\[
+P_{v} (X)=\prod_{r=0}^{n-1} (X-\rho_{v,r}) \in \mathbb{C}[X], \quad P_{v} (0)\ne0.
+\]
+
+Only monicity, degree and the condition at zero are required. No ordering of roots is part of the input. In particular, the definition imposes no compatibility equation between two different places.\par
+
+Let $K=\prod_{v} \GL_{n} (\mathbb{Z}_{v})$. At $v$ let $t_{v,j}$ have $j$ uniformizers followed by $n-j$ ones on its diagonal, and be the identity elsewhere. Write $K t_{v,j} K$ as a disjoint union of cosets $s K$. The operator $T_{v,j}$ sums right translates by these representatives, with no averaging.\par
+
+\panel{%
+\refstepcounter{theorem}\label{thm:finite-adelic}%
+\textbf{Theorem \thetheorem{} (finite-adelic realization).} There is a right-$K$-invariant function $\Phi: \GL_{n} (\Af) \to \mathbb{C}$ with $\Phi(1)=1$ and $\Phi(g)\ne0$ for every $g$. For every $v \notin B$ and $0\leq j\leq n$,\par
+
+\[
+(T_{v,j} \Phi)(g)=q_{v}^{-\binom{j}{2}}(-1)^{j} [X^{n-j}]P_{v} (X) \cdot \Phi(g).
+\]
+
+The same function satisfies scalar equivariance with the character given in \S{}4. Its shifted local parameters factor $P_{v}$ exactly. The prescribed tables of finite-length Hecke words have a unique compatible thread.\par
+
+}
+
+\source{M 197636–197669 $\cdot$ \code{LocalPolyFamily}, \code{glTarget}, \code{glPlaceParams\_good}. \newline M 197917–197942 $\cdot$ \code{unconditional\_gln\_langlands}. The Lean statement also includes rank zero by the empty product convention.}
+
+\subhead{The meaning of “global”}
+
+The theorem puts all finite places on one function, with the same argument $g$ and the same normalization. The property named \code{GLnAutomorphic} in M 198075–198093 spells out this package. A classical automorphic realization involves a representation on the rational quotient of the full adelic group, including its infinite component [1, 2].\par
+
+For example, in rank one take $P_{p}=X-2$ at a single prime $p$ and $P_{v}=X-1$ elsewhere. The finite profile takes the value $2$ on the finite diagonal image of $p$, since the other components are units. Left rational invariance on the finite group alone would give $1$. This illustrates exactly why passing to a rational quotient is a separate mathematical assertion.\par
+
+\subhead{What is unique}
+
+The polynomial determines the eigenvalues without choosing any root order. The compatible thread of tables is unique as well. The statement does not assert uniqueness of the function $\Phi$ or of a representation in an automorphic spectrum. We will see a concrete reason for the first distinction in \S{}2.\par
+
+
+% -----------------------------------------------------------------
+\paperpage{02    /    LOCAL STRUCTURE}{A triangular character gives a Hecke eigenvector}
+
+Fix a nonarchimedean place and suppress $v$. Write $F$ for its field, $O$ for the valuation ring, $\pi$ for a uniformizer, and normalize $\ord(\pi)=1$. Put $G=\GL_{n} (F)$, $K_{0}=\GL_{n} (O)$ and let $B_{0}$ be upper triangular. The group $K_{0}$ is specified by integrality of both a matrix and its inverse.\par
+
+\subhead{2.1  The pivot operation}
+
+The local Iwasawa decomposition gives $G=B_{0} K_{0}$. Here is the induction used in the formalization. In the last row of $g$ choose a nonzero entry with maximal absolute value. A column permutation places it last. Every other last-row entry divided by this pivot belongs to $O$. Integral column shears, with integral inverses, clear the other entries. The remaining upper-left block is invertible by the determinant formula for a block triangular matrix. Apply the induction hypothesis there and extend its compact factor by the identity. The empty matrix starts the induction.\par
+
+\source{M 165715–165822, 166011–166191 $\cdot$ \code{glK}, \code{glB}, \code{glLastRowClear}, \code{iwasawaGL}.}
+
+\subhead{2.2  Why one evaluation suffices}
+
+For nonzero $\alpha_{0},\ldots,\alpha_{n-1}$ define\par
+
+\[
+\chi_{\alpha} (b)=\prod_{r=0}^{n-1} \alpha_{r}^{\ord(b_{r r})}, \quad \phi_{\alpha} (b k)=\chi_{\alpha} (b).
+\]
+
+The diagonal of an upper triangular product multiplies entrywise. Every diagonal entry in $B_{0} \cap K_{0}$ is a unit, so the two decompositions of a matrix give the same answer. Thus $\phi_{\alpha}$ is normalized, nowhere zero and right invariant under $K_{0}$. It transforms by $\chi_{\alpha}$ on the left under $B_{0}$.\par
+
+Let $R$ represent the cosets $s K_{0}$ in $K_{0} t K_{0}$. For $g=b k$, left multiplication by $k$ permutes these cosets. The finite sum obeys\par
+
+\[
+\sum_{s \in R} \phi_{\alpha} (g s)  = \chi_{\alpha} (b) \sum_{s \in R} \phi_{\alpha} (s)  = \phi_{\alpha} (g) \sum_{s \in R} \phi_{\alpha} (s).
+\]
+
+Hence the eigenvalue is the sum at the identity. This is the spherical vector calculation in the unramified principal series [3, 4]. The character above fixes the normalization without a half-modulus twist. A permutation of the shifted roots can change the vector, although it preserves every eigenvalue below.\par
+
+\source{M 164653–164700, 166192–166226 $\cdot$ \code{phiGL\_eq\_of\_decomp}, \code{phiGL\_B\_mul}, \code{phiGL\_hecke\_eigen}. \newline M 166310–166363 $\cdot$ \code{iwasawa\_hecke\_sum\_of\_reps}, shared with the symplectic calculation.}
+
+\subhead{2.3  A check in rank two}
+
+Let $P=(X-r)(X-s)$ with $r\ne s$. The two choices $(r/q,s)$ and $(s/q,r)$ yield respective values $r/q$ and $s/q$ at the diagonal matrix with entries $\pi,1$. Both give the same sum of translates $r+s$ at the identity. A spherical vector remembers the chosen inducing character, whereas its eigenvalue records a symmetric polynomial.\par
+
+
+% -----------------------------------------------------------------
+\paperpage{03    /    THE LOCAL COUNT}{Where the power of the residue size comes from}
+
+Set $t_{j}=\operatorname{diag}(\pi,\ldots,\pi,1,\ldots,1)$ with $j$ entries equal to $\pi$. For a $j$-element subset $I$ of $\{0,\ldots,n-1\}$, let $D_{I}$ put $\pi$ on the diagonal positions in $I$ and $1$ elsewhere. The allowed free positions are\par
+
+\[
+U(I)=\{(r,s) : r<s, r \in I, s \notin I\}.
+\]
+
+Choose one lift to $O$ of each residue field element. For $u:U(I) \to k_{v}$, let $N(u)$ contain the lifted entries in these positions and zeros elsewhere. The representative is $b(I,u)=(1+N(u))D_{I}$. Since every column index of a free entry lies outside the set of allowed row indices, $N(u)^{2}=0$.\par
+
+\subhead{3.1  Why the representatives are exhaustive}
+
+\textbf{Membership.} The unipotent matrix has integral inverse $1-N(u)$, and $D_{I}$ is a permutation conjugate of $t_{j}$. Thus $b(I,u)$ belongs to the required double coset.\par
+
+\textbf{Uniqueness.} Equality of cosets modulo $K_{0}$ on the right makes the transition matrix and its inverse integral. Its diagonal entries are the ratios of the two diagonal choices. These are units precisely when the subsets coincide. With $I$ fixed, conjugation by $D_{I}$ divides each difference of lifted entries by $\pi$. Integrality forces agreement of the residues at every free position.\par
+
+\textbf{Existence.} A lattice $L$ represented by the double coset lies between $\pi O^{n}$ and $O^{n}$. The subspace $L / (\pi O^{n})$ has dimension $n-j$. Its column echelon form, using the last nonzero coordinate as pivot, has pivot rows $I^{c}$ and exactly the slots $U(I)$ [5]. Taking its full inverse image gives the asserted lattice. The Lean proof carries this elimination out over the valuation ring. It triangularizes, normalizes the diagonal, recursively chooses residues and verifies integrality of the change of basis.\par
+
+\source{M 168523–169323 $\cdot$ \code{glHecke}, \code{UpperSlot}, \code{hnfRep\_mem}, \code{hnfRep\_inj}, \code{hnfRep\_surj}.}
+
+\subhead{3.2  The exponent}
+
+Each selected row $r$ has $n-1-r$ later columns, of which selected pairs account for $\binom{j}{2}$ in total. Thus\par
+
+\[
+|U(I)|=\sum_{r \in I} (n-1-r)-\binom{j}{2}.
+\]
+
+All $q^{|U(I)|}$ representatives for $I$ have character value $\prod_{r \in I} \alpha_{r}$. This count produces the normalization in Theorem 1.\par
+
+\panel{%
+\textbf{Check in rank four.} For $j=2$ the index sets in lexicographic order are $01,02,03,12,13,23$, writing $02$ for the set $\{0,2\}$. The free slot counts are $4,3,2,2,1,0$. Thus the coset count is $q^{4}+q^{3}+2q^{2}+q+1$. At $q=2$ these are the 35 two-dimensional subspaces of a four-dimensional vector space over $\mathbb{F}_{2}$.\par
+
+}
+
+
+% -----------------------------------------------------------------
+\paperpage{04    /    ASSEMBLY}{From local sums to one global profile}
+
+Summing the characters in \S{}3 gives the elementary symmetric polynomial $e_{j}$ in the shifted parameters,\par
+
+\[
+\lambda_{j}=\sum_{|I|=j} q^{|U(I)|} \prod_{r \in I} \alpha_{r}  = q^{-\binom{j}{2}} e_{j} (q^{n-1} \alpha_{0},\ldots,\alpha_{n-1}).
+\]
+
+Order the roots of $P_{v}$ with multiplicity, and take $\alpha_{r}=\rho_{v,r} / q^{n-1-r}$. All are nonzero. Viète’s identities give Theorem 1’s coefficient formula simultaneously for all $j$. At an exceptional place take every $\alpha_{r}=1$. The local function is constant one. The shifted roots are then $q^{n-1},\ldots,1$, a convention that supplies the product with a factor without specifying bad-place arithmetic.\par
+
+\source{M 166228–166278, 169324–169599 $\cdot$ \code{exists\_satake\_params\_gl}, \code{card\_upperSlot\_add\_choose}, \code{glHecke\_eigen}, \code{exists\_glHecke\_eigen\_of\_poly}.}
+
+\subhead{4.1  A finite product at each argument}
+
+Set $\Phi(g)=\prod_{v} \phi_{v} (g_{v})$, using the local functions of \S{}2. The entries of $g$ and $g^{-1}$ are integral outside a finite union of finite sets. Consequently $g_{v} \in K_{v}$ and $\phi_{v} (g_{v})=1$ there. The product has finite multiplicative support at each $g$, so $\Phi(1)=1$ and $\Phi$ never vanishes. For a finite idele $z$ the scalar law is\par
+
+\[
+\Phi(z g)=\omega(z) \Phi(g), \quad  \omega(z)=\prod_{v} (\prod_{r=0}^{n-1} \alpha_{v,r})^{\ord_{v} (z_{v})}.
+\]
+
+Only finitely many valuations are nonzero. This is the character evaluated on scalar matrices in the statement.\par
+
+\subhead{4.2  One local sum, with all other places fixed}
+
+Projection onto $v$ identifies $K / (K \cap t K t^{-1})$ with its local counterpart for $t=t_{v,j}$. The inverse inserts a representative at $v$ and the identity elsewhere. The two maps respect the overlap subgroups. The sheets in Lean are these quotient classes. Away from $v$ the Hecke step lies in the local compact group, so the comparison for a global representative $s$ and its local image $s_{v}$ is\par
+
+\[
+\Phi(g s) \phi_{v} (g_{v})=\Phi(g) \phi_{v} (g_{v} s_{v}).
+\]
+
+Sum this equation across the bijection and use \S{}2.2. Cancelling the nonzero local factor proves the global equation. Apply these equations successively to a word of operators and evaluate at the identity. Since $\Phi(1)=1$, this gives the product of the eigenvalues. These are exactly the entries of the tables in \S{}7.2.\par
+
+\source{M 197369–197620 $\cdot$ projection, embedding and \code{sheetsEquivLocalGL}. \newline M 197688–197887 $\cdot$ \code{glGlobalProfile}, scalar law and \code{glGlobalProfile\_hecke}.}
+
+\textbf{Endpoint checks.} When $j=0$ there is one coset, giving the identity. When $j=n$ there is again one coset, now represented by the central scalar $\pi$. Its value $\prod_{r} \alpha_{r}=q^{-\binom{n}{2}} \prod_{r} \rho_{r}$ agrees with both the last polynomial coefficient and the scalar law.\par
+
+
+% -----------------------------------------------------------------
+\paperpage{05    /    ARITHMETIC INPUT}{The reconstruction problem in Hu’s framework}
+
+\textbf{Intellectual debt.} Boyang Hu’s work on modularity of abelian surfaces over $\mathbb{Q}$ supplied the framework for Ravel’s reconstruction question [6, 7]. In the Galois approach the rational Tate module supplies a representation. Faltings’s theorems give semisimplicity and identify the commutant through endomorphisms. His isogeny criterion compares varieties [8]. Hu’s earlier project manuscript uses these inputs in \S{}\S{}2 and 5. His signed preprint also addresses local data at bad primes. The background includes the potential modularity theorem of Boxer, Calegari, Gee and Pilloni [9].\par
+
+The problem of following the same constituent as the coefficient prime varies motivated Ravel’s arithmetic tensor geometry (ATG) approach. Our arithmetic conclusion concerns compatibility under reduction at a fixed residue place and the retention of those readings when new places enter the table. Identifying a single Galois constituent across coefficient primes would require further information.\par
+
+\subhead{5.1  Where the counts come from}
+
+The input is a proper, geometrically integral group object $A$ over $\mathbb{Q}$. The monolith glues an integral atlas and constructs a finite-type model over $\mathbb{Z}$ whose generic fibre is identified with $A$. A section extends the identity and supplies a point in each fibre. Outside a finite set the fibres are smooth. Two choices of model yield the same counts off a further finite set. See [10] for the finite-presentation and descent results behind this method.\par
+
+\subhead{5.2  Why opposite evaluations occur}
+
+For an abelian surface with good reduction, let $\rho_{1},\ldots,\rho_{4}$ be the Frobenius roots in characteristic-polynomial order. Reciprocal pairs have product $q$. By the usual point-count formula [11],\par
+
+\[
+N_{1}=\prod_{r} (1-\rho_{r}), \quad N_{2}=\prod_{r} (1-\rho_{r}^{2}).
+\]
+
+Each factor in the second product splits as $(1-\rho_{r})(1+\rho_{r})$. Since the degree is even, $\prod_{r} (1+\rho_{r})=P(-1)$. This proves the two evaluations on page 1. In other dimensions, $P$ denotes the quartic defined by those evaluations and the prescribed shape. We make no identification with a characteristic polynomial of a different degree.\par
+
+\source{M 8490–8506, 14221–14230 $\cdot$ \code{Model}, \code{count}, \code{counts}. M 110383–110516, 110817–110850, 193936, 194174, 196221 $\cdot$ construction, smooth places and comparison of models.}
+
+
+% -----------------------------------------------------------------
+\paperpage{06    /    EXACT ARITHMETIC}{Why two counts give three readings}
+
+Eliminating $m$ from the two count equations, then solving for $m$ in the first, gives\par
+
+\[
+b=\frac{N_{2}-N_{1}^{2}}{2(q+1)N_{1}}, \quad m=N_{1}-1-q^{2}+(q+1)b.
+\]
+
+Our next objective is to determine the eigenvalues of the \textbf{three} symplectic operators listed in \S{}8.1. Their triple is\par
+
+\[
+(a,b,c)=(q^{-2},b,\frac{m-q-q^{-1}}{q}).
+\]
+
+The first coordinate is the prescribed value of a central operator. Keeping it as a coordinate makes $m$ linear in the same three variables, even when we change the scale.\par
+
+\subhead{6.1  A system without denominators}
+
+At scale $d$, set $x=d(a,b,c)$. Then $q^{2} x_{0}=d$ and $q x_{2}+(q^{3}+q)x_{0}=d m$. As $x_{1}=d b$, the two count identities give\par
+
+\[
+\begin{aligned}
+d m-(q+1)x_{1} &= d(N_{1}-1-q^{2}), \\
+  N_{1} [d m+(q+1)x_{1}] &= d[N_{2}-N_{1} (1+q^{2})].
+\end{aligned}
+\]
+
+The second equation retains $N_{1}$ as a multiplier so it need never be inverted in a residue ring. Substitution gives one integral matrix $D$,\par
+
+\[
+\underbrace{\left(\begin{smallmatrix}q^{2}&0&0\\q^{3}+q&-(q+1)&q\\N_{1} (q^{3}+q)&N_{1} (q+1)&N_{1} q\end{smallmatrix}\right)}_{D}   \begin{pmatrix}x_{0}\\x_{1}\\x_{2}\end{pmatrix} = d \begin{pmatrix}1\\N_{1}-1-q^{2}\\N_{2}-N_{1} (1+q^{2})\end{pmatrix}.
+\]
+
+\subhead{6.2  An integer witness}
+
+Write $F=2(q+1)N_{1}$, $s=q^{2} F$ and $\Delta=q^{3} F$. Expanding along the first row gives $\det D=-\Delta$. Put $u=N_{2}-N_{1}^{2}$ and $v=F(N_{1}-1-q^{2})+(q+1)u$. Then $u=F b$ and $v=F m$. Multiplying the triple by $s$ gives\par
+
+\[
+w=(F,q^{2} u,q v-(q^{2}+1)F) \in \mathbb{Z}^{3}.
+\]
+
+In particular $w$ solves the displayed system at $d=s$ over every commutative ring by reduction of an integer identity. The rational triple is $w/s$. Keeping these operations in this order is essential at primes dividing $s$.\par
+
+\source{M 14164–14170, 14234–14348 $\cdot$ \code{recoverSpin}, \code{factor}, \code{scale}, \code{pivot}, \code{solved}, \code{forced}, \code{point\_identities}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{06    /    DESCENT}{One further level fixes the current residue}
+
+\subhead{6.3  The pivot kills every ambiguity}
+
+Subtract two solutions at the same scale. The adjugate identity gives $\Delta(x-y)=0$ over any commutative ring. For a direct proof, let the coordinate differences be $z,t,u'$ and put $v'=q u'+(q^{3}+q)z$. Subtraction gives\par
+
+\[
+q^{2} z=0, \quad v'=(q+1)t, \quad N_{1} (v'+(q+1)t)=0.
+\]
+
+Thus $F t=0$. Multiplying the middle equation by $q^{2} F$ kills both $t$ and $z$, leaving $q^{3} F u'=0$. All three differences are killed by the same pivot $\Delta$. This elimination explains the calculation of \code{forced} in M 14274.\par
+
+\panel{%
+\textbf{One-step descent.} Set $M_{h}=h! \Delta^{h}$. Every solution at scale $s$ modulo $M_{h+1}$ restricts to $w$ modulo $M_{h}$.\par
+
+}
+
+Choose an integer representative $x$ of that solution. The pivot calculation gives $M_{h+1} \mid \Delta (x_{j}-w_{j})$ for each coordinate $j$. Since $M_{h+1}=(h+1)\Delta M_{h}$, cancellation of the positive integer $\Delta$ in $\mathbb{Z}$ gives $M_{h} \mid (x_{j}-w_{j})$. This works even when $D$ is singular in the residue ring.\par
+
+\subhead{6.4  A residue that fails to lift}
+
+Take $q=5$, $N_{1}=25$ and $N_{2}=1225$. The integers above are $F=300$, $s=7500$ and $\Delta=37500$. They give\par
+
+\[
+w=(300,15000,8700), \quad \frac{w}{7500}=\left(\frac{1}{25},2,\frac{29}{25}\right).
+\]
+
+At level one the modulus is $37500$. The vector $(0,0,7500)$ is a nonzero homogeneous solution because $5 \cdot 7500=37500$. Adding this vector to $w$ changes the level-one solution, but no level-two solution projects to the changed value. There is no inverse for $7500$ modulo $37500$. We recover the displayed triple by dividing the known integer vector over $\mathbb{Q}$.\par
+
+\source{M 14364–14418 $\cdot$ \code{step\_dvd}, \code{restrict}, \code{one\_step}, \code{all\_levels}. Section 8.4 returns to these same counts.}
+
+
+% -----------------------------------------------------------------
+\paperpage{07    /    COMPATIBLE HISTORIES}{Two distinct uses of finite survival}
+
+For a tower of finite sets $L_{h}$ with maps $L_{h+1} \to L_{h}$, a thread selects a member of each level compatibly. Write $\pi_{h,r}$ for restriction from $h+r$ to $h$. The stable image at $h$ is\par
+
+\[
+S_{h}=\bigcap_{r\geq0} \operatorname{im}(\pi_{h,r}).
+\]
+
+These images decrease inside a finite set, so the sequence eventually equals $S_{h}$. The induced maps $S_{h+1} \to S_{h}$ are surjective. Indeed, choose a sufficiently late level realizing both stable images and lift there before restricting to $h+1$. This also proves that membership in $S_{h}$ is exactly extendibility to a thread. When all levels are nonempty, each stable image is nonempty.\par
+
+The monolith invokes Mathlib’s finite inverse-system and Mittag-Leffler results [10, 18]. It also proves finite-horizon determinacy by backward induction and unique factorization of observations through $S_{h}$. For determinacy, the classical context is the Gale–Stewart game [12]. These statements are proved separately from the proposition named \code{SurvivalAxiom}. A unique thread fixes the projection to any prescribed level. Different levels can record different numbers.\par
+
+\subhead{7.1  Arithmetic levels}
+
+Inject the good places into $\mathbb{N}$. At level $h$, include all places with index at most $h$ and take the product of their solution sets modulo their respective $M_{h}$. Restriction drops newly added places and reduces retained coordinates. The integer witnesses of \S{}6 give a point of every level. One-step descent forces every retained coordinate to equal its witness. Hence the stable image of each population is a singleton even though both the precision and the population vary.\par
+
+For each fixed place, a compatible family agrees at every active precision with the reduction of $w$ for that place. The moduli distinguish integer vectors. If an integer difference is nonzero, a positive integer larger than its absolute value cannot divide it, yet divides every sufficiently late modulus. Existence of the integral representative comes from the formula for $w$, since a general system of coherent residues need not come from an integer.\par
+
+\subhead{7.2  Hecke word tables}
+
+For the arbitrary-rank theorem, a level-$h$ table assigns a value to each length-$h$ word of pairs $(v,j)$ with $v \notin B$ and $0\leq j\leq n$. Its defining equation is\par
+
+\[
+T_{h} ((v_{a},j_{a})_{a<h})=\prod_{a<h} \lambda_{v_{a},j_{a}}.
+\]
+
+The empty word has value one. At positive length the table has infinitely many entries, but the set of admissible tables is a singleton by function extensionality. Restriction returns the prescribed table of length $h$. Here uniqueness is immediate from the definition. In \S{}7.1 it took a determinant calculation to prove it.\par
+
+\source{M 8583–8611, 8804–8861, 8875–8912 $\cdot$ \code{mittagLeffler}, \code{unique\_but\_changing}, \code{complete\_survival}. \newline M 195170–195206 and 197888–197908 $\cdot$ \code{all\_survival} and \code{allDownGL\_survival}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    THE GEOMETRIC SPECIALIZATION}{A section on symplectic frames}
+
+\subhead{8.1  The statement and conventions}
+
+Write $G=\GSp_{4}$ with symplectic form $J=\left(\begin{smallmatrix}0&-I_{2}\\I_{2}&0\end{smallmatrix}\right)$ and multiplier $\mu$ defined by $g^{t} J g=\mu(g)J$. Let $G_{f}=G(\Af)$ and $K=\prod_{v} G(\mathbb{Z}_{v})$. A frame here includes its multiplier coordinate. Specifically, put\par
+
+\[
+W_{0}=\begin{pmatrix}\mathit{i} I_{2}\\I_{2}\end{pmatrix}, \quad  \mathcal{F}=\{(g W_{0}, \mu(g)) : g \in G(\mathbb{R})\}.
+\]
+
+Here and below a stacked pair denotes a four-by-two matrix and $\mathit{i}^{2}=-1$. Write $z=(W,\tau)$ for an element of $\mathcal{F}$. A rational $\gamma \in G(\mathbb{Q})$ acts by $\gamma z=(\gamma W, \mu(\gamma) \tau)$, with finite component $\gamma_{f}$. A frame change $(W,\tau) \mapsto (W D,\tau u)$ is considered whenever the new pair belongs to $\mathcal{F}$. Both frames have rank two, so $D \in \GL_{2} (\mathbb{C})$.\par
+
+Choose $x,y \in \mathbb{R}$ with $1,x,y$ linearly independent over $\mathbb{Q}$. Put $R=\left(\begin{smallmatrix}x&y\\y&0\end{smallmatrix}\right)$, $Z=R+\mathit{i} I_{2}$ and $W_{*}=\left(\begin{smallmatrix}Z\\I_{2}\end{smallmatrix}\right)$. Then $z_{*}=(W_{*},1)$ is the image of the real symplectic shear with block rows $(I_{2},R)$ and $(0,I_{2})$.\par
+
+\panel{%
+\refstepcounter{theorem}\label{thm:marked-section}%
+\textbf{Theorem \thetheorem{} (marked section).} For the surface data of \S{}5 there is a function $f:\mathcal{F} \times G_{f} \to \mathbb{C}$ satisfying the following four laws at every applicable argument, with $b_{f} \in G_{f}$ and $k \in K$.\par
+
+\[
+\begin{aligned}
+f(\gamma z,\gamma_{f} b_{f}) &= f(z,b_{f}), \\
+  f(z,b_{f} k) &= f(z,b_{f}), \\
+  f((W D,\tau u),b_{f}) &= \frac{u^{3}}{\det(D)^{2}} f(z,b_{f}), \\
+  \sum_{s \in R_{v,j}} f(z,b_{f} s) &= \lambda_{v,j} f(z,b_{f}).
+\end{aligned}
+\]
+
+At the mark $f(z_{*},b_{f})=h(b_{f})$ for the finite profile constructed below. Thus $f(z_{*},1)=1$.\par
+
+}
+
+At each good $v$, $R_{v,j}$ represents the cosets $s K$ of the double coset of the indicated diagonal element at $v$, with identity elsewhere. Each representative is counted once.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+\textbf{Index} & \textbf{Diagonal entries at the place} & \textbf{Eigenvalue} \\ \midrule
+$0$ & $(\pi,\pi,\pi,\pi)$ & $a=q^{-2}$ \\
+$1$ & $(1,1,\pi,\pi)$ & $b$ \\
+$2$ & $(1,\pi,\pi^{2},\pi)$ & $c=(m-q-q^{-1})/q$ \\
+\bottomrule\end{tabular*}\end{center}}
+
+\source{M 10303–10305, 10442–10471, 15140, 161471–161502, 161628–161650, 166364–166369, 162016, 162099–162104 and 197229–197270. The full marked identity follows from \code{at\_origin} and \code{marked\_extension}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    LOCAL COMPUTATION}{Counting the middle sheets}
+
+\subhead{8.1a  The finite profile}
+
+For a local triangular symplectic representative write\par
+
+\[
+B(A,S,\nu)=\begin{pmatrix}A&A S\\0&\nu A^{-t}\end{pmatrix}, \quad  A=\begin{pmatrix}d_{1}&u\\0&d_{2}\end{pmatrix}, \quad S=S^{t}.
+\]
+
+Its character is $\alpha_{1}^{\ord(d_{1})} \alpha_{2}^{\ord(d_{2})} \beta^{\ord(\nu)}$. As in \S{}2, the Iwasawa decomposition gives a right-invariant function with that character on the left. The three sums at the identity determine its eigenvalues everywhere. In the tables below $e_{r}=\ord(d_{r})$.\par
+
+For operator zero the sole representative is scalar. It contributes $\alpha_{1} \alpha_{2} \beta^{2}$. For operator one, $\nu=\pi$ and the four exponent pairs $(0,0),(0,1),(1,0),(1,1)$ have multiplicities $1,q,q^{2},q^{3}$. This gives the sum $\beta+q \alpha_{2} \beta+q^{2} \alpha_{1} \beta+q^{3} \alpha_{1} \alpha_{2} \beta$.\par
+
+For operator two put $\nu=\pi^{2}$ and write $k$ for the residue field. The last two rows below account for the entire central correction.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}\toprule
+\textbf{Exponents} & \textbf{Parameters} & \textbf{Sheets} & \textbf{Value per sheet} \\ \midrule
+$(0,1)$ & one choice & $1$ & $\alpha_{2} \beta^{2}$ \\
+$(1,0)$ & $k$ & $q$ & $\alpha_{1} \beta^{2}$ \\
+$(1,2)$ & $k^{3}$ & $q^{3}$ & $\alpha_{1} \alpha_{2}^{2} \beta^{2}$ \\
+$(2,1)$ & $k^{4}$ & $q^{4}$ & $\alpha_{1}^{2} \alpha_{2} \beta^{2}$ \\
+$(1,1)$ & $k^{\times}$ & $q-1$ & $\alpha_{1} \alpha_{2} \beta^{2}$ \\
+$(1,1)$ & $k^{\times} \times k$ & $q(q-1)$ & $\alpha_{1} \alpha_{2} \beta^{2}$ \\
+\bottomrule\end{tabular*}\end{center}}
+
+For $(1,1)$ take $A=\pi I_{2}$. The reduction of $\pi S$ is a nonzero symmetric matrix of rank one. Its determinant vanishes. If its first diagonal entry is zero, the off-diagonal entry is zero too, leaving $q-1$ possible last entries. Otherwise the matrix has the form\par
+
+\[
+\begin{pmatrix}x&y\\y&y^{2}/x\end{pmatrix}, \quad x \in k^{\times}, \quad y \in k.
+\]
+
+These are disjoint cases, including in characteristic two. Their sum contributes $(q-1+q(q-1))\alpha_{1} \alpha_{2} \beta^{2}=(q^{2}-1)/q^{2}$ after imposing the central value.\par
+
+\source{M 165361, 165629, 166387–166458, 167049–167059, 167440–167452, 167535–167561 and 168461–168496. In particular see \code{T2Idx} and \code{t2Rep}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    REPRESENTATIVES}{Why these sheets occur exactly once}
+
+For a direct check fix lifts of $k$ to the valuation ring $O$. Write $[r]$ for a chosen lift, and let $L$ denote a two-digit lift $[l_{0}]+\pi[l_{1}]$. A triple in the last column denotes the entries $(S_{11},S_{12},S_{22})$ of the symmetric matrix. The diagonal of $A$ is $(\pi^{e_{1}},\pi^{e_{2}})$. All single-digit parameters vary independently.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}\toprule
+\textbf{Operator} & \textbf{Exponents} & $u$ & \textbf{Symmetric entries} \\ \midrule
+$1$ & $(0,0)$ & $0$ & $(0,0,0)$ \\
+$1$ & $(0,1)$ & $0$ & $(0,0,[r]/\pi)$ \\
+$1$ & $(1,0)$ & $[s]$ & $([r]/\pi,0,0)$ \\
+$1$ & $(1,1)$ & $0$ & $([r] ,[s] ,[t])/\pi$ \\
+$2$ & $(0,1)$ & $0$ & $(0,0,0)$ \\
+$2$ & $(1,0)$ & $[s]$ & $(0,0,0)$ \\
+$2$ & $(1,2)$ & $0$ & $(0,[r]/\pi,L/\pi^{2})$ \\
+$2$ & $(2,1)$ & $\pi [s]$ & $(L/\pi^{2},[r]/\pi,0)$ \\
+$2$ & $(1,1)$ & $0$ & lift the rank-one matrix of \S{}8.1a, then divide by $\pi$ \\
+\bottomrule\end{tabular*}\end{center}}
+
+\textbf{Distinctness.} In the quotient of two representatives the top-left block must be in $\GL_{2} (O)$. Comparing its diagonal and then its upper entry forces first the same exponents and then the same $u$. The remaining condition is $S'-S \in M_{2} (O)$, which identifies every residue digit.\par
+
+\textbf{Exhaustion.} Let $\Lambda=O^{4}$ with the standard unimodular alternating form. An operator-one lattice is the inverse image of a Lagrangian plane modulo $\pi$. A count of ordered isotropic bases divided by the number of bases of a plane gives\par
+
+\[
+\frac{(q^{4}-1)(q^{3}-q)}{(q^{2}-1)(q^{2}-q)}=(q+1)(q^{2}+1).
+\]
+
+The table has this many distinct representatives. Each has integral entries, multiplier $\pi$ and rank two modulo $\pi$. To check exhaustion directly, the image lattice contains $\pi \Lambda$ since the symplectic inverse formula makes $\pi$ times the inverse integral. Its reduction is isotropic by the multiplier equation, hence Lagrangian. A basis of this plane extends to a symplectic basis of the ambient space. Lift the basis to $O$ by pairing off primitive vectors with unit pairing and taking orthogonal complements. This realizes the lattice as a translate of the standard one. Two representatives giving the same lattice differ on the right by an integral automorphism with unit multiplier, hence by a member of $K_{v}$.\par
+
+\source{M 166387–166445, 167049–167059, 167535–167561, 167732–167805, 167869 and 168382. The monolith checks membership, injectivity and surjectivity by valuation-ring operations.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    ROOT PAIRING}{The second lattice count and the three eigenvalues}
+
+Let $L'$ be the image of $\Lambda$ under an operator-two representative. Reduction gives a line $\ell$ in $k^{4}$. Every nonzero vector on a line is isotropic for an alternating form. If $v$ lifts a generator and belongs to $L'$, the lattice is\par
+
+\[
+L'=O v + \pi \{ w \in \Lambda : w \bmod \pi \in \ell^{\perp}\}.
+\]
+
+Indeed $L'$ contains $\pi^{2} \Lambda$ by the inverse formula for a similitude. Its image modulo $\pi$ has dimension one, and its index is $q^{4}$ by the determinant. The elements in $L' \cap \pi \Lambda$ therefore give a three-dimensional subspace modulo $\pi^{2} \Lambda$ after division by $\pi$. Pairing with $v$ places that subspace in $\ell^{\perp}$, proving equality.\par
+
+Conversely any primitive $v$ extends to a symplectic basis over $O$. Choose a partner pairing to one and split off their unimodular plane, then choose a symplectic basis of the complement. In that basis the displayed lattice has elementary exponents $0,1,2,1$ in paired order. With the generator of $\ell$ fixed, replacing $v$ by $v+\pi w$ changes the lattice precisely by the class of $w$ in $k^{4}/\ell^{\perp}$. Thus each of the $q^{3}+q^{2}+q+1$ lines admits $q$ choices. The table gives integral matrices of rank one modulo $\pi$ with multiplier $\pi^{2}$. For example in class $(2,1)$ the first two columns vanish modulo $\pi$. The last lower-block column vanishes as well, and the other lower-block column starts with a one. The symmetric entries make the last upper-block column zero modulo $\pi$. In class $(1,1)$ only the rank-one symmetric block remains. The count $q^{4}+q^{3}+q^{2}+q$ exhausts the cosets.\par
+
+\subhead{Choosing the parameters}
+
+Solve $t_{1}+t_{2}=b$ and $t_{1} t_{2}=m-2q$. Take $r_{1},r_{4}$ to have sum $t_{1}$ and product $q$, and $r_{2},r_{3}$ to have sum $t_{2}$ and product $q$. The two monic quadratics multiply to $P$. Choose\par
+
+\[
+\beta=r_{1}, \quad \alpha_{2}=\frac{r_{2}}{q r_{1}}, \quad \alpha_{1}=\frac{r_{3}}{q^{2} r_{1}}.
+\]
+
+Their central product is $q^{-2}$. The four terms of operator one are the four roots in order. The first four weighted terms of operator two are $r_{1} r_{2}/q,r_{1} r_{3}/q,r_{2} r_{4}/q,r_{3} r_{4}/q$. Adding the last two families gives\par
+
+\[
+\frac{t_{1} t_{2}}{q}+\frac{q^{2}-1}{q^{2}} = \frac{m-q-q^{-1}}{q}=c.
+\]
+
+At excluded places use $(1,1,q^{-1})$. The resulting finite product $h$ is nowhere zero. The one-place comparison of \S{}4 applies to these symplectic sheets as well. For a rational scalar $r\ne0$, the product of its local weights $q_{v}^{-2 \ord_{v} (r)}$ is $r^{-2}$. Hence $h(r b_{f})=r^{-2}h(b_{f})$.\par
+
+\source{M 165645–165700, 196874, 196928–196950, 196983–197095 $\cdot$ \code{exists\_satake\_params}, \code{placeParams\_central}, \code{globalProfile\_centralLaw}, \code{globalProfile\_finiteProfile}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    MARKED-FRAME DESCENT}{The only ambiguity at the mark is scalar}
+
+\subhead{8.2  The rational stabilizer}
+
+Fix $z_{*}=(W_{*},1)$ as in \S{}8.1. The independent pair exists by choosing $x$ irrational and $y$ outside the countable rational span of $1,x$. The relevant stabilizer preserves the column plane, allowing a basis change. Thus consider\par
+
+\[
+\gamma W_{*}= W_{*} P, \quad   \gamma=\begin{pmatrix}A&B\\C&D\end{pmatrix} \in G(\mathbb{Q}), \quad P \in \GL_{2} (\mathbb{C}).
+\]
+
+The bottom block says $P=C Z+D$ and the top block gives\par
+
+\[
+A Z+B=Z(C Z+D).
+\]
+
+Expanding $Z=R+\mathit{i} I_{2}$ and comparing imaginary parts gives $A-D=C R+R C$. With indices $1,2$, three entries are\par
+
+\[
+\begin{aligned}
+A_{11}-D_{11}&=2 C_{11}x+(C_{12}+C_{21})y, \\
+  A_{12}-D_{12}&= C_{12}x+(C_{11}+C_{22})y, \\
+  A_{21}-D_{21}&= C_{21}x+(C_{11}+C_{22})y.
+\end{aligned}
+\]
+
+Every coefficient and every left side is rational. Independence of $1,x,y$ kills $C_{11},C_{12},C_{21}$ and $C_{11}+C_{22}$. Thus $C=0$ and the full imaginary equation gives $D=A$.\par
+
+The real equation reduces to $B=R A-A R$. Its off-diagonal entries are\par
+
+\[
+\begin{aligned}
+B_{12}&= A_{12}x+(A_{22}-A_{11})y, \\
+  -B_{21}&= A_{21}x+(A_{22}-A_{11})y.
+\end{aligned}
+\]
+
+Independence again gives $A_{12}=A_{21}=0$ and $A_{11}=A_{22}$. Consequently $A=D=r I_{2}$, $B=C=0$ and $P=r I_{2}$ for some $r \in \mathbb{Q}^{\times}$. The similitude equation gives $\mu(\gamma)=r^{2}$.\par
+
+\panel{%
+\textbf{Why this is the right stabilizer.} The mark need not distinguish every presentation. It must distinguish them up to transformations whose effects the finite profile cancels. Here the remaining freedom is exactly a rational scalar, and \S{}8.1 has fixed its character.\par
+
+}
+
+\source{M 15140, 161471–161566, 161618–161644, 161693–161714 $\cdot$ \code{upperPlane}, \code{IndependentPair}, \code{lower\_zero}, \code{blocks\_scalar}, \code{scalar\_multiplier}, \code{rigid}, \code{CentralLaw}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    PRESENTATIONS}{The two factors cancel, including the inverse}
+
+A presentation of $z=(W,\tau)$ from the mark is a pair $(\gamma,D)$ with $W=\gamma W_{*} D$. Here $\gamma \in G(\mathbb{Q})$ and $D \in \GL_{2} (\mathbb{C})$. The scalar $\tau$ is part of the target frame. Define the transported value by\par
+
+\[
+f(z,b_{f}) = \frac{(\tau/\mu(\gamma))^{3}}{\det(D)^{2}} h(\gamma_{f}^{-1} b_{f}).
+\]
+
+To see the inverse, first undo the rational change at the finite argument. The simultaneous rational action restores it to $b_{f}$. What remains at infinity is the basis change $D$ and the multiplier change $\tau/\mu(\gamma)$.\par
+
+\subhead{Comparing two choices}
+
+If $\gamma W_{*} D = \gamma' W_{*} D'$, then\par
+
+\[
+(\gamma')^{-1}\gamma W_{*} = W_{*} D' D^{-1}.
+\]
+
+By \S{}8.2 the relative matrix is $r I_{4}$, so $D'=r D$, $\gamma=\gamma' r I_{4}$ and $\mu(\gamma)=r^{2} \mu(\gamma')$. If $b'=(\gamma'_{f})^{-1}b_{f}$, the finite argument in the first choice is $r^{-1}b'$. The central law gives $h(r^{-1}b')=r^{2} h(b')$. Thus\par
+
+\[
+\begin{aligned}
+\frac{(\tau/\mu(\gamma))^{3}}{\det(D)^{2}} h(\gamma_{f}^{-1}b_{f})  &= r^{-6} r^{2} \frac{(\tau/\mu(\gamma'))^{3}}{\det(D)^{2}} h(b') \\
+  &= \frac{(\tau/\mu(\gamma'))^{3}}{\det(D')^{2}} h(b').
+\end{aligned}
+\]
+
+The last equality uses $\det(r D)=r^{2} \det D$. This proves consistency on the entire marked orbit.\par
+
+\panel{%
+\textbf{An explicit presentation change.} Present the mark itself by $(I_{4},I_{2})$ and $(2 I_{4}, I_{2}/2)$. The second weight is $(1/4)^{3}/(1/4)^{2}=1/4$. Its finite factor is $h(b_{f} / 2)=4h(b_{f})$. Both presentations therefore return $h(b_{f})$ for every finite argument, including the identity.\par
+
+}
+
+\source{M 161749–161793 $\cdot$ \code{compare\_lifts}, \code{Lift.eval}, \code{Lift.independent}. M 161887–161914 and 162009–162022 $\cdot$ \code{consistent\_mark} and \code{at\_origin}. The scalar example uses the rational element $2$ at all finite places.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    TRANSPORT}{One source works for every right translate}
+
+\subhead{Extending over other orbits}
+
+A presentation from $u=(W_{u},\tau_{u})$ to $z$ satisfies $W=\gamma W_{u} D$. Presentations compose and reverse, so they define equivalence classes. Select one source $u$ per class and prefer the mark on its class. A source profile $h_{u}$ uses the convention that the value at $u$ is $\tau_{u}^{3} h_{u} (b_{f})$. The formula on the previous page therefore applies verbatim with $h_{u}$ in place of $h$.\par
+
+For every stabilizing pair $(\eta,L)$ with $\eta W_{u}=W_{u} L$, consistency asks for\par
+
+\[
+h_{u} (\eta_{f} b)=\frac{\det(L)^{2}}{\mu(\eta)^{3}} h_{u} (b).
+\]
+
+Indeed, compare the identity presentation of $u$ and $(\eta,L^{-1})$ at $\eta_{f} b$. Conversely any two presentations differ by just such a pair, so substitution in the transport formula gives equality. On the marked orbit this condition is exactly the scalar law proved above.\par
+
+Let $V$ be the span of all $b \mapsto h(a b)$ for $a \in G_{f}$. Choose $h_{u}=h$ whenever consistent, otherwise a nonzero consistent element of $V$ if there is one. Zero is always consistent and is allowed on the remaining classes, because the required equations are homogeneous and the marked class already guarantees a nonzero value.\par
+
+\subhead{Verification of the four laws}
+
+A rational shift by $\delta$ replaces $\gamma$ by $\delta \gamma$, $\tau$ by $\mu(\delta)\tau$ and $b_{f}$ by $\delta_{f} b_{f}$. Both factors in the formula are unchanged. A basis change by $E$ and multiplier change by $v$ replace $D$ by $D E$ and $\tau$ by $\tau v$, giving the weight $v^{3}/\det(E)^{2}$.\par
+
+Right translation commutes with the left translations generating $V$. For example $\sum_{s} h(a(b s))=\sum_{s} h((a b)s)=\lambda h(a b)$. Linearity gives this identity for $h_{u}$. The level relation follows in the same way. Fix the source and presentation once. With $w=\gamma_{f}^{-1}b_{f}$ and weight $A=(\tau/\mu(\gamma))^{3}/\det(D)^{2}$,\par
+
+\[
+\sum_{s \in R_{v,j}} f(z,b_{f} s)=A \sum_{s \in R_{v,j}} h_{u} (w s)  =A \lambda_{v,j} h_{u} (w)=\lambda_{v,j} f(z,b_{f}).
+\]
+
+Taking one right multiplier in $K$ gives the level law for $f$. This completes the proof of Theorem 2.\par
+
+\source{M 161808–161946, 161973–162104 $\cdot$ \code{Presentation}, \code{source\_eq}, \code{profileAt}, \code{relation\_transport}, \code{extend\_relation}, \code{extend\_change}, \code{extend\_hecke}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    THE CYCLIC QUOTIENT}{Three nonvanishing statements}
+
+\subhead{The profile, the section and the generator}
+
+The finite profile $h$ never vanishes since every local character takes values in $\mathbb{C}^{\times}$ and only finitely many factors contribute at each argument. The section $f$ has the more specific guarantee $f(z_{*},1)=1$. It may vanish on other frame classes. This guarantee at one point is all that is needed to start the following algebraic construction.\par
+
+Pull the section back along the frame map to get $F(g,b)=f((g W_{0},\mu(g)),b)$ on $G_{\mathrm{all}}=G(\mathbb{R}) \times G_{f}$. Let $\mathcal{A}=\mathbb{C}[G_{\mathrm{all}}]$ be the abstract complex group algebra, acting by finite sums of right translations. Set\par
+
+\[
+I_{F}=\{ a \in \mathcal{A} : a \cdot F=0\}.
+\]
+
+This is a left ideal. It is proper since $1 \cdot F=F\ne0$. The cyclic module generated by $F$ is $\mathcal{A}/I_{F}$. Choose a maximal proper left ideal $J$ containing $I_{F}$. Then $\mathcal{A}/J$ is simple and the class $e$ of $1$ is nonzero. Killing $e$ would kill the entire cyclic module in the quotient.\par
+
+\subhead{Which relations descend?}
+
+For each chosen set of coset representatives, the difference between its Hecke sum and the prescribed eigenvalue times the identity belongs to $I_{F}$. Thus it acts by zero on $e$. The same argument gives invariance under the finite level and the prescribed character under the archimedean stabilizer of the reference plane. The monolith packages these properties in \code{realizes}. It also proves the central transformation of the adelic function by the norm of the similitude multiplier.\par
+
+\panel{%
+\textbf{What evaluation proves.} Point evaluation witnesses that $F$ is nonzero. A functional on the cyclic module descends to a quotient only if it kills the additional relations in $J$. The proof does not require point evaluation to descend.\par
+
+}
+
+The construction supplies an algebraic section and a quotient with the displayed relations. Analytic dependence on frames, cuspidality and square integrability require further proofs. Section 9.11 gives the separate rank criterion for analytic sections and identifies its extra input.\par
+
+\source{M 10066–10103, 10415, 10464–10489, 10601–10624, 10767–10798, 197229–197338 $\cdot$ \code{Operators}, \code{simple\_quotient}, \code{sections}, \code{realizes}, \code{analyticReadings}, \code{analyticSections}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{08    /    CONTINUED}{The degree-four map and a worked example}
+
+\subhead{8.3  How the Lean proof passes to the general linear group}
+
+The final proof of \code{unconditional\_surface\_gl4\_lift} extracts the pointed model $M$ and finite exceptional set from the surface theorem. It forms the quartic of \S{}6 at each remaining place. Its leading coefficient is one and its constant term $q^{2}$ is nonzero. Theorem~\ref{thm:finite-adelic} applies immediately. The conclusion includes both point-count identities for the very same polynomial recovered from the shifted parameters.\par
+
+The proof term at M 198251–198255 makes the dependency exact. The extracted model supplies the counts. The degree-four construction uses the polynomial built from those counts. The symplectic section itself is never an input to a representation-theoretic transfer. The method is uniform for the stated group objects. For abelian surfaces, the familiar reciprocal form explains the significance of the two counts.\par
+
+\subhead{8.4  An arithmetic check with repeated roots}
+
+Take $q=5$, $N_{1}=25$ and $N_{2}=1225$. These numbers illustrate the algebra without any need to choose an integral model. Section 6 gives\par
+
+\[
+b=\frac{1225-625}{2 \cdot 6 \cdot 25}=2, \quad m=25-1-25+12=11.
+\]
+
+Hence $P(X)=(X^{2}-X+5)^{2}$, with $P(1)=25$ and $P(-1)=49$. The first count times the latter value is $1225$. The two conjugate roots occur twice each. The eigenvalues can be computed before choosing any ordering.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}\toprule
+\textbf{Index} & \textbf{Signed coefficient} & \textbf{Divisor} & \textbf{Hecke value} \\ \midrule
+$0$ & $1$ & $1$ & $1$ \\
+$1$ & $2$ & $1$ & $2$ \\
+$2$ & $11$ & $5$ & $11/5$ \\
+$3$ & $10$ & $125$ & $2/25$ \\
+$4$ & $25$ & $15625$ & $1/625$ \\
+\bottomrule\end{tabular*}\end{center}}
+
+The surviving integer witness of \S{}6.4 is $w=(300,15000,8700)$. Over $\mathbb{Q}$ it gives $w/7500=(1/25,2,29/25)$. The change of normalization is explicit,\par
+
+\[
+\lambda_{2}(\GL_{4}) = \frac{m}{q} = c+1+q^{-2} = \frac{29}{25}+1+\frac{1}{25} = \frac{11}{5}.
+\]
+
+Thus the two operators have different eigenvalues while recovering the same middle coefficient $m=11$.\par
+
+\source{M 198134–198220 $\cdot$ \code{surfaceEulerPoly}, \code{surfaceEulerPoly\_pointCounts}, \code{surfacePolyFamily}. \newline M 198226–198255 $\cdot$ \code{unconditional\_surface\_gl4\_lift}. The numerical example is a paper calculation.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    OPERATIONS AND PROVENANCE}{Polynomial operations and independent ATG work}
+
+The classical spherical-vector calculation underlies \S{}\S{}2–4. Ravel formalizes the representatives and their multiplicities, gives the integral reconstruction of \S{}\S{}6–7 and combines these at the degree-four endpoint. Only \S{}9.1 reuses Theorem 1 to construct new profiles. Sections 9.2–9.7 describe the mathematical lineage, \S{}\S{}9.8–9.9 prove separate results for prefixes and packets, and \S{}\S{}9.10–9.11 explain a rank criterion for an analytic section.\par
+
+\subhead{9.1  Four operations on local data}
+
+At a good place let $R$ and $S$ be the multisets of shifted roots of two input polynomials of degrees $n$ and $m$. Use a common exceptional set, enlarging the original sets if necessary. Each output multiset $U$ specifies $\prod_{u \in U} (X-u)$. Polynomial factorization with multiplicity makes the following formulas independent of the enumerations.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+\textbf{Operation} & \textbf{Output roots with multiplicity} & \textbf{Degree} \\ \midrule
+Direct sum & Multiset union of $R$ and $S$ & $n+m$ \\
+Tensor product & $r_{i} s_{j}$ for every ordered pair & $n m$ \\
+Dual & $r_{i}^{-1}$ for every index & $n$ \\
+Exterior power & $\prod_{i \in I} r_{i}$ for $|I|=k$ & $\binom{n}{k}$ \\
+\bottomrule\end{tabular*}\end{center}}
+
+Every output root is nonzero. For $k=0$ there is one empty product with value one. For $k>n$ the polynomial is one and the rank-zero convention in M 197917 applies. Theorem 1 gives the positive-rank profiles. This implements the local polynomial operations suggested by functoriality [1]. It supplies no claim of automorphic transfer between irreducible global representations.\par
+
+\source{M 197949–198124 $\cdot$ \code{rootsOf}, the four \code{LocalPolyFamily} operations, and \code{gln\_isobaric\_sum}, \code{gln\_rankin\_selberg}, \code{gln\_contragredient}, \code{gln\_exterior\_power}.}
+
+\subhead{9.2  Independence and the precise rank statement}
+
+\textbf{Ravel developed its exact rank and finite-carrier route independently of OpenAI’s arithmetic tensor geometry program.} This is the project’s account of its derivation. Ravel consulted OpenAI’s ATG preprints for comparison, including the two-error bound in Theorem 1.1 of [13]. The determinant proof below uses no external ATG comparison theorem. OpenAI’s independent ATG papers [13, 14] study shared indices, local measurements and adelic comparisons. Ravel’s exact cut argument uses a proper ideal and a finite minor.\par
+
+Suppose $Y=Z+G+E$ over a commutative ring embedded in a field, $G$ has entries in a proper ideal, and $Y$ contains an identity block of size $d$. The corresponding minor of $Z+E$ has determinant congruent to one modulo that ideal. Hence it is nonzero. Rank subadditivity gives $d\leq \rk(Z)+\rk(E)$. The argument assigns rank to the entire discrepancy. Section 6 uses a related determinant principle with a specific nonunit pivot. Its explicit elimination is distinct from an invocation of the general cut lemma.\par
+
+\source{M 75323–75448 $\cdot$ \code{PisotSpec.ExactATG.exact\_cut\_rank}. Hu’s influence on the question is described in \S{}5. Independence here concerns the derivation and carries no priority claim.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    DYNAMICAL FOUNDATIONS}{Where the arithmetic coordinates came from}
+
+\subhead{9.3  The work behind the construction}
+
+\textbf{Lean and Mathlib.} Ravel builds on the work of the Lean developers and the Mathlib community [18]. The monolith imports Mathlib at M 9. Its applications include finite inverse systems (\S{}7), matrices over fields and quotient rings (\S{}6), polynomial splitting (\S{}4) and the scheme constructions in \S{}5. Historical credit below refers to the mathematical ideas that guided Ravel. The source locators identify the related formal statements.\par
+
+\textbf{Tilings and the adelic viewpoint.} Ravel credits \textbf{Marcy Barge and Lorenzo Sadun} and their collaborators for early insights that led the project to retain arithmetic coordinates alongside real displacements. Solomyak’s tiling dynamics and the overlap algorithm of Akiyama and Lee provide the spectral background [19, 20]. The geometric realization of Barge and Kwapisz, and the non-unimodular work of Baker, Barge and Kwapisz, explain why a torus or solenoid enters the picture [21, 22]. Barge, Diamond, Hunton and Sadun study the cohomology of substitution tiling spaces [23]. Barge, Bruin, Jones and Sadun connect homological Pisot substitutions to exact regularity [24]. Clark and Sadun explain the role of tile lengths, and Perryman and Sadun relate return modules to cohomology [25, 26]. Minervino and Thuswaldner give an explicit adelic representation space in the non-unit case [27].\par
+
+\textbf{Skew products.} Hirotada Anzai’s torus construction and Eijun Kin’s generalization supplied the lifting principle [28, 29]. For a base action $T$, a fibre action $S$ and an additive cocycle $a$, the law\par
+
+\[
+a(t+s,x)=a(t,x)+a(s,T_{t} x)
+\]
+
+makes $(x,y) \mapsto (T_{t} x,S_{a(t,x)} y)$ an action. The fibre records the actual base history. Kin’s Theorems 5.1 and 6.4 address pure point spectrum for ergodic extensions. This is the precedent for retaining transport along successive lifts. See also the spectral cocycle of Solomyak and Treviño [33].\par
+
+\textbf{The toral insight for modularity.} Olivier Carton, Jake Sudbery and Reem Yassawi (CSY) [30] supplied an early insight for Ravel’s approach to modularity. Their Theorem 1 gives a continuous group epimorphism $\mathbb{Z}_{U} \to \mathbb{T}^{d-1}$ for a degree-$d$ Pisot numeration with standard initial conditions that preserves zeros. In the unimodular case it is an isomorphism. Proposition 27 shows why the map descends to the quotient. The closure of zero expansions maps into the lattice. Distinct digit descriptions can therefore have the same arithmetic image. Ravel asked for a comparable passage from many presentations to a well-defined Hecke reading. The comparison of presentations in \S{}8.2 gives the relevant argument. The zero-preservation condition and its relation to finite expansions are discussed in [30, 31].\par
+
+\source{M 39170–39180 $\cdot$ \code{torusEnd}. M 73946–73986 $\cdot$ \code{cocycle\_add}. M 100384–100457 $\cdot$ \code{compact\_internal}, \code{dense\_diagonal}, \code{read\_act}. M 161887–161914 $\cdot$ \code{consistent\_mark}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    PISOT FOUNDATIONS}{From a transposition to a lattice obstruction}
+
+\subhead{9.4  Andrew Best and Yuval Peres}
+
+\textbf{Andrew Best and Yuval Peres} [15] give the stationary starting point. Their Theorem 2 compares $\sigma^{h} (a b)$ and $\sigma^{h} (b a)$ as labelled intervals. The words have equal letter counts, so their lattice paths have the same endpoint. Subtracting the paths gives a cycle. Here $\lambda$ denotes the expansion factor. Their cancellation argument controls the total length of noncoincident intervals by $O(\lambda^{(1-\epsilon)h})$ for some $\epsilon>0$ while total length grows like $\lambda^{h}$. They use the periodic-tiling criterion of Barge, Štimac and Williams [16] in proving Theorem 1, pure point spectrum for the irreducible Pisot substitution shift and its tiling flow.\par
+
+The related Ravel statement records cancellation geometrically. A signed tile chain is \textbf{cleared} on an open interval when no tile with nonzero coefficient meets its interior. The predicate \code{Slow} quantifies over every starting depth and tile and asks for a descendant whose interval is cleared at the corresponding further inflation. The descendant may depend on the starting data. Theorem \code{every\_closed\_slow} uses the length-vector and moment hypotheses. The nonsingular Pisot case supplies the moment criterion via \code{onlyLength\_of\_det}.\par
+
+\source{M 119056–119114, 123280–123322 $\cdot$ \code{Cleared}, \code{Slow}, \code{onlyLength\_of\_det}, \code{every\_closed\_slow}. M 124462 and 130120 $\cdot$ trap and physical tiling conclusions.}
+
+\subhead{9.5  The exact displacement calculation}
+
+The Best–Peres transposition has a concrete extension in the monolith. For two placed letters with displacement $z=z^{+} - z^{-}$ in the integer lattice, choose words $p_{+}$ and $p_{-}$ with count vectors $z^{+}$ and $z^{-}$. Compare\par
+
+\[
+p_{-} a p_{+} b \quad \text{and} \quad p_{+} b p_{-} a.
+\]
+
+They have equal counts. Starting both at the first tile’s position minus $z^{-}$ places the two marked letters exactly at the desired positions. A family that perpetually separates them would contradict clearing of this closed difference. This is the step that allows integer offsets beyond a realized return witness.\par
+
+For example, the two words become the original transposition $a b$ and $b a$ at zero displacement. The common prefix-count construction is what permits the shift from the stationary comparison to the whole lattice pool in Rust’s argument.\par
+
+A trap is a finite nonempty set of noncoincident overlaps closed under every child. The linear carrier principle says that under the Pisot and length hypotheses a trap containing a realized overlap forces a nonzero integral $\delta$ with $\ell \cdot \delta=0$. The physical-flow theorem uses finite realized overlaps, primitivity and trap freedom. These hypotheses determine where the spectrum conclusion applies.\par
+
+\source{M 24478–24495, 129201–129220, 130120–130183 $\cdot$ carrier and spectrum. M 174219–174254 $\cdot$ \code{no\_pair\_family} and its explicit use of \code{every\_closed\_slow}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    DIRECTIVE SEQUENCES}{Dan Rust’s common-matrix argument}
+
+\subhead{9.6  A uniform time for changing substitutions}
+
+\textbf{Dan Rust} supplied the common-matrix $S$-adic argument and posed the extension beyond unimodularity [17]. For the earlier two-letter setting see Berthé, Minervino, Steiner and Thuswaldner [32]. A directive sequence chooses a substitution at each step. If all choices have incidence matrix $M$, every block of length $h$ has matrix $M^{h}$, independently of its order. The order still governs which descendants can coincide. Rust’s subset argument keeps precisely this dependence.\par
+
+On a finite pool $P$ closed under the child maps, start with its noncoincident overlaps. For each directive letter take the predecessor set whose children all belong to the current set. Under the seriality and persistence conditions in \code{uniform\_empty}, a repeated nonempty state would give a nonempty set closed under a nonempty block. Excluding such traps forces the bad state to empty in at most $2^{|P|}$ steps. The same time works for every directive block of that length.\par
+
+\source{M 174262–174304 credits Rust. M 174367–174432, 174512–174534 $\cdot$ \code{uniform\_empty} and \code{uniform\_geometric\_coincidence}.}
+
+\subhead{9.7  From the Pisot proof to residue classes and packets}
+
+For at least two letters the Ravel construction uses the family in M 174645–174657. It has a finite nonempty collection of rules, a common nonsingular matrix with a simple expanding Pisot root and all other roots strictly contracting, and common positive lengths. The block theorem retains the Pisot property. The lattice argument of \S{}9.5 excludes product traps on integral offsets. Contraction gives a finite closed pool for each finite seed set. These are the inputs to Rust’s uniform argument.\par
+
+No recurrence of a particular directive block is needed. The power $M^{h}$ controls displacements, while the predecessor calculation works with the actual ordered rule product. Ravel derives irreducibility from the nonsingular Pisot hypotheses at M 174660 and treats nonempty products at M 174860.\par
+
+The extra finite-place coordinate at level $l$ is $\mathbb{Z}^{d}/M^{l} \mathbb{Z}^{d}$, with $|\det M|^{l}$ elements. A unit determinant leaves a single class. In the other cases, \code{cylinder\_matches} chooses a common time before selecting a residue or a sufficiently long block. Each residue has a representative $v$ giving two equal letters whose prefix-count difference is $M^{h} v$ in that block.\par
+
+The same no-trap result gives access to coincidence for the finite lattice packets. The unmatched transfer matrix then has spectral radius below the expansion factor. Given the small-offset witness, \code{common\_price} supplies a positive common energy floor. This is a packet theorem. Its use of Best–Peres cancellation and Rust’s common geometry is distinct from the general-rank local Hecke computation in \S{}\S{}2–3.\par
+
+\source{M 100284–100315, 174860–174903, 174989–175134, 175210–175230, 175907–175926 $\cdot$ residue, block, uniformity and access. M 132204, 132328, 176085 $\cdot$ transfer, gap and common energy.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    ARITHMETIC APPLICATIONS}{Which object does a matched prefix recover?}
+
+\subhead{9.8  The source and the projection}
+
+Fix the family of \S{}9.7 on $d\geq2$ letters, an initial letter and one rule in that family. In this section $M$ is the common incidence matrix. Let $p$ be a prime dividing $\det M$. Take a group object $A$ as in \S{}5 and write $D=A(\overline{\mathbb{Q}})$ additively. The first-level datum is an ordered basis of four points for $D[p]$ over $\mathbb{F}_{p}$. It is supplied to this theorem. The monolith uses it to obtain a basis $e_{1},\ldots,e_{4}$ of\par
+
+\[
+T_{p} A=\{(x_{r})_{r\geq0} : x_{r} \in D, x_{0}=0, p x_{r+1}=x_{r}\}.
+\]
+
+For $u=(u_{1},\ldots,u_{4}) \in (T_{p} A)^{4}$, its \textbf{strand} at depth $k$ is $s_{k} (u)=(u_{1} (k),\ldots,u_{4} (k)) \in D^{4}$. Thus $p^{k} s_{k} (u)=0$.\par
+
+Let $H$ be the kernel of the Galois action on the orbit of the ordered basis snapshot $(e_{j} (2))_{j=1}^{4}$. For each $m$ let $B_{m}$ be the additive subgroup of $D^{4}$ generated by $(\gamma e_{j} (m))_{j=1}^{4}$ for $\gamma \in H$. Write\par
+
+\[
+Q_{m}:D^{4} \to Y_{m}=D^{4} / B_{m}
+\]
+
+for the quotient homomorphism. The object to recover is $Q_{m} (s_{k} (u))$. The two indices have different jobs. The index $m$ determines which subgroup we quotient by, while $k$ determines the torsion points being observed.\par
+
+\panel{%
+\textbf{Three different reductions.} The integer witness of \S{}6 is reduced modulo $h! \Delta^{h}$. The group $\mathbb{Z}^{d} / M^{l} \mathbb{Z}^{d}$ locates prefix differences in a word. The quotient $Y_{m}$ records a projected strand. The decoder below maps information from the second construction into the third using the given surface data. No identification with the first quotient is made.\par
+
+}
+
+\subhead{Short displacements that generate the lattice}
+
+Fix the starting letter $i$. Write $\ell(z)=\sum_{j} \ell_{j} z_{j}$ and use $e_{j}$ for the standard lattice vectors. Since $\ell$ is injective on $\mathbb{Z}^{d}$ and $d\geq2$, its image is dense in $\mathbb{R}$. Otherwise this subgroup would be discrete and cyclic, which cannot contain a copy of $\mathbb{Z}^{d}$. Choose $v$ with $0<\eta=\ell(v)<\ell_{i}$. For every $j$ put\par
+
+\[
+t_{j}=\left\lfloor \frac{\ell_{j}}{\eta} \right\rfloor, \quad u_{j}=e_{j}-t_{j} v, \quad S=\{ v\} \cup \{ u_{j} : 1\leq j\leq d\}.
+\]
+
+The floor inequalities give $0\leq \ell(u_{j})=\ell_{j}-t_{j} \eta<\eta$. Thus every displacement in $S$ is short in observed length, even if its coordinates are large. Since $e_{j}=u_{j}+t_{j} v$ with $t_{j} \in \mathbb{Z}$, the integer span of $S$ contains every basis vector.\par
+
+\source{M 13848–13879, 14567–14577, 14770, 15083–15115, 20356–20385, 88689–88695, 88903–88908, 96029 and 171614 $\cdot$ \code{FirstLevel}, \code{snapshot}, \code{orbitKernel}, \code{projectOrbit}, \code{principalFrame}, \code{strand}. M 175151–175204, 175402–175430 $\cdot$ \code{dense\_integer\_positions}, \code{length\_faithful}, \code{short\_generators}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    THE PREFIX DECODER}{Evaluating one pair and separating two strands}
+
+Write $\delta=\det M=p r$ and choose $s\geq1$, $c \in \mathbb{Z}_{p}$ with $r c=p^{s-1}$, hence $\delta c=p^{s}$. Let $J$ be the adjugate of $M$. In $Y_{m}$ put\par
+
+\[
+y_{L} (u)=Q_{m} (s_{s L} (c^{L} u)), \quad   R_{b,L} (z,u)=(J^{L} z)_{b} \cdot y_{L} (u).
+\]
+
+Let $W$ be the image of $i$ under a directive block of length $h$. For $W[j_{1}]=W[j_{2}]$, take $z$ to be the prefix-count vector before $j_{1}$ minus the one before $j_{2}$. The coordinate $b$ selects an integer multiplier. A prefix table at $(m,k,W)$ consists of the readings $R_{b,d k+h} (z,u)$ over every $b$ and every matched pair in $W$.\par
+
+Since the strands satisfy the $p$-division law, $\delta y_{L+1}=y_{L}$. Together with $J M=\delta I$, this gives\par
+
+\[
+R_{b,L+1} (M v,u)=R_{b,L} (v,u).
+\]
+
+Thus a matched pair with $z=M^{h} v$ reads exactly $R_{b,d k} (v,u)$. For $L=d k$ this last map factors through residues modulo $M^{L}$, since its value at $M^{L} w$ is $w_{b} Q_{m} (s_{0} (u))=0$.\par
+
+\textbf{Separation.} Fix $p$ and the surface data. Choose $s,c$ once. For every $k$ there is an $N$ such that for every $m$, every directive block of length $h\geq N$, and every $u,u'$, equality of the two entire prefix tables implies\par
+
+\[
+Q_{m} (s_{k} (u))=Q_{m} (s_{k} (u')).
+\]
+
+Apply the previous paragraph to $u-u'$. The uniform residue matches at level $L=d k$ give $(J^{L} v)_{b} y_{L}=0$ for every $b,v$. The order of $y_{L}$ therefore divides every entry of $J^{L}$. Its $d$th power divides $\det(J^{L})=\delta^{(d-1)L}$, so the order divides $\delta^{(d-1)k}$. Finally\par
+
+\[
+r^{k} \delta^{(d-1)k} y_{d k} (u-u')= Q_{m} (s_{k} (u-u')).
+\]
+
+Indeed $\delta^{(d-1)k}y_{d k}=y_{k}$ and $r^{k} c^{k}=p^{(s-1)k}$. This proves separation.\par
+
+\subhead{Why one length works for all precisions}
+
+For every $v \in S$, the intervals $[0,\ell_{i})$ and $[\ell(v),\ell(v)+\ell_{i})$ overlap because $0\leq \ell(v)<\ell_{i}$. Both carry the letter $i$. Take one finite pool $P$ containing these overlaps and closed under all rules (\S{}9.7). Rust’s subset argument gives $N=2^{|P|}$. Every block of length $h\geq N$ has a coincident descendant for each seed. Equality of the two left endpoints gives $\ell(z)=\beta^{h} \ell(v)=\ell(M^{h} v)$. Injectivity gives $z=M^{h} v$. For the zero seed the two positions may coincide.\par
+
+The residue argument above chose a threshold after fixing $k$. Here $S,P,N$ are fixed before the prime, depth or surface. Only the matched positions may depend on the block. The next calculation explains why this one generating set suffices.\par
+
+\source{M 173731–173769, 173994–174067, 175125–175134, 175210–175230, 175303–175311, 175333–175364, 175527–175590 $\cdot$ \code{digit\_step}, \code{phase\_step}, \code{adjugate\_order}, \code{prefixTable}, \code{prefix\_separation}, \code{cylinder\_matches} and \code{fixed\_prefix\_decoder}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    QUANTIFIERS AND NORMALIZATION}{One selected reading and the packet energy}
+
+Use the same set $S$ and threshold $N$ from \code{fixed\_matches}. Fix $p,k$ and $L=d k$. Among all entries $a=(J^{L} v)_{b}$ for $v \in S$ choose one minimizing $g=\gcd(a,p^{s L})$. These gcds are powers of $p$, so the smallest divides all of them. Since $S$ generates, $g$ divides every entry of $J^{L}$. As above $g \mid \delta^{(d-1)k}$. Bézout now gives\par
+
+\[
+\delta^{(d-1)k} = B a+C p^{s L}.
+\]
+
+The second summand kills $y_{L}$. Thus $D'=r^{k} B$ times this one prefix reading recovers $Q_{m} (s_{k} (u))$. For each $p$ and $k$ the index $b$, displacement $v$ and multiplier $D'$ are fixed before the block is chosen. The corresponding pair then works for every supplied surface, first-level datum, $m$ and $u$.\par
+
+\source{M 175402–175416, 175432–175544 and 175557–175590 $\cdot$ \code{short\_generators}, \code{one\_entry\_decoder}, \code{decode\_scalar}, \code{fixed\_matches}.}
+
+\subhead{9.9  Why the unmatched transition has no fixed vector}
+
+A separate consequence of access to coincidence concerns the finite packet. For a fixed rule let $C_{i j}$ count its children in unmatched state $j$ from unmatched state $i$. Let $l_{i}>0$ be the overlap mass and $\beta$ the expansion. With $D_{l}=\operatorname{diag}(l_{i})$, the retained transition is\par
+
+\[
+U_{i j}=\frac{C_{i j} l_{j}}{\beta l_{i}}, \quad U=\beta^{-1} D_{l}^{-1} C D_{l}.
+\]
+
+The count matrix has spectral radius below $\beta$ by \code{transfer\_radius}. Similarity gives spectral radius below \textbf{one} for $U$. There is also a direct proof. Each row of $U$ sums to one minus its absorbed fraction. Each state has a positive path to absorption, so at the maximum of these finitely many path lengths every row sum of the corresponding power is strictly below one. A nonzero fixed vector would violate the resulting strict contraction of the maximum norm.\par
+
+For a nonempty unmatched set define $H=(I-U)^{t} (I-U)$. Its least eigenvalue $E=\min_{\Vert f\Vert =1} \Vert (I-U)f\Vert ^{2}$ is positive. If $f$ takes the value one at a state, its squared norm is at least one and its defect is at least $E$. Independently, define $V_{i j}=H_{i j} (z_{j}-z_{i})$ using state separations $z_{i}$. The squared speed is the largest eigenvalue of $V^{t} V$. The small-offset construction gives a packet with $V\ne0$ for every rule. Mass is \textbf{defined} as $E$ divided by squared speed. Taking the minimum of the energies across this finite nonempty family proves \code{common\_price}.\par
+
+\source{M 78773–78781, 78927–78941, 79003–79009, 79162, 79303–79310, 132204, 132296–132329, 175907–175976 and 176026–176094 $\cdot$ \code{survivalMatrix}, \code{neutralGroundEnergy}, \code{speedSquared}, \code{massGap\_pos\_iff}, \code{lattice\_pool} and \code{coercive}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    THE HECKE APPLICATION}{What the rank argument preserves}
+
+\subhead{9.10  From substitution positions to Hecke sheets}
+
+Best and Peres keep track of labelled intervals through inflation. Rust keeps that ordering as the directive sequence changes. Ravel uses the same indexing idea for Hecke words. The rank identity itself only needs finite substitution semantics. Let $\tau$ be a substitution and $w$ a finite word. A slot is a pair consisting of a position in $w$ and a position inside the substituted word of the letter at that position. Concatenation maps the slots bijectively to positions of $\tau(w)$. An empty letter image contributes no slot.\par
+
+Let $A_{s,j}$ equal one when slot $s$ lands at position $j$ and zero otherwise. Permuting the columns by the position bijection exhibits an identity matrix. For any nonunit integer $d$, replacing $A$ by an integral matrix congruent to $A$ modulo $d$ preserves its full rational rank by \S{}9.2. The formal proof applies this calculation to the substitution in which each letter produces the entire list of sheets of a Hecke operator. If there are $a$ sheets, the word at depth $h$ has $a^{h}$ positions. The next incidence matrix has rank $a^{h+1}$.\par
+
+\source{M 160267–160304 $\cdot$ \code{slotMatrix}, \code{slot\_rank}, \code{rank\_at\_depth}. \newline M 160621–160685 $\cdot$ the Hecke substitution, \code{indexed\_rank}, \code{move} and \code{path}.}
+
+\subhead{9.11  From indexed paths to evaluations}
+
+The slot matrix indexes positions before any function is evaluated. Consider two distinct positions. Their incidence rows are $(1,0)$ and $(0,1)$. Sampling a single function equal to one at both positions gives instead the two rows $(1)$ and $(1)$. The difference of the position evaluations is nonzero as a formal row but vanishes on that function.\par
+
+\panel{%
+\textbf{The test that survives evaluation.} Let $u_{1},\ldots,u_{N}$ be a fixed family of functions on frame and finite-argument pairs. A formal row $r$ is a finite linear combination of point evaluations. Its sample is\par
+
+\[
+S(r)=(r(u_{1}),\ldots,r(u_{N})) \in \mathbb{C}^{N}.
+\]
+
+A marked point $x$ survives the tests if its evaluation row $S(\delta_{x})$ is outside the span of all sampled test rows. Equivalently it raises the rank of every finite matrix of such rows when appended.\par
+
+}
+
+Indeed, membership in a span is witnessed by a finite sum. If the mark is outside the span, a linear functional can separate it from the span. Writing that functional in coordinates gives one combination of the $u_{i}$ that vanishes on every relation and is nonzero at the mark. This argument explains why both the columns and the mark must be fixed before varying the finite list of tests. We now specify the inputs that turn this elementary statement into the theorem \code{surface\_rank}.\par
+
+\source{M 160770–160804, 160995–161114 $\cdot$ \code{FormalRow}, \code{sample}, \code{samples\_strict}, \code{common\_tests}, \code{simultaneous} and \code{singleton\_rank}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    ANALYTIC COLUMNS}{Why three Hecke equations leave two tests}
+
+In \S{}8 the orbit choices need not vary analytically. Here each candidate is analytic and already satisfies the central equation. We seek a combination satisfying the other laws.\par
+
+\subhead{9.11a  Fix the targets before choosing columns}
+
+Over $\mathbb{Q}$ fix the level $K$ with finite sheets, the group object $A$ of \S{}5, a prime $p$ and an exceptional set $B$. Work at places $v \notin B$ away from $p$. The first-level basis of \S{}9.8 lifts by successive $p$-division to a basis of $T_{p} A$.\par
+
+On the \textbf{dual} space of $\mathbb{Z}_{p}$-linear maps $T_{p} A \to \mathbb{Q}_{p}$, geometric Frobenius $\gamma_{v}$ (the inverse of the chosen arithmetic lift) acts by\par
+
+\[
+(\gamma_{v} \cdot \phi)(t)=\phi(\gamma_{v}^{-1} t).
+\]
+
+Its matrix is the inverse transpose of the original action matrix. Map its characteristic polynomial to $\mathbb{C}$ by the fixed coefficient embedding. Write\par
+
+\[
+P_{v} (X)=X^{4}-b_{v} X^{3}+m_{v} X^{2}-d_{3} X+d_{4}.
+\]
+
+In the symplectic normalization of \S{}6 this gives\par
+
+\[
+(a_{v},b_{v},c_{v})=(q_{v}^{-2},b_{v},\frac{m_{v}-q_{v}-q_{v}^{-1}}{q_{v}}).
+\]
+
+\subhead{How the radial calculation recovers the targets}
+
+Start with the identity matrix. A shift replaces a row by its product with $C$, the row companion of $P_{v}$. Sum the determinants for all choices of exactly $j$ shifted rows. By multilinearity the sum is the coefficient of $t^{j}$ in $\det(I+t C)$, where\par
+
+\[
+C=\begin{pmatrix}0&1&0&0\\0&0&1&0\\0&0&0&1\\-d_{4}&d_{3}&-m_{v}&b_{v}\end{pmatrix}, \quad  \det(I+t C)=t^{4} P_{v} (-1/t).
+\]
+
+For one shift, only the last row can move without colliding with the next row. Its determinant is $b_{v}$. For two shifts only the last two rows can move together. Their bottom-right block has rows $(0,1)$ and $(-m_{v},b_{v})$, of determinant $m_{v}$. Every other place contributes one at the initial profile. Thus the two shifts in \code{TwoTests} recover the input to the formula above. Identifying these readings with those from counts in Theorem 2 would be a separate comparison.\par
+
+\panel{%
+\textbf{Keep the two normalizations separate.} For $q_{v}=5$ and $P_{v}=(X^{2}-X+5)^{2}$, the tests use $2$ and $29/25$. The $\GL_{4}$ middle value $11/5$ belongs to a different operator.\par
+
+}
+
+\source{M 14702–14715, 14957–14960, 15001–15009, 15047–15053, 15083–15112 $\cdot$ \code{dualAction}, \code{matrixAction}, \code{FirstLevel.basis}. M 18544, 18625, 18673, 18749, 22098–22116, 22160–22178, 22223, 22423, 22524, 22564, 22698–22723 $\cdot$ \code{chosenFrob}, \code{spinFactor}, \code{readings\_recovered}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    THE CENTRAL EQUATION}{Exactly which columns are allowed?}
+
+\subhead{9.11b  An analytic function for each central coset}
+
+Let $\mathcal{R}$ be the space of functions $r:\mathcal{F} \to \mathbb{C}$ on the frames of \S{}8.1 satisfying the following condition. Near each frame $(W_{0},\tau_{0})$ there is one complex analytic function $g$ on an open neighborhood of $W_{0}$ in the space of four-by-two complex matrices such that\par
+
+\[
+r(W,\tau)=\tau^{3} g(W)
+\]
+
+for every frame with matrix in that neighborhood. One $g$ must work for all such frames in the neighborhood. Finite linear combinations satisfy this condition by intersecting the finitely many neighborhoods and combining their analytic functions.\par
+
+For an allowed $v$, let $z_{v}$ be the finite scalar matrix equal to $\pi_{v} I_{4}$ at $v$ and the identity elsewhere. Let $Z_{0}$ be the subgroup generated by all these steps, including their inverses. Write\par
+
+\[
+d(b)=|\mu(b)|_{f}=\prod_{w} |\mu(b)_{w}|_{w}, \quad b \in G_{f}.
+\]
+
+The local absolute value takes $\pi_{v}$ to $q_{v}^{-1}$. The multiplier of a scalar is its square, so $d(z_{v})=q_{v}^{-2}=a_{v}$. All these factors are nonzero.\par
+
+A reduced column is any function $U:G_{f} / Z_{0} \to \mathcal{R}$. Its expansion on the original arguments is\par
+
+\[
+u(z,b)=d(b) U([b])(z).
+\]
+
+Fix the central representative $z_{v}$ itself, with no extra factor from $K$. Before imposing level invariance, $T_{v,0}$ on a column means this particular translation. Since $[b z_{v}]=[b]$, expansion gives\par
+
+\[
+(T_{v,0} u)(z,b)=u(z,b z_{v})=d(b)d(z_{v}) U([b])(z)=a_{v} u(z,b).
+\]
+
+\subhead{The converse loses no eligible function}
+
+Suppose $u$ is analytic in the above sense at each fixed finite argument and satisfies every central equation. Then\par
+
+\[
+\frac{u(z,b z_{v})}{d(b z_{v})}=\frac{a_{v} u(z,b)}{a_{v} d(b)}=\frac{u(z,b)}{d(b)}.
+\]
+
+Replacing $b$ by $b z_{v}^{-1}$ gives invariance under the inverse as well. Iteration proves invariance under all of $Z_{0}$. Thus $U([b])(z)=u(z,b)/d(b)$ is independent of the representative, analytic in the frame and uniquely determined. This proves that reducing the columns absorbs precisely the central equations. Rational and level invariance, frame weight and the other two Hecke equations still have to be imposed.\par
+
+\source{M 10767–10798 $\cdot$ \code{analyticReadings}. M 160364, 160469, 160505–160518, 160558–160610 $\cdot$ \code{central\_translate}, \code{scale\_hecke}, \code{ReducedColumn}, \code{expand\_central}, \code{column\_descent}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    SIMULTANEOUS TESTS}{How a Hecke equation becomes a matrix row}
+
+\subhead{9.11c  Fixing the level and operator indices}
+
+Fix one subgroup $K$ with finite sheets at every allowed place. For each $t=t_{v,j}$ of \S{}8.1 choose representatives $k_{s}$ for $K / (K \cap t K t^{-1})$ and set $R_{v,j}=\{ k_{s} t\}$.\par
+
+\textbf{Central convention.} For $j=0$, $t=z_{v}$ is central, so the quotient is a singleton. Choose $k_{s}=1$ and $R_{v,0}=\{ z_{v}\}$ before testing any column. A single sheet does not yet make $u(z,b z_{v} k)$ equal to $u(z,b z_{v})$. The right-$K$ rows enforce this equality on the assembled section. With this convention \S{}9.11b handles label zero. Lean’s \code{select} sends indices $0,1$ to labels $1,2$.\par
+
+\subhead{One coefficient vector for all relations}
+
+Choose $N$ expanded columns $u_{1},\ldots,u_{N}$. At $x=(z,b)$ put $E(x)=(u_{1} (x),\ldots,u_{N} (x))$. For a coefficient vector $a \in \mathbb{C}^{N}$ the proposed section is $f(x)=E(x)a$. Each of the following rows must annihilate $a$, for every admissible choice of arguments from Theorem 2.\par
+
+\[
+\begin{aligned}E(\gamma z,\gamma_{f} b)&-E(z,b), \\   E(z,b k)&-E(z,b), \\   E((W D,\tau v),b)&-\frac{v^{3}}{\det(D)^{2}} E((W,\tau),b).\end{aligned}
+\]
+
+These are the rational, right-$K$ and frame-change rows. Here $k \in K$.\par
+
+For $j \in \{1,2\}$ put $\lambda_{v,1}=b_{v}$ and $\lambda_{v,2}=c_{v}$. The first Hecke row is\par
+
+\[
+H_{1} (z,b)=\sum_{s \in R_{v,j}} E(z,b s)-\lambda_{v,j} E(z,b).
+\]
+
+The equation $H_{1} (z,b)a=0$ is the eigenvalue equation for $f$. The level rows ensure that replacing any $s$ by $s k$ has no effect on this equation.\par
+
+The formal tests include every power of this same operator. Set $\lambda=\lambda_{v,j}$ and $R=R_{v,j}$. The row at depth $h$ is\par
+
+\[
+H_{h} (z,b)=\sum_{(s_{1},\ldots,s_{h}) \in R^{h}} E(z,b s_{1} \dots s_{h})-\lambda^{h} E(z,b).
+\]
+
+The empty path gives $H_{0}=0$. Grouping the paths by their first step gives\par
+
+\[
+H_{h+1} (z,b)=\sum_{s \in R} H_{h} (z,b s)+\lambda^{h} H_{1} (z,b).
+\]
+
+Indeed the intermediate terms with $\lambda^{h} E(z,b s)$ cancel. One-step relations at \textbf{every} argument therefore imply all powers, retaining repeated endpoints with their multiplicities. The reverse implication uses $h=1$. The same $a$ must satisfy both families and every transformation row.\par
+
+\source{M 9554–9558, 22930–22936, 160678–160690, 160717–160751 $\cdot$ \code{path}, \code{path\_eq\_iff}, \code{powers}. M 160770–160804, 160995–161043 and 161148–161157 $\cdot$ \code{heckeRow}, \code{Test}, \code{RankTest}, \code{select} and \code{TwoTests}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    THE MARKED EVALUATION}{What can make the common test fail?}
+
+\subhead{9.11d  Why the order of the quantifiers matters}
+
+The homogeneous system always has the zero solution. Fix a point $x_{*}$ before choosing any finite test set, and require $E(x_{*})a=1$. Every nonzero section has such a normalization at some point. For a finite list of test rows $U$, let $M_{U}$ be the matrix formed by stacking them. Then\par
+
+\[
+M_{U} a=0, \quad E(x_{*})a=1
+\]
+
+is solvable exactly when appending $E(x_{*})$ increases the rank by one. To see necessity, if the mark belonged to the test span, $M_{U} a=0$ would force $E(x_{*})a=0$. For sufficiency, extend a basis of the row span by $E(x_{*})$ and then to a basis of $\mathbb{C}^{N}$. The functional with value one on the marked row and zero on the other basis rows is multiplication by a suitable $a$.\par
+
+\panel{%
+\textbf{Example with two columns.} Suppose the marked row is $(1,1)$. Consider a trace residual $(1,-1)$ and a middle residual $(2,-2)$. The two residuals span a line. Appending the mark raises the rank from one to two. The unique normalized coefficient vector has both entries $1/2$.\par
+
+Now replace the middle residual by $(0,1)$. Each test separately still admits a normalized solution. The trace test admits $(1/2,1/2)$ and the new middle test admits $(1,0)$. Together they have rank two before the mark is appended, so the only common homogeneous solution is zero. These are sample rows illustrating the rank test, with no claim that a particular surface realizes them.\par
+
+}
+
+\subhead{Which basis can change?}
+
+The Tate basis fixes the coordinates for the Frobenius matrices. Changing that basis conjugates each dual action matrix, preserving its characteristic polynomial and the three targets. The row basis in the rank argument has another role. It is chosen \textbf{after} the columns, from their sampled relations. It spans the constraints in $\mathbb{C}^{N}$, regardless of the rank four of $T_{p} A$.\par
+
+\subhead{From finite lists to a common answer}
+
+With the columns and mark fixed, finite lists may mix places, depths, points and relations. If the rank rises for every such list, select a finite list spanning the entire sampled row space. It exists because this space lies in $\mathbb{C}^{N}$. The solution for that one list kills every row. Neither compactness of a space of candidate functions nor a choice of new columns at increasing depths is needed.\par
+
+The existence obligation is to exhibit analytic columns and one mark that survives their \textbf{joint} row span.\par
+
+\source{M 161003–161047 $\cdot$ \code{samples\_rank}, \code{samples\_strict}, \code{RankTest} and \code{common\_tests}. M 161078–161113 $\cdot$ \code{simultaneous} and \code{singleton\_rank}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{09    /    THE RANK CRITERION}{A common mark at a fixed level}
+
+\textbf{Arithmetic input.} Fix a proper geometrically integral group object $A$ over $\mathbb{Q}$, a prime $p$, a \code{FirstLevel} datum $D$ and a finite exceptional set $B$. The datum $D$ gives an ordered $\mathbb{F}_{p}$-basis of $A[p](\overline{\mathbb{Q}})$ with four elements. Use its induced $\mathbb{Z}_{p}$-basis of $T_{p} A$ and the dual action in \S{}9.11a at every $v \notin B$ with $v\ne p$.\par
+
+\textbf{Level and labels.} Fix a subgroup $K$ of $G_{f}=\GSp_{4} (\Af)$ for which the sheets of all three operators are finite. Use this same $K$ on both sides. At each allowed $v$ the labels $0,1,2$ denote the central, trace and middle operators of \S{}8.1, with targets $a_{v},b_{v},c_{v}$.\par
+
+\panel{%
+\refstepcounter{theorem}\label{thm:surface-rank}%
+\textbf{Theorem \thetheorem{}} (rational case of \code{surface\_rank}). For these fixed data the following are equivalent.\par
+
+1. \textbf{TwoTests.} There exist finitely many reduced columns and one mark $x$ such that adjoining $E(x)$ raises the rank of every finite matrix of \S{}9.11c on their expansions. Include all three transformation laws and the two Hecke families labelled $1,2$.\par
+
+2. There is an analytic section at level $K$ with nonzero adelic pullback, satisfying the Hecke equations for labels $0,1,2$ at every allowed place and admitting a simple quotient as in \S{}8.2.\par
+
+}
+
+\textbf{From one to two.} Choose a basis of the sampled row span from among the test rows in $\mathbb{C}^{N}$. Apply the rank condition to this finite basis. A functional $L$ kills that span and takes value one at $E(x)$. With $e_{i}$ the standard coordinate vectors of $\mathbb{C}^{N}$, put\par
+
+\[
+f(y)=L(E(y))=\sum_{i=1}^{N} L(e_{i})u_{i} (y).
+\]
+
+The transformation rows give the section laws at $K$. The depth-one rows give the equations for labels $1,2$. Each column satisfies the central equation and is analytic by \S{}9.11b. The equality $f(x)=1$ gives the nonzero cyclic generator and hence the simple quotient.\par
+
+\textbf{From two to one.} Divide $f(z,b)$ by $d(b)$ as in \S{}9.11b to obtain one reduced column. Its expansion is $f$. Choose a mark at which $f$ is nonzero. Every test row now vanishes by the section laws and the recurrence in \S{}9.11c. Appending the mark gives rank one.\par
+
+Theorem 2 chooses compatible values on each orbit. The analytic requirement of Theorem 3 concerns nearby frames even on different orbits. Theorem 3 explains what would suffice to meet it. The degree-four proof in \S{}8.3 proceeds directly from the quartic.\par
+
+\source{M 15083–15112, 160582–160610, 160824–160848 and 161118–161195 $\cdot$ \code{FirstLevel.basis}, \code{column\_descent}, \code{section\_of\_rows}, \code{combination\_reading}, \code{select}, \code{TwoTests}, \code{surface\_rank}.}
+
+
+% -----------------------------------------------------------------
+\paperpage{APPENDIX    /    SOURCE GUIDE}{A reading order for the monolith}
+
+Use \href{https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean}{\code{LanglandsMonolith.lean}} as the sole Lean reference. The table gives declaration starts in the release file. Read down the first seven rows for arbitrary rank and then the geometric branch for degree four. The companion indexes list all 738 embedded source sections and 711 selected declarations in file order.\par
+
+{\small\renewcommand{\arraystretch}{1.17}\begin{center}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+\textbf{Stage} & \textbf{Declaration} & \textbf{Line in M} \\ \midrule
+Local group & \code{iwasawaGL}  $\cdot$  \code{phiGL\_hecke\_eigen} & 166011, 166216 \\
+Root choice & \code{exists\_satake\_params\_gl} & 166228 \\
+Cosets & \code{hnfRep\_mem}  $\cdot$  \code{hnfRep\_inj}  $\cdot$  \code{hnfRep\_surj} & 168655, 168810, 168926 \\
+Local result & \code{glHecke\_eigen}  $\cdot$  \code{exists\_glHecke\_eigen\_of\_poly} & 169433, 169583 \\
+Assembly & \code{sheetsEquivLocalGL}  $\cdot$  \code{glGlobalProfile\_hecke} & 197528, 197794 \\
+Survival & \code{complete\_survival}  $\cdot$  \code{allDownGL\_survival} & 8892, 197896 \\
+Main result & \code{unconditional\_gln\_langlands} & 197917 \\
+Operations & \code{gln\_isobaric\_sum} through \code{gln\_exterior\_power} & 198097–198118 \\
+Geometric data & \code{pointed\_model}  $\cdot$  \code{smooth\_places} & 110821, 194174 \\
+Point counts & \code{point\_identities}  $\cdot$  \code{one\_step}  $\cdot$  \code{all\_survival} & 14334, 14406, 195190 \\
+Marked orbit & \code{at\_origin}  $\cdot$  \code{extend\_hecke} & 162016, 162087 \\
+Symplectic result & \code{unconditional\_surface\_modularity} & 197229 \\
+Quartic & \code{surfaceEulerPoly\_pointCounts} & 198143 \\
+Degree four & \code{unconditional\_surface\_gl4\_lift} & 198226 \\
+\bottomrule\end{tabular*}\end{center}}
+
+\subhead{Source and audit record}
+
+The \href{https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0}{RavelLeanLib v0.5.0 release} supplies the 198,276-line monolith for Lean 4.33.0. It records a successful verification and a 346-theorem audit. All twelve declarations queried at M 198265–198276 report just \code{propext}, \code{Classical.choice} and \code{Quot.sound}. \code{SurvivalAxiom} is absent. Its definition at M 96 is distinct from the finite theorem at M 8847.\par
+
+The companion archive HeckeProfiles-source.zip includes \code{Sections.tsv}, \code{Declarations.tsv} and \code{verify.py} at its root. The corresponding repository directory is \code{docs/HeckeProfiles/}. Run \code{python3 verify.py} in the unpacked ZIP to check the fingerprint, indexes and examples. The script does not run Lean. With the release’s pinned Mathlib the separate Lean command is\par
+
+\par{\footnotesize\ttfamily lake env lean -j 5 -DautoImplicit=false LanglandsMonolith.lean}\par
+
+\source{AMcRoberts/RavelLeanLib $\cdot$ revision \href{https://github.com/AMcRoberts/RavelLeanLib/tree/595933967c33f6220c4909e38f8a44609ac7bff8}{\code{595933967c33f6220c4909e38f8a44609ac7bff8}} \newline SHA-256   {\scriptsize\ttfamily 9217facb98cc7004bf443a233f1c6f335b6f2975fc0caddf40d3416923f9f5d8}}
+
+
+% -----------------------------------------------------------------
+\paperpage{REFERENCES    /    SOURCES AND CREDIT}{Literature and provenance}
+
+\small\raggedright\setlength{\parskip}{.45em}
+
+\entry{1}{R. P. Langlands. \href{https://publications.ias.edu/sites/default/files/problems-in-the-theory-of-automorphic-forms_rpl_8.pdf}{Problems in the theory of automorphic forms}. \textbf{Lectures in Modern Analysis and Applications III}, Lecture Notes in Mathematics 170, 1970. The broader reciprocity and functoriality questions.}
+
+\entry{2}{J. W. Cogdell. \href{https://www.math.columbia.edu/~urban/lect-notes/cogdell.pdf}{Lectures on integral representations of $L$-functions}. The global adelic setting and the role of the rational quotient.}
+
+\entry{3}{I. Satake. \href{https://doi.org/10.1007/BF02684781}{Theory of spherical functions on reductive algebraic groups over $p$-adic fields}. \textbf{Publications Mathématiques de l’IHÉS} 18 (1963), 5–69.}
+
+\entry{4}{W. Casselman. \href{https://www.numdam.org/item/CM_1980__40_3_387_0/}{The unramified principal series of $p$-adic groups I. The spherical function}. \textbf{Compositio Mathematica} 40 (1980), 387–406.}
+
+\entry{5}{M. Brion. \href{https://arxiv.org/abs/math/0410240}{Lectures on the geometry of flag varieties} (2004), \S{}1. Grassmannians, echelon forms and Schubert cells.}
+
+\entry{6}{B. Hu, earlier project manuscript. \href{https://github.com/Rogerhu12/math-preprints/tree/3499dfb5e19eae8af91900e5fe8e4328da9d177f/abelian-surfaces}{Modularity of abelian surfaces over $\mathbb{Q}$}, 11 December 2026, especially \S{}\S{}2 and 5. This edition leaves the byline blank and discloses AI generation. \href{https://hexagonmath.org/users/user_a2cd355a-fb8a-430e-9b60-6fa5c3014a91}{Hu’s author note} identifies the earlier project.}
+
+\entry{7}{Boyang Hu. \href{https://hexagonmath.org/pdf/2612.04892v1}{Abelian surfaces over $\mathbb{Q}$ and the Clifford–Sen differential}. Hexagon 2612.04892v1, 20 December 2026. Signed preprint. Section 5 credits Hu’s Galois and Faltings framework.}
+
+\entry{8}{G. Faltings. \href{https://geodesic.mathdoc.fr/item/IM_1983__73_143051/}{Endlichkeitssätze für abelsche Varietäten über Zahlkörpern}. \textbf{Inventiones Mathematicae} 73 (1983), 349–366, \S{}5, Sätze 3 and 4 and Korollar 2.}
+
+\entry{9}{G. Boxer, F. Calegari, T. Gee and V. Pilloni. \href{https://arxiv.org/abs/1812.09269}{Abelian surfaces over totally real fields are potentially modular}, arXiv:1812.09269. See also A. Brumer and K. Kramer, \href{https://arxiv.org/abs/1004.4699}{Paramodular abelian varieties of odd conductor}.}
+
+\entry{10}{The Stacks Project Authors. Tags \href{https://stacks.math.columbia.edu/tag/0597}{0597} (Mittag-Leffler), \href{https://stacks.math.columbia.edu/tag/01ZB}{01ZB} (finite presentation) and \href{https://stacks.math.columbia.edu/tag/0C0C}{0C0C} (descent of smoothness). See M 8583–8611 for the Mathlib calls.}
+
+\entry{11}{J. S. Milne. \href{https://jmilne.org/math/articles/1986b.pdf}{Abelian varieties}. In \textbf{Arithmetic Geometry}, Springer, 1986, 103–150. Frobenius and finite-field point counts.}
+
+\entry{12}{D. Gale and F. M. Stewart. \href{https://doi.org/10.1515/9781400881970-014}{Infinite games with perfect information}. \textbf{Contributions to the Theory of Games II}, Princeton University Press, 1953, 245–266.}
+
+\entry{13}{OpenAI. \href{https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026}{Arithmetic tensor geometry}. Preprint, 11 December 2026.}
+
+\entry{14}{OpenAI. \href{https://github.com/openai/math/tree/main/preprints/Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026}{Simultaneous adelic comparison and arithmetic tensor geometry}. Preprint, 14 December 2026, Theorem 1.3.}
+
+\entry{15}{Andrew Best and Yuval Peres. \href{https://hexagonmath.org/pdf/2612.00557v1}{The Pisot substitution conjecture via edit exponents}. Hexagon 2612.00557v1, December 2026, Theorems 1 and 2. The stationary Pisot argument discussed in \S{}\S{}9.4–9.5.}
+
+\entry{16}{M. Barge, S. Štimac and R. F. Williams. \href{https://doi.org/10.3934/dcds.2013.33.579}{Pure discrete spectrum in substitution tiling spaces}. \textbf{Discrete and Continuous Dynamical Systems} 33 (2013), Theorem 3.1.}
+
+\entry{17}{Dan Rust, mathematical direction and common-matrix argument, with Claude Opus 5.5. \emph{Pure discrete spectrum for every directive sequence of substitutions with a common Pisot matrix}. Unpublished manuscript, 2026. Rust’s extension question and the subset argument are discussed in \S{}\S{}9.6–9.9. See M 100284, 174262–174272 and 174367.}
+
+\medskip\hrule\smallskip
+
+{\textbf{Formal source.} Ravel Project, various models. \href{https://github.com/AMcRoberts/RavelLeanLib}{AMcRoberts/RavelLeanLib}, release v0.5.0, \href{https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean}{\code{LanglandsMonolith.lean}}. This exposition was prepared with assistance from OpenAI Codex. External works provide context and credit. All Lean references point to the monolith.}
+
+\clearpage
+
+\kicker{REFERENCES    /    DYNAMICAL AND FORMAL FOUNDATIONS}
+
+\pdfbookmark[1]{Dynamics, geometry and formalization}{paper.dynamicsrefs}\section*{Dynamics, geometry and formalization}
+
+\entry{18}{The mathlib Community. \href{https://doi.org/10.1145/3372885.3373824}{The Lean mathematical library}. \textbf{Certified Programs and Proofs} (2020), 367–381. The formalization uses Lean 4.33.0 with the project’s pinned Mathlib.}
+
+\entry{19}{Boris Solomyak. \href{https://doi.org/10.1017/S0143385797084988}{Dynamics of self-similar tilings}. \textbf{Ergodic Theory and Dynamical Systems} 17 (1997), 695–738. See also the \href{https://doi.org/10.1017/S014338579917161X}{author’s corrections}.}
+
+\entry{20}{Shigeki Akiyama and Jeong-Yup Lee. \href{https://doi.org/10.1016/j.aim.2010.07.019}{Algorithm for determining pure pointedness of self-affine tilings}. \textbf{Advances in Mathematics} 226 (2011), 2855–2883.}
+
+\entry{21}{Marcy Barge and Jarosław Kwapisz. \href{https://doi.org/10.1353/ajm.2006.0037}{Geometric theory of unimodular Pisot substitutions}. \textbf{American Journal of Mathematics} 128 (2006), 1219–1282.}
+
+\entry{22}{Veronica Baker, Marcy Barge and Jarosław Kwapisz. \href{https://doi.org/10.5802/aif.2238}{Geometric realization and coincidence for reducible non-unimodular Pisot tiling spaces with an application to $\beta$-shifts}. \textbf{Annales de l’Institut Fourier} 56 (2006), 2213–2248.}
+
+\entry{23}{Marcy Barge, Beverly Diamond, John Hunton and Lorenzo Sadun. \href{https://doi.org/10.1017/S0143385709000777}{Cohomology of substitution tiling spaces}. \textbf{Ergodic Theory and Dynamical Systems} 30 (2010), 1607–1627.}
+
+\entry{24}{Marcy Barge, Henk Bruin, Leslie Jones and Lorenzo Sadun. \href{https://arxiv.org/abs/1001.2027}{Homological Pisot substitutions and exact regularity}. \textbf{Israel Journal of Mathematics} 188 (2012), 281–300.}
+
+\entry{25}{Alex Clark and Lorenzo Sadun. \href{https://doi.org/10.1017/S0143385702001633}{When size matters: subshifts and their related tiling spaces}. \textbf{Ergodic Theory and Dynamical Systems} 23 (2003), 1043–1057.}
+
+\entry{26}{Abigail Perryman and Lorenzo Sadun. \href{https://arxiv.org/abs/2406.07501}{How big is a tiling’s return module?} arXiv:2406.07501 (2024).}
+
+\entry{27}{Milton Minervino and Jörg M. Thuswaldner. \href{https://doi.org/10.5802/aif.2884}{The geometry of non-unit Pisot substitutions}. \textbf{Annales de l’Institut Fourier} 64 (2014), 1373–1417.}
+
+\entry{28}{Hirotada Anzai. \href{https://doi.org/10.18910/11966}{Ergodic skew product transformations on the torus}. \textbf{Osaka Mathematical Journal} 3 (1951), 83–99.}
+
+\entry{29}{Eijun Kin. \href{https://doi.org/10.1090/S0002-9947-1972-0296252-9}{Skew products of dynamical systems}. \textbf{Transactions of the American Mathematical Society} 166 (1972), 27–43.}
+
+\entry{30}{Olivier Carton, Jake Sudbery and Reem Yassawi. \href{https://arxiv.org/abs/2606.30496v2}{From some Pisot numerations to topological groups}. arXiv:2606.30496v2 (2026), Theorem 1, Proposition 27 and Theorems 34 and 36.}
+
+\entry{31}{Christiane Frougny and Boris Solomyak. \href{https://doi.org/10.1017/S0143385700007057}{Finite beta-expansions}. \textbf{Ergodic Theory and Dynamical Systems} 12 (1992), 713–723.}
+
+\entry{32}{Valérie Berthé, Milton Minervino, Wolfgang Steiner and Jörg Thuswaldner. \href{https://doi.org/10.1016/j.topol.2016.01.019}{The S-adic Pisot conjecture on two letters}. \textbf{Topology and its Applications} 205 (2016), 47–57.}
+
+\entry{33}{Boris Solomyak and Rodrigo Treviño. \href{https://doi.org/10.1017/etds.2023.64}{Spectral cocycle for substitution tilings}. \textbf{Ergodic Theory and Dynamical Systems} 44 (2024), 1629–1672.}
+
+\end{document}
