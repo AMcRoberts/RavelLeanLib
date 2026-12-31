@@ -2,7 +2,7 @@
 
 ## Unconditional global GL_n Langlands reciprocity and functoriality over ℚ · v0.5.0
 
-[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean) · [Paper (second edition, PDF)](docs/HeckeProfiles.pdf) · [LaTeX source](docs/HeckeProfiles.tex) · [Source indexes and checks](docs/HeckeProfiles/) · [References](BIBLIOGRAPHY.md) · [Global `GL_n` module](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) · [Local `GL_n` Hecke algebra](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean)
+[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean) · [GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data (PDF)](docs/HeckeProfiles.pdf) · [LaTeX source](docs/HeckeProfiles.tex) · [Source indexes and checks](docs/HeckeProfiles/) · [References](BIBLIOGRAPHY.md) · [Global `GL_n` module](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) · [Local `GL_n` Hecke algebra](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean)
 
 For every rank `n : ℕ`, finite bad set `bad : Finset Place`, and compatible local monic degree-`n` Euler polynomial family `P : LocalPolyFamily n bad`, [`GlobalGLn.unconditional_gln_langlands`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) establishes unconditional global `GL_n(𝔸ᶠ[ℚ])` reciprocity via pure exact linear algebra, Finite Survival (`CompleteSurvival`), and general-rank DVR Grassmannian Hecke theory — with only Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`), zero Galois representations, zero Faltings machinery, zero analytic sections, and zero asymptotic limits.
 

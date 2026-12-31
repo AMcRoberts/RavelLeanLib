@@ -1,4 +1,4 @@
-#set document(title: "From point counts to finite-adelic Hecke profiles", author: "Ravel Project", keywords: ("Satake parameters", "finite survival", "abelian surfaces", "Lean 4"))
+#set document(title: "GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data", author: "Ravel Project", keywords: ("Satake parameters", "finite survival", "abelian surfaces", "Lean 4"))
 #let ink = rgb("#192c42")
 #let accent = rgb("#006858")
 #let pale = rgb("#edf6f3")
@@ -8,7 +8,7 @@
 #let labeltext(it) = text(font: sans, weight: "bold", size: 9pt, tracking: .65pt, fill: accent, it)
 #set page(paper: "a4", margin: (top: 23mm, bottom: 23mm, x: 23mm),
   header: context if counter(page).get().first() > 1 {
-    text(font:sans,size:9pt,fill:muted)[RAVEL PROJECT #h(1fr) FINITE-ADELIC HECKE PROFILES]
+    text(font:sans,size:9pt,fill:muted)[RAVEL PROJECT #h(1fr) GLₙ HECKE EIGENFUNCTIONS AND EULER DATA]
     v(2pt)
     line(length:100%,stroke:.45pt + muted)
   },
@@ -43,9 +43,9 @@
 #labeltext[RAVEL PROJECT    /    PROOF EXPOSITION     05     /     SECOND EDITION]
 #v(12pt)
 #set par(justify:false)
-#text(size:29pt,weight:"bold")[From point counts to#linebreak()finite-adelic Hecke profiles]
+#text(size:26pt,weight:"bold")[GLₙ Hecke Eigenfunctions Realize#linebreak()Arbitrary Unramified Euler Data]
 #v(6pt)
-#text(font:sans, size:14pt,fill:accent)[Exact reconstruction, finite survival and the general linear group]
+#text(font:sans, size:12.3pt,fill:accent)[Finite-adelic realization in every rank and a GL₄ lift for abelian surfaces]
 #v(12pt)
 *Ravel Project  ·  A. McRoberts* #h(1fr) #text(size:10pt)[31 December 2026]
 #v(5pt)

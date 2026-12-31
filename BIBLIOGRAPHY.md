@@ -1,6 +1,6 @@
 # Bibliography
 
-This reading guide follows [*From point counts to finite-adelic Hecke profiles*](docs/HeckeProfiles.pdf). The numbers match the paper. Literature credits record mathematical provenance. The sole Lean reference for the paper is the [v0.5.0 standalone monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). See the [BibTeX selection](docs/HeckeProfiles.bib) for machine-readable citations.
+This reading guide follows [*GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data*](docs/HeckeProfiles.pdf). The numbers match the paper. Literature credits record mathematical provenance. The sole Lean reference for the paper is the [v0.5.0 standalone monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). See the [BibTeX selection](docs/HeckeProfiles.bib) for machine-readable citations.
 
 ## Ravel sources
 

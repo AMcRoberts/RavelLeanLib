@@ -1,4 +1,4 @@
-# From point counts to finite-adelic Hecke profiles
+# GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data
 
 [Paper](../HeckeProfiles.pdf) · [LaTeX PDF](../HeckeProfiles-LaTeX.pdf) · [TeX](../HeckeProfiles.tex) · [Typst](../HeckeProfiles.typ) · [BibTeX](../HeckeProfiles.bib) · [Source package](../HeckeProfiles-source.zip)
 
