@@ -13,3 +13,7 @@ python3 docs/HeckeProfiles/verify.py /path/to/LanglandsMonolith.lean
 ```
 
 This regenerates both indexes and checks the fingerprint, transcript and worked examples. It does not invoke Lean. The ZIP includes the monolith and its own instructions for both PDF builds.
+
+## Independent comparator
+
+Page 32 derives the normalization shared with [constantterm/gln](https://math.mit.edu/~drew/gln/). For the optional statement check, pass the [downloaded challenge](https://math.mit.edu/~drew/gln/challenge/Challenge.lean) as the second file argument to the verifier. This checks the statement fingerprint and declaration anchors only.

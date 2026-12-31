@@ -1,6 +1,6 @@
 # Bibliography
 
-This reading guide follows [*GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data*](docs/HeckeProfiles.pdf). The numbers match the paper. Literature credits record mathematical provenance. The sole Lean reference for the paper is the [v0.5.0 standalone monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). See the [BibTeX selection](docs/HeckeProfiles.bib) for machine-readable citations.
+This reading guide follows [*GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data*](docs/HeckeProfiles.pdf). The numbers match the paper. Literature credits record mathematical provenance. The sole Lean reference for the Ravel proofs is the [v0.5.0 standalone monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). See the [BibTeX selection](docs/HeckeProfiles.bib) for machine-readable citations.
 
 ## Ravel sources
 
@@ -67,3 +67,7 @@ The Lean developers and Mathlib community supply the formal infrastructure. Rave
 - **[31]** Christiane Frougny, Boris Solomyak. [*Finite Beta-Expansions*](https://doi.org/10.1017/S0143385700007057). Ergodic Theory and Dynamical Systems 12 (1992), 713–723.
 - **[32]** Valérie Berthé, Milton Minervino, Wolfgang Steiner, Jörg Thuswaldner. [*The S-adic Pisot conjecture on two letters*](https://doi.org/10.1016/j.topol.2016.01.019). Topology and its Applications 205 (2016), 47–57.
 - **[33]** Boris Solomyak, Rodrigo Treviño. [*Spectral cocycle for substitution tilings*](https://doi.org/10.1017/etds.2023.64). Ergodic Theory and Dynamical Systems 44 (2024), 1629–1672.
+
+## Comparator specification
+
+- **[34]** constantterm. [GLₙ comparator statement](https://math.mit.edu/~drew/gln/challenge/Challenge.lean), [revision 2e2c0bfdd88e](https://github.com/constantterm/gln/tree/2e2c0bfdd88ec0fd0bc137d3b503558aeb2d7474). See Andrew V. Sutherland’s [verification archive](https://math.mit.edu/~drew/gln/). The paper compares the Satake normalization and the objects quantified by the two statements on page 32.

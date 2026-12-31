@@ -45,7 +45,7 @@
 #set par(justify:false)
 #text(size:26pt,weight:"bold")[GLₙ Hecke Eigenfunctions Realize#linebreak()Arbitrary Unramified Euler Data]
 #v(6pt)
-#text(font:sans, size:12.3pt,fill:accent)[Finite-adelic realization in every rank and a GL₄ lift for abelian surfaces]
+#text(font:sans, size:12.3pt,fill:accent)[Global Hecke data in every rank and Archimedean descent for GSp₄]
 #v(12pt)
 *Ravel Project  ·  A. McRoberts* #h(1fr) #text(size:10pt)[31 December 2026]
 #v(5pt)
@@ -61,10 +61,10 @@ Given monic complex polynomials of degree $n$ with nonzero constant term at all 
   The quartic gives a $GL_4$ profile (§4). Its coefficients give three symplectic Hecke readings (§8). Their scaled integer vector is forced by one further residue refinement (§§6–7).
 ]
 
-The formal $GL_4$ proof takes the model and exceptional set from the surface theorem and applies the arbitrary-rank construction to the quartic. It requires neither a representation-theoretic transfer of the symplectic section nor passage through the residue tower. We distinguish the resulting finite-adelic theorem from the additional conditions on a classical automorphic representation.
+Theorem 1 proves the complete `GLnAutomorphic` predicate of RavelLeanLib. Theorem 2 incorporates the Archimedean component for $GSp_4$ through rational frame descent. The $GL_4$ specialization takes the model and exceptional set from the surface theorem and applies Theorem 1 to the resulting quartic. The comparison on page 32 derives the common unramified eigenvalues in the normalization of the independent comparator challenge [34].
 
 == Guide to the argument
-Sections 1–4 prove the arbitrary-rank result. Sections 5–8 explain the arithmetic normalization, the two uses of finite survival and the descent from a marked frame. Section 9 separates polynomial operations from the related results on substitution dynamics, prefix recovery and rank. Throughout, *M* followed by a line number refers to #mon, release v0.5.0, our sole Lean source. Bracketed references give mathematical and historical credit.
+Sections 1–4 prove the arbitrary-rank result. Sections 5–8 explain the arithmetic normalization, the two uses of finite survival and the descent from a marked frame. Section 9 separates polynomial operations from the related results on substitution dynamics, prefix recovery and rank. Throughout, *M* followed by a line number refers to #mon, release v0.5.0, our sole source for Ravel proofs. Bracketed references give mathematical and historical credit.
 
 #part[01    /    STATEMENT][The finite-adelic theorem]
 Write $Af$ for the finite adeles of $QQ$. Let $B$ be a finite set of finite places. For each $v in.not B$, put $q_v=abs(k_v)$, where $k_v$ is the residue field. Fix $n>=1$ and give a polynomial
@@ -76,12 +76,12 @@ Let $K=product_v GL_n (ZZ_v)$. At $v$ let $t_(v,j)$ have $j$ uniformizers follow
 #note[
   *Theorem 1 (finite-adelic realization).* There is a right-$K$-invariant function $Phi: GL_n (Af) -> CC$ with $Phi(1)=1$ and $Phi(g)!=0$ for every $g$. For every $v in.not B$ and $0<=j<=n$,
   $ (T_(v,j) Phi)(g)=q_v^(-binom(j,2))(-1)^j [X^(n-j)]P_v (X) dot Phi(g). $
-  The same function satisfies scalar equivariance with the character given in §4. Its shifted local parameters factor $P_v$ exactly. The prescribed tables of finite-length Hecke words have a unique compatible thread.
+  The same function satisfies scalar equivariance with the character given in §4. Its shifted local parameters factor $P_v$ exactly. The tables of finite-length Hecke words satisfy `CompleteSurvival` (§7) and have a unique compatible thread.
 ]
 #src[M 197636–197669 · `LocalPolyFamily`, `glTarget`, `glPlaceParams_good`. #linebreak()M 197917–197942 · `unconditional_gln_langlands`. The Lean statement also includes rank zero by the empty product convention.]
 
 == The meaning of “global”
-The theorem puts all finite places on one function, with the same argument $g$ and the same normalization. The property named `GLnAutomorphic` in M 198075–198093 spells out this package. A classical automorphic realization involves a representation on the rational quotient of the full adelic group, including its infinite component [1, 2].
+At M 197917 the conclusion is written out in full. Its clauses agree term for term with `GLnAutomorphic` at M 198075. One function serves all places. Its domain `FiniteGL` is $GL_n (Af)$ by M 197369. For the rational quotient of the full adelic group, the real and finite actions must also agree under rational translation [1, 2].
 
 For example, in rank one take $P_p=X-2$ at a single prime $p$ and $P_v=X-1$ elsewhere. The finite profile takes the value $2$ on the finite diagonal image of $p$, since the other components are units. Left rational invariance on the finite group alone would give $1$. This illustrates exactly why passing to a rational quotient is a separate mathematical assertion.
 
@@ -399,7 +399,7 @@ The construction supplies an algebraic section and a quotient with the displayed
 == 8.3  How the Lean proof passes to the general linear group
 The final proof of `unconditional_surface_gl4_lift` extracts the pointed model $M$ and finite exceptional set from the surface theorem. It forms the quartic of §6 at each remaining place. Its leading coefficient is one and its constant term $q^2$ is nonzero. Theorem 1 applies immediately. The conclusion includes both point-count identities for the very same polynomial recovered from the shifted parameters.
 
-The proof term at M 198251–198255 makes the dependency exact. The extracted model supplies the counts. The degree-four construction uses the polynomial built from those counts. The symplectic section itself is never an input to a representation-theoretic transfer. The method is uniform for the stated group objects. For abelian surfaces, the familiar reciprocal form explains the significance of the two counts.
+The proof term at M 198251–198255 extracts the model and exceptional set. It uses the polynomial attached to these counts. The Archimedean result is a second conclusion about the same input. For $GSp_4$, §8.2 couples the real frame to the finite variable and proves rational invariance. For $GL_4$, the object returned here is the finite profile. The proof term does not transport the real frame between groups.
 
 == 8.4  An arithmetic check with repeated roots
 Take $q=5$, $N_1=25$ and $N_2=1225$. These numbers illustrate the algebra without any need to choose an integral model. Section 6 gives
@@ -686,8 +686,27 @@ Theorem 2 chooses compatible values on each orbit. The analytic requirement of T
 
 #src[M 15083–15112, 160582–160610, 160824–160848 and 161118–161195 · `FirstLevel.basis`, `column_descent`, `section_of_rows`, `combination_reading`, `select`, `TwoTests`, `surface_rank`.]
 
+#part[COMPARISON    /    THE EXTERNAL SPECIFICATION][Which Hecke equations coincide?]
+The independent `constantterm/gln` upload supplies the comparator statement [34]. Denote its lines by C and the Ravel monolith’s by M. The specifications share an exact local calculation. To compare them, fix a rational prime outside both exceptional sets. Write $q$ for its residue size and $rho_i$ for the roots in Theorem 1.
+
+== One change of normalization
+In C 7842–7851, `HasSatake` uses parameters $alpha_i$ and a factor involving the square root of $q$. Here $alpha_i$ denotes the comparator parameter, distinct from the triangular character parameter in §2. Set $alpha_i=q^(-(n-1)/2) rho_i$. For every $1<=j<=n$, homogeneity of the elementary symmetric function gives
+$ q^(j(n-j)/2) e_j (alpha)
+ = q^((j(n-j)-j(n-1))/2) e_j (rho)
+ = q^(-binom(j,2)) e_j (rho). $
+The last expression is exactly Theorem 1’s eigenvalue. The local orbit in C consists of the cosets counted in §3. Replacing the uniformizer by a unit multiple leaves the double coset unchanged. Pulling the finite profile back to the full adelic group by ignoring the infinite component therefore gives these unramified equations. For $n=4$, $q=5$, $j=2$ and $m=11$, the comparator gives $5^2 (11\/5^3)=11\/5$, just as in §8.4. This calculation identifies the local formulas on paper.
+
+== What the Archimedean result supplies
+At M 10464 and M 197229, rational translation acts on a real symplectic frame and a finite argument. For a rational scalar $r$, the real factor transforms by $(r^2)^3/(r^2)^2=r^2$, cancelling the finite character $r^(-2)$. Section 8.2 proves descent for all rational translations on $GSp_4$.
+
+C 10130–10135 also asks an `Eigenform` to satisfy `IsCuspForm`. The latter requires a nonzero, continuous, bounded function on the full adelic general linear group with rational left invariance and vanishing constant terms (C 7810–7819). The difference is visible already at rank one. If the eigenvalue at one tested prime is two, iterating its single translation multiplies any nonzero value by $2^h$. No bounded function can have that property. Theorem 1 allows this input.
+
+#note[
+*Reciprocity.* C 23721–23729 formulates matching in both directions between geometric semisimple representations and isobaric data, with uniqueness clauses. The corresponding results range over number fields (C 37661 and 37672). The monolith proves its full polynomial realization over $QQ$. The common Hecke identity alone does not establish those two directions.
+]
+
 #part[APPENDIX    /    SOURCE GUIDE][A reading order for the monolith]
-Use #mon as the sole Lean reference. The table gives declaration starts in the release file. Read down the first seven rows for arbitrary rank and then the geometric branch for degree four. The companion indexes list all 738 embedded source sections and 711 selected declarations in file order.
+Use #mon as the sole Lean reference for Ravel’s proofs. The table gives declaration starts in the release file. Read down the first seven rows for arbitrary rank and then the geometric branch for degree four. The companion indexes list all 738 embedded source sections and 711 selected declarations in file order.
 
 #tab(columns:(1.01fr,2.46fr,.89fr),
   [*Stage*],[*Declaration*],[*Line in M*],
@@ -739,7 +758,7 @@ The companion archive HeckeProfiles-source.zip includes `Sections.tsv`, `Declara
 
 #v(3pt)
 #line(length:100%,stroke:.4pt+muted)
-#text(size:9.7pt,fill:muted)[*Formal source.* Ravel Project, various models. #link("https://github.com/AMcRoberts/RavelLeanLib")[AMcRoberts/RavelLeanLib], release v0.5.0, #mon. This exposition was prepared with assistance from OpenAI Codex. External works provide context and credit. All Lean references point to the monolith.]
+#text(size:9.7pt,fill:muted)[*Formal source.* Ravel Project, various models. #link("https://github.com/AMcRoberts/RavelLeanLib")[AMcRoberts/RavelLeanLib], release v0.5.0, #mon. This exposition was prepared with assistance from OpenAI Codex. External works provide context and credit. All M references point to the monolith. Reference [34] is an external specification.]
 
 #pagebreak()
 #set text(size:11pt)
@@ -762,3 +781,5 @@ The companion archive HeckeProfiles-source.zip includes `Sections.tsv`, `Declara
 #cite(31)[Christiane Frougny and Boris Solomyak. #link("https://doi.org/10.1017/S0143385700007057")[Finite beta-expansions]. *Ergodic Theory and Dynamical Systems* 12 (1992), 713–723.]
 #cite(32)[Valérie Berthé, Milton Minervino, Wolfgang Steiner and Jörg Thuswaldner. #link("https://doi.org/10.1016/j.topol.2016.01.019")[The S-adic Pisot conjecture on two letters]. *Topology and its Applications* 205 (2016), 47–57.]
 #cite(33)[Boris Solomyak and Rodrigo Treviño. #link("https://doi.org/10.1017/etds.2023.64")[Spectral cocycle for substitution tilings]. *Ergodic Theory and Dynamical Systems* 44 (2024), 1629–1672.]
+
+#cite(34)[constantterm. #link("https://github.com/constantterm/gln/tree/2e2c0bfdd88ec0fd0bc137d3b503558aeb2d7474")[gln], commit `2e2c0bfdd88e`. External #link("https://math.mit.edu/~drew/gln/challenge/Challenge.lean")[comparator statement] archived by Andrew V. Sutherland with his #link("https://math.mit.edu/~drew/gln/")[verification files]. Lines C 7810–7851, 10130–10135, 23721–23729, 24287–24288 and 37650–37676.]

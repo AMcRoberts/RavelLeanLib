@@ -61,7 +61,27 @@ for line in paper.splitlines():
         names=re.findall(r'`([A-Za-z0-9_]+)`',line)
         nums=re.findall(r'\d{4,}',line.split('],[')[-1])
         assert [anchors[int(i)] for i in nums]==names, (nums,names)
-for name in set(re.findall(r'`([A-Za-z][A-Za-z0-9_.]*)`',paper)) - {'LanglandsMonolith.lean','Sections.tsv','Declarations.tsv','verify.py'}:
+# Compare the source clauses, ignoring indentation. The comparator file is
+# an external specification, kept apart from the Ravel source indexes.
+conclusion = '\\n'.join(lines[197917:197935]).removesuffix(' := by')
+predicate = '\\n'.join(lines[198075:198093])
+assert conclusion.split()==predicate.split()
+external = {'IsCuspForm':7814,'HasSatake':7847,'Eigenform':10130}
+external_names=set(external)
+if len(sys.argv)>2:
+    spec=Path(sys.argv[2])
+    assert sha256(spec.read_bytes()).hexdigest()=='7192667d9446d5714487fb3907e57df3184e74b949f0810ab0477fc7f0b54e1d'
+    c=spec.read_text().splitlines()
+    for name,line in external.items():
+        assert c[line-1].startswith('structure '+name+' ')
+    assert c[23720].startswith('structure AdicReciprocity ')
+    print("External statement fingerprint and declaration anchors verified.")
+for n in range(1,13):
+    for j in range(1,n+1):
+        assert j*(n-j)-j*(n-1)==-2*comb(j,2)
+assert 5**2*Q(11,5**3)==Q(11,5)
+print("Ravel predicate clauses and the Satake normalization checks passed.")
+for name in set(re.findall(r'`([A-Za-z][A-Za-z0-9_.]*)`',paper)) - external_names - {'LanglandsMonolith.lean','Sections.tsv','Declarations.tsv','verify.py'}:
     assert any(a==name or a.split('.')[-1]==name.split('.')[-1] for a in anchors.values()),name
 checks = [l.split()[-1] for l in lines[-12:] if l.startswith('#print axioms ')]
 assert len(checks)==12 and all(n.split('.')[-1] in anchors.values() for n in checks)
