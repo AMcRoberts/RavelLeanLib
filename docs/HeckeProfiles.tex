@@ -1196,7 +1196,7 @@ Degree four & \code{unconditional\_surface\_gl4\_lift} & 198226 \\
 
 The \href{https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0}{RavelLeanLib v0.5.0 release} supplies the 198,276-line monolith for Lean 4.33.0. It records a successful verification and a 346-theorem audit. All twelve declarations queried at M 198265–198276 report just \code{propext}, \code{Classical.choice} and \code{Quot.sound}. \code{SurvivalAxiom} is absent. Its definition at M 96 is distinct from the finite theorem at M 8847.\par
 
-The companion archive HeckeProfiles-source.zip includes \code{Sections.tsv}, \code{Declarations.tsv} and \code{verify.py} at its root. The corresponding repository directory is \code{docs/HeckeProfiles/}. Run \code{python3 verify.py} in the unpacked ZIP to check the fingerprint, indexes and examples. The script does not run Lean. With the release’s pinned Mathlib the separate Lean command is\par
+The repository directory \code{docs/HeckeProfiles/} contains \code{Sections.tsv}, \code{Declarations.tsv} and \code{verify.py}. Run the verifier there with the path to the downloaded monolith as its argument. It checks the fingerprint, indexes and examples without running Lean. With the release’s pinned Mathlib the separate Lean command is\par
 
 \par{\footnotesize\ttfamily lake env lean -j 5 -DautoImplicit=false LanglandsMonolith.lean}\par
 

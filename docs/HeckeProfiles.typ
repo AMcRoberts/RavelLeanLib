@@ -728,7 +728,7 @@ Use #mon as the sole Lean reference for Ravel’s proofs. The table gives declar
 == Source and audit record
 The #link("https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0")[RavelLeanLib v0.5.0 release] supplies the 198,276-line monolith for Lean 4.33.0. It records a successful verification and a 346-theorem audit. All twelve declarations queried at M 198265–198276 report just #raw("propext"), #raw("Classical.choice") and #raw("Quot.sound"). `SurvivalAxiom` is absent. Its definition at M 96 is distinct from the finite theorem at M 8847.
 
-The companion archive HeckeProfiles-source.zip includes `Sections.tsv`, `Declarations.tsv` and `verify.py` at its root. The corresponding repository directory is `docs/HeckeProfiles/`. Run `python3 verify.py` in the unpacked ZIP to check the fingerprint, indexes and examples. The script does not run Lean. With the release’s pinned Mathlib the separate Lean command is
+The repository directory `docs/HeckeProfiles/` contains `Sections.tsv`, `Declarations.tsv` and `verify.py`. Run the verifier there with the path to the downloaded monolith as its argument. It checks the fingerprint, indexes and examples without running Lean. With the release’s pinned Mathlib the separate Lean command is
 #block(fill:pale,inset:7pt,width:100%)[`lake env lean -j 5 -DautoImplicit=false LanglandsMonolith.lean`]
 
 #src[AMcRoberts/RavelLeanLib · revision #link("https://github.com/AMcRoberts/RavelLeanLib/tree/595933967c33f6220c4909e38f8a44609ac7bff8")[`595933967c33f6220c4909e38f8a44609ac7bff8`] #linebreak()SHA-256   `9217facb98cc7004bf443a233f1c6f335b6f2975fc0caddf40d3416923f9f5d8`]

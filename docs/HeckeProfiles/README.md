@@ -1,6 +1,6 @@
 # GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data
 
-[Paper](../HeckeProfiles.pdf) · [LaTeX PDF](../HeckeProfiles-LaTeX.pdf) · [TeX](../HeckeProfiles.tex) · [Typst](../HeckeProfiles.typ) · [BibTeX](../HeckeProfiles.bib) · [Source package](../HeckeProfiles-source.zip)
+[Paper](../HeckeProfiles.pdf) · [LaTeX PDF](../HeckeProfiles-LaTeX.pdf) · [TeX](../HeckeProfiles.tex) · [Typst](../HeckeProfiles.typ) · [BibTeX](../HeckeProfiles.bib) · [Verifier](verify.py)
 
 The second edition uses the unchanged [v0.5.0 monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). Pages 23–25 derive the short generators and uniform coincidence threshold. Pages 27–31 specify the central representative, level, operator labels and rank criterion.
 
@@ -12,7 +12,7 @@ Run the source and example checks from the repository root with the downloaded m
 python3 docs/HeckeProfiles/verify.py /path/to/LanglandsMonolith.lean
 ```
 
-This regenerates both indexes and checks the fingerprint, transcript and worked examples. It does not invoke Lean. The ZIP includes the monolith and its own instructions for both PDF builds.
+This regenerates both indexes and checks the fingerprint, transcript and worked examples. It does not invoke Lean. To build either PDF, run pdfLaTeX twice on [the TeX file](../HeckeProfiles.tex) or compile [the Typst source](../HeckeProfiles.typ) with Typst 0.15.2. Use separate output directories since both builds default to the same filename.
 
 ## Independent comparator
 
