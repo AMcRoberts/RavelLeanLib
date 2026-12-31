@@ -409,8 +409,8 @@ Foundations.NumberTheory.AbelianSurfaces.ATG.Correction
 Foundations.NumberTheory.AbelianSurfaces.ATG.IndexedSurface
 Foundations.NumberTheory.AbelianSurfaces.ATG.IntegralLevel
 Foundations.NumberTheory.AbelianSurfaces.Scalar.CompactOpenLevel
-Foundations.NumberTheory.AbelianSurfaces.LocalHecke.LocalGSp4Hecke
-Foundations.NumberTheory.AbelianSurfaces.LocalHecke.LocalGSp4Cosets
+Foundations.NumberTheory.AbelianSurfaces.LocalHecke.Hecke
+Foundations.NumberTheory.AbelianSurfaces.LocalHecke.Cosets
 Foundations.NumberTheory.AbelianSurfaces.ATG.Minor
 Foundations.NumberTheory.AbelianSurfaces.ATG.Bidegree
 Foundations.NumberTheory.AbelianSurfaces.ATG.Stamp

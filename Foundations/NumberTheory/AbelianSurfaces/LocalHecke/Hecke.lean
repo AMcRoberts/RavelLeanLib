@@ -2,8 +2,14 @@ import Foundations.NumberTheory.AbelianSurfaces.ATG.IntegralLevel
 import Foundations.NumberTheory.AbelianSurfaces.Scalar.CompactOpenLevel
 import Foundations.NumberTheory.AbelianSurfaces.Scalar.BettiSpin
 
-/-! Local Iwasawa decomposition, Borel characters, and exact spherical Hecke
-eigenvalues on `GSp₄(ℚ_w) / GSp₄(ℤ_w)` using pure DVR linear algebra.
+/-! General local Iwasawa decomposition, Borel characters, and exact spherical Hecke
+eigenvalues via pure DVR linear algebra:
+- Group-agnostic Iwasawa principal series and automatic Hecke eigenvectorhood (`iwasawaPhi`,
+  `iwasawaPhi_hecke_eigen`);
+- Arbitrary-rank `GL_n(ℚ_w) / GL_n(ℤ_w)` DVR Iwasawa decomposition and Satake solver
+  (`iwasawaGL`, `phiGL_hecke_eigen`, `exists_satake_params_gl`);
+- Symplectic specialization `GSp₄(ℚ_w) / GSp₄(ℤ_w)` (`iwasawa`, `phi_hecke_eigen`,
+  `exists_satake_params`).
 
 Zero Galois, zero Faltings, zero analytic sections or measure theory. -/
 namespace Foundations.NumberTheory.AbelianSurfaces.LocalHecke
@@ -13,6 +19,116 @@ open NumberField IsDedekindDomain HeightOneSpectrum Matrix
 open scoped NumberField.AdeleRing RestrictedProduct Classical
 
 noncomputable section
+
+/-! ### 0. Group-Agnostic Iwasawa Principal Series and Automatic Hecke Eigenvectorhood -/
+
+section GeneralIwasawa
+
+variable {G : Type} [Group G] (B K : Subgroup G)
+
+/-- Principal series function `φ(b k) = χ(b)` attached to any Iwasawa decomposition
+`G = B · K` and any character `χ : B →* ℂ` trivial on `B ∩ K`. -/
+def iwasawaPhi (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (g : G) : ℂ :=
+  χ (hiw g).choose
+
+theorem iwasawaPhi_eq_of_decomp (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (hχK : ∀ b : B, b.val ∈ K → χ b = 1) (b : B) (k : K) :
+    iwasawaPhi B K hiw χ (b.val * k.val) = χ b := by
+  unfold iwasawaPhi
+  set b' := (hiw (b.val * k.val)).choose
+  obtain ⟨k', hk'⟩ := (hiw (b.val * k.val)).choose_spec
+  have hrel : (b⁻¹ * b').val ∈ K := by
+    have h : b.val⁻¹ * b'.val = k.val * k'.val⁻¹ := by
+      calc
+        b.val⁻¹ * b'.val = b.val⁻¹ * (b'.val * k'.val * k'.val⁻¹) := by simp [mul_assoc]
+        _ = b.val⁻¹ * (b.val * k.val * k'.val⁻¹) := by rw [← hk']
+        _ = k.val * k'.val⁻¹ := by simp [mul_assoc]
+    change b.val⁻¹ * b'.val ∈ K
+    rw [h]
+    exact K.mul_mem k.property (K.inv_mem k'.property)
+  have hmul : χ (b⁻¹ * b') = 1 := hχK (b⁻¹ * b') hrel
+  have heq : b' = b * (b⁻¹ * b') := by simp
+  rw [heq, map_mul, hmul, mul_one]
+
+theorem iwasawaPhi_one (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (hχK : ∀ b : B, b.val ∈ K → χ b = 1) :
+    iwasawaPhi B K hiw χ 1 = 1 := by
+  have h := iwasawaPhi_eq_of_decomp B K hiw χ hχK 1 1
+  simpa using h
+
+theorem iwasawaPhi_mul_K (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (hχK : ∀ b : B, b.val ∈ K → χ b = 1) (g : G) (k : K) :
+    iwasawaPhi B K hiw χ (g * k.val) = iwasawaPhi B K hiw χ g := by
+  obtain ⟨b, k₀, rfl⟩ := hiw g
+  rw [mul_assoc]
+  exact (iwasawaPhi_eq_of_decomp B K hiw χ hχK b (k₀ * k)).trans
+    (iwasawaPhi_eq_of_decomp B K hiw χ hχK b k₀).symm
+
+theorem iwasawaPhi_B_mul (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (hχK : ∀ b : B, b.val ∈ K → χ b = 1) (b : B) (g : G) :
+    iwasawaPhi B K hiw χ (b.val * g) = χ b * iwasawaPhi B K hiw χ g := by
+  obtain ⟨b₀, k₀, rfl⟩ := hiw g
+  rw [← mul_assoc]
+  change iwasawaPhi B K hiw χ ((b * b₀).val * k₀.val) = _
+  rw [iwasawaPhi_eq_of_decomp B K hiw χ hχK (b * b₀) k₀,
+    iwasawaPhi_eq_of_decomp B K hiw χ hχK b₀ k₀, map_mul]
+
+/-- **General Automatic Hecke Eigenvector Theorem**:
+For ANY group `G` with Iwasawa decomposition `G = B · K`, any character `χ : B →* ℂ` trivial
+on `B ∩ K`, and ANY `t : G` with finite sheet space `Sheets K t`, `iwasawaPhi` is
+automatically a right-Hecke eigenfunction of `t` on ALL of `G`. -/
+theorem iwasawaPhi_hecke_eigen (hiw : ∀ g : G, ∃ b : B, ∃ k : K, g = b.val * k.val)
+    (χ : B →* ℂ) (hχK : ∀ b : B, b.val ∈ K → χ b = 1)
+    (t : G) [Fintype (Sheets K t)] (g : G) :
+    (∑ s : Sheets K t, iwasawaPhi B K hiw χ (g * (Quotient.out s).val * t)) =
+      (∑ s : Sheets K t, iwasawaPhi B K hiw χ ((Quotient.out s).val * t)) *
+        iwasawaPhi B K hiw χ g := by
+  obtain ⟨b, k, rfl⟩ := hiw g
+  rw [iwasawaPhi_eq_of_decomp B K hiw χ hχK b k]
+  have hterm : ∀ s : Sheets K t,
+      iwasawaPhi B K hiw χ (b.val * k.val * (Quotient.out s).val * t) =
+        χ b * iwasawaPhi B K hiw χ (k.val * (Quotient.out s).val * t) := fun s => by
+    have hassoc : b.val * k.val * (Quotient.out s).val * t =
+        b.val * (k.val * (Quotient.out s).val * t) := by simp [mul_assoc]
+    rw [hassoc, iwasawaPhi_B_mul B K hiw χ hχK]
+  simp_rw [hterm, ← Finset.mul_sum, mul_comm (χ b)]
+  congr 1
+  let lmul (c : K) (s : Sheets K t) : Sheets K t :=
+    Quotient.liftOn' s (fun x => (QuotientGroup.mk (c * x) : Sheets K t)) (fun x y h => by
+      apply QuotientGroup.eq.mpr
+      have h' : x⁻¹ * y ∈ overlap K t := QuotientGroup.leftRel_apply.mp h
+      simpa [mul_assoc] using h')
+  let perm : Sheets K t ≃ Sheets K t :=
+    { toFun := lmul k
+      invFun := lmul k⁻¹
+      left_inv := fun s => by
+        induction s using QuotientGroup.induction_on with
+        | _ x =>
+          change (QuotientGroup.mk (k⁻¹ * (k * x)) : Sheets K t) = QuotientGroup.mk x
+          simp
+      right_inv := fun s => by
+        induction s using QuotientGroup.induction_on with
+        | _ x =>
+          change (QuotientGroup.mk (k * (k⁻¹ * x)) : Sheets K t) = QuotientGroup.mk x
+          simp }
+  conv_rhs => rw [← Equiv.sum_comp perm]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  have hsame : QuotientGroup.mk (k * Quotient.out s) = (perm s : Sheets K t) := by
+    have hq : QuotientGroup.mk (Quotient.out s) = s := Quotient.out_eq' s
+    conv_rhs => rw [← hq]
+    rfl
+  have hrel : (Quotient.out (perm s))⁻¹ * (k * Quotient.out s) ∈ overlap K t :=
+    QuotientGroup.eq.mp ((Quotient.out_eq' (perm s)).trans hsame.symm)
+  have hmemK : t⁻¹ * ((Quotient.out (perm s))⁻¹.val * (k.val * (Quotient.out s).val)) * t ∈ K :=
+    (mem_overlap K t _).mp hrel
+  let k' : K := ⟨_, hmemK⟩
+  have heq : k.val * (Quotient.out s).val * t = (Quotient.out (perm s)).val * t * k'.val := by
+    dsimp only [k']
+    simp [mul_assoc]
+  rw [heq, iwasawaPhi_mul_K B K hiw χ hχK]
+
+end GeneralIwasawa
 
 abbrev Prime := HeightOneSpectrum (𝓞 ℚ)
 abbrev LocalField (w : Prime) := w.adicCompletion ℚ
@@ -879,99 +995,45 @@ theorem borelChar_eq_one_of_mem_localK (α₁ α₂ β : ℂˣ) (b : localB w) (
     (unit_mem_int_iff w).mp ⟨hb.2.2.1, hb.2.2.2⟩
   simp [borelChar, hord_d 0, hord_d 1, hord_m]
 
-/-- The local unramified principal series function `φ_w(α₁, α₂, β)` on `GSp₄(ℚ_w)`. -/
+/-- Multiplicative Borel character bundled as a `MonoidHom`. -/
+def borelCharHom (α₁ α₂ β : ℂˣ) : localB w →* ℂ where
+  toFun := borelChar w α₁ α₂ β
+  map_one' := borelChar_one w α₁ α₂ β
+  map_mul' := borelChar_mul w α₁ α₂ β
+
+/-- The local unramified principal series function `φ_w(α₁, α₂, β)` on `GSp₄(ℚ_w)`,
+obtained directly from the group-agnostic `iwasawaPhi`. -/
 def phi (α₁ α₂ β : ℂˣ) (g : GSp (LocalField w)) : ℂ :=
-  borelChar w α₁ α₂ β (iwasawa w g).choose
+  iwasawaPhi (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β) g
 
 theorem phi_eq_of_decomp (α₁ α₂ β : ℂˣ) (b : localB w) (k : localK w) :
-    phi w α₁ α₂ β (b.val * k.val) = borelChar w α₁ α₂ β b := by
-  unfold phi
-  set b' := (iwasawa w (b.val * k.val)).choose
-  obtain ⟨k', hk'⟩ := (iwasawa w (b.val * k.val)).choose_spec
-  have hrel : (b⁻¹ * b').val ∈ localK w := by
-    have h : b.val⁻¹ * b'.val = k.val * k'.val⁻¹ := by
-      calc
-        b.val⁻¹ * b'.val = b.val⁻¹ * (b'.val * k'.val * k'.val⁻¹) := by simp [mul_assoc]
-        _ = b.val⁻¹ * (b.val * k.val * k'.val⁻¹) := by rw [← hk']
-        _ = k.val * k'.val⁻¹ := by simp [mul_assoc]
-    change b.val⁻¹ * b'.val ∈ localK w
-    rw [h]
-    exact (localK w).mul_mem k.property ((localK w).inv_mem k'.property)
-  have hmul : borelChar w α₁ α₂ β (b⁻¹ * b') = 1 :=
-    borelChar_eq_one_of_mem_localK w α₁ α₂ β (b⁻¹ * b') hrel
-  have heq : b' = b * (b⁻¹ * b') := by simp
-  rw [heq, borelChar_mul, hmul, mul_one]
+    phi w α₁ α₂ β (b.val * k.val) = borelChar w α₁ α₂ β b :=
+  iwasawaPhi_eq_of_decomp (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β)
+    (borelChar_eq_one_of_mem_localK w α₁ α₂ β) b k
 
-theorem phi_one (α₁ α₂ β : ℂˣ) : phi w α₁ α₂ β 1 = 1 := by
-  have h := phi_eq_of_decomp w α₁ α₂ β 1 1
-  simpa [borelChar_one] using h
+theorem phi_one (α₁ α₂ β : ℂˣ) : phi w α₁ α₂ β 1 = 1 :=
+  iwasawaPhi_one (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β)
+    (borelChar_eq_one_of_mem_localK w α₁ α₂ β)
 
 theorem phi_mul_localK (α₁ α₂ β : ℂˣ) (g : GSp (LocalField w)) (k : localK w) :
-    phi w α₁ α₂ β (g * k.val) = phi w α₁ α₂ β g := by
-  obtain ⟨b, k₀, rfl⟩ := iwasawa w g
-  rw [mul_assoc]
-  exact (phi_eq_of_decomp w α₁ α₂ β b (k₀ * k)).trans (phi_eq_of_decomp w α₁ α₂ β b k₀).symm
+    phi w α₁ α₂ β (g * k.val) = phi w α₁ α₂ β g :=
+  iwasawaPhi_mul_K (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β)
+    (borelChar_eq_one_of_mem_localK w α₁ α₂ β) g k
 
 theorem phi_localB_mul (α₁ α₂ β : ℂˣ) (b : localB w) (g : GSp (LocalField w)) :
-    phi w α₁ α₂ β (b.val * g) = borelChar w α₁ α₂ β b * phi w α₁ α₂ β g := by
-  obtain ⟨b₀, k₀, rfl⟩ := iwasawa w g
-  rw [← mul_assoc]
-  change phi w α₁ α₂ β ((b * b₀).val * k₀.val) = _
-  rw [phi_eq_of_decomp w α₁ α₂ β (b * b₀) k₀,
-    phi_eq_of_decomp w α₁ α₂ β b₀ k₀, borelChar_mul]
+    phi w α₁ α₂ β (b.val * g) = borelChar w α₁ α₂ β b * phi w α₁ α₂ β g :=
+  iwasawaPhi_B_mul (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β)
+    (borelChar_eq_one_of_mem_localK w α₁ α₂ β) b g
 
-/-- **Automatic Local Hecke Eigenvector Theorem**:
-For ANY `t : GSp (LocalField w)` with finite sheet space `Sheets (localK w) t`, `phi w α₁ α₂ β`
-is automatically a right-Hecke eigenfunction of `t` on ALL of `GSp₄(ℚ_w)`! -/
+/-- **Automatic Local Hecke Eigenvector Theorem** for `GSp₄(ℚ_w)` (specialization of
+`iwasawaPhi_hecke_eigen`). -/
 theorem phi_hecke_eigen (α₁ α₂ β : ℂˣ) (t : GSp (LocalField w))
     [Fintype (Sheets (localK w) t)] (g : GSp (LocalField w)) :
     (∑ s : Sheets (localK w) t, phi w α₁ α₂ β (g * (Quotient.out s).val * t)) =
       (∑ s : Sheets (localK w) t, phi w α₁ α₂ β ((Quotient.out s).val * t)) *
-        phi w α₁ α₂ β g := by
-  obtain ⟨b, k, rfl⟩ := iwasawa w g
-  rw [phi_eq_of_decomp w α₁ α₂ β b k]
-  have hterm : ∀ s : Sheets (localK w) t,
-      phi w α₁ α₂ β (b.val * k.val * (Quotient.out s).val * t) =
-        borelChar w α₁ α₂ β b * phi w α₁ α₂ β (k.val * (Quotient.out s).val * t) := fun s => by
-    have hassoc : b.val * k.val * (Quotient.out s).val * t =
-        b.val * (k.val * (Quotient.out s).val * t) := by simp [mul_assoc]
-    rw [hassoc, phi_localB_mul]
-  simp_rw [hterm, ← Finset.mul_sum, mul_comm (borelChar w α₁ α₂ β b)]
-  congr 1
-  -- Left multiplication by `k` permutes `Sheets (localK w) t`!
-  let lmul (c : localK w) (s : Sheets (localK w) t) : Sheets (localK w) t :=
-    Quotient.liftOn' s (fun x => (QuotientGroup.mk (c * x) : Sheets (localK w) t)) (fun x y h => by
-      apply QuotientGroup.eq.mpr
-      have h' : x⁻¹ * y ∈ overlap (localK w) t := QuotientGroup.leftRel_apply.mp h
-      simpa [mul_assoc] using h')
-  let perm : Sheets (localK w) t ≃ Sheets (localK w) t :=
-    { toFun := lmul k
-      invFun := lmul k⁻¹
-      left_inv := fun s => by
-        induction s using QuotientGroup.induction_on with
-        | _ x =>
-          change (QuotientGroup.mk (k⁻¹ * (k * x)) : Sheets (localK w) t) = QuotientGroup.mk x
-          simp [mul_assoc]
-      right_inv := fun s => by
-        induction s using QuotientGroup.induction_on with
-        | _ x =>
-          change (QuotientGroup.mk (k * (k⁻¹ * x)) : Sheets (localK w) t) = QuotientGroup.mk x
-          simp [mul_assoc] }
-  conv_rhs => rw [← Equiv.sum_comp perm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  have hsame : QuotientGroup.mk (k * Quotient.out s) = (perm s : Sheets (localK w) t) := by
-    have hq : QuotientGroup.mk (Quotient.out s) = s := Quotient.out_eq' s
-    conv_rhs => rw [← hq]
-    rfl
-  have hrel : (Quotient.out (perm s))⁻¹ * (k * Quotient.out s) ∈ overlap (localK w) t :=
-    QuotientGroup.eq.mp ((Quotient.out_eq' (perm s)).trans hsame.symm)
-  have hmemK : t⁻¹ * ((Quotient.out (perm s))⁻¹.val * (k.val * (Quotient.out s).val)) * t ∈ localK w :=
-    hrel
-  let k' : localK w := ⟨_, hmemK⟩
-  have heq : k.val * (Quotient.out s).val * t = (Quotient.out (perm s)).val * t * k'.val := by
-    dsimp only [k']
-    simp [mul_assoc]
-  rw [heq, phi_mul_localK]
+        phi w α₁ α₂ β g :=
+  iwasawaPhi_hecke_eigen (localB w) (localK w) (iwasawa w) (borelCharHom w α₁ α₂ β)
+    (borelChar_eq_one_of_mem_localK w α₁ α₂ β) t g
 
 end LocalIwasawa
 
@@ -1043,6 +1105,577 @@ theorem exists_satake_params (q b c : ℂ) (hq : q ≠ 0) :
     ring
 
 end SatakeSolver
+
+/-! ### 5. General-Rank `GL_n(ℚ_w)` DVR Iwasawa, Borel Characters, and Satake Solver -/
+
+section GeneralRankIwasawa
+
+variable (w : Prime)
+
+/-- Local maximal compact subgroup `GL_n(O_w) ≤ GL_n(ℚ_w)`. -/
+def glK (n : ℕ) : Subgroup (GL (Fin n) (LocalField w)) where
+  carrier := { g | (∀ i j, g.val i j ∈ LocalInt w) ∧ (∀ i j, g.inv i j ∈ LocalInt w) }
+  one_mem' := by
+    refine ⟨fun i j => ?_, fun i j => ?_⟩ <;>
+    · by_cases h : i = j <;> simp [h, (LocalInt w).one_mem, (LocalInt w).zero_mem]
+  mul_mem' {a b} ha hb := by
+    refine ⟨fun i j => ?_, fun i j => ?_⟩
+    · change (a.val * b.val) i j ∈ LocalInt w
+      rw [Matrix.mul_apply]
+      exact (LocalInt w).sum_mem fun k _ => mul_mem (ha.1 i k) (hb.1 k j)
+    · change (b.inv * a.inv) i j ∈ LocalInt w
+      rw [Matrix.mul_apply]
+      exact (LocalInt w).sum_mem fun k _ => mul_mem (hb.2 i k) (ha.2 k j)
+  inv_mem' {a} ha := ⟨ha.2, ha.1⟩
+
+/-- Upper-triangular Borel subgroup `B_n(ℚ_w) ≤ GL_n(ℚ_w)`. -/
+def glB (n : ℕ) : Subgroup (GL (Fin n) (LocalField w)) where
+  carrier := { g | ∀ i j : Fin n, j < i → g.val i j = 0 }
+  one_mem' := fun i j h => by
+    have hne : i ≠ j := ne_of_gt h
+    simp [hne]
+  mul_mem' {a b} ha hb := fun i j h => by
+    change (a.val * b.val) i j = 0
+    rw [Matrix.mul_apply]
+    apply Finset.sum_eq_zero
+    intro k _
+    by_cases hk : k < i
+    · rw [ha i k hk, zero_mul]
+    · have hjk : j < k := lt_of_lt_of_le h (not_lt.mp hk)
+      rw [hb k j hjk, mul_zero]
+  inv_mem' {a} ha := by
+    have hstep : ∀ m (j : Fin n), j.val = m →
+        a.val j j ≠ 0 ∧ ∀ i : Fin n, j < i → a.inv i j = 0 := by
+      intro m
+      induction m using Nat.strong_induction_on with
+      | _ m ih =>
+        intro j hj
+        have hcol : ∀ i : Fin n, j ≤ i → (a.inv * a.val) i j = a.inv i j * a.val j j := by
+          intro i hji
+          rw [Matrix.mul_apply, Finset.sum_eq_single j]
+          · intro k _ hkj
+            rcases lt_or_gt_of_ne hkj with hlt | hgt
+            · have hk_lt : k.val < m := hj ▸ hlt
+              have hki : k < i := lt_of_lt_of_le hlt hji
+              rw [(ih k.val hk_lt k rfl).2 i hki, zero_mul]
+            · rw [ha k j hgt, mul_zero]
+          · intro hmem; exact (hmem (Finset.mem_univ j)).elim
+        have hdiag : a.inv j j * a.val j j = 1 := by
+          have h1 := congrFun (congrFun a.inv_val j) j
+          rw [Matrix.one_apply_eq] at h1
+          exact (hcol j le_rfl).symm.trans h1
+        have hne : a.val j j ≠ 0 := right_ne_zero_of_mul_eq_one hdiag
+        refine ⟨hne, fun i hji => ?_⟩
+        have h0 : a.inv i j * a.val j j = 0 := by
+          have h1 := congrFun (congrFun a.inv_val i) j
+          rw [Matrix.one_apply_ne (ne_of_gt hji)] at h1
+          exact (hcol i hji.le).symm.trans h1
+        exact (mul_eq_zero.mp h0).resolve_right hne
+    exact fun i j hji => (hstep j.val j rfl).2 i hji
+
+theorem glB_diag_ne_zero {n : ℕ} (b : glB w n) (i : Fin n) : b.val.val i i ≠ 0 := by
+  have hb_inv : ∀ r s : Fin n, s < r → b.val.inv r s = 0 := (glB w n).inv_mem b.property
+  have h1 := congrFun (congrFun b.val.inv_val i) i
+  rw [Matrix.one_apply_eq, Matrix.mul_apply, Finset.sum_eq_single i] at h1
+  · exact right_ne_zero_of_mul_eq_one h1
+  · intro k _ hki
+    rcases lt_or_gt_of_ne hki with hlt | hgt
+    · rw [hb_inv i k hlt, zero_mul]
+    · rw [b.property k i hgt, mul_zero]
+  · intro hmem; exact (hmem (Finset.mem_univ i)).elim
+
+theorem glB_mul_diag {n : ℕ} (a b : glB w n) (i : Fin n) :
+    (a * b).val.val i i = a.val.val i i * b.val.val i i := by
+  change (a.val.val * b.val.val) i i = _
+  rw [Matrix.mul_apply, Finset.sum_eq_single i]
+  · intro k _ hki
+    rcases lt_or_gt_of_ne hki with hlt | hgt
+    · rw [a.property i k hlt, zero_mul]
+    · rw [b.property k i hgt, mul_zero]
+  · intro hmem; exact (hmem (Finset.mem_univ i)).elim
+
+/-- Construct a permutation matrix in `GL_n(O_w)` from any permutation `σ : Equiv.Perm (Fin n)`. -/
+def glPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) : glK w n :=
+  let P : Matrix (Fin n) (Fin n) (LocalField w) := Matrix.of fun i j => if σ i = j then 1 else 0
+  let Pinv : Matrix (Fin n) (Fin n) (LocalField w) := Matrix.of fun i j => if σ.symm i = j then 1 else 0
+  have hPP : P * Pinv = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Finset.sum_eq_single (σ i)]
+    · by_cases h : i = j
+      · subst h; simp [P, Pinv]
+      · simp [P, Pinv, h]
+    · intro k _ hk; simp [P, Ne.symm hk]
+    · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+  have hPinvP : Pinv * P = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Finset.sum_eq_single (σ.symm i)]
+    · by_cases h : i = j
+      · subst h; simp [P, Pinv]
+      · simp [P, Pinv, h]
+    · intro k _ hk; simp [Pinv, Ne.symm hk]
+    · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+  ⟨⟨P, Pinv, hPP, hPinvP⟩, by
+    refine ⟨fun i j => ?_, fun i j => ?_⟩ <;>
+    · dsimp [P, Pinv]; split_ifs <;> simp [(LocalInt w).one_mem, (LocalInt w).zero_mem]⟩
+
+/-- Column-clear unipotent matrix in `GL_{n+1}(O_w)` subtracting `c j` times the last column
+from each earlier column `j < Fin.last n`. -/
+def glLastRowClear {n : ℕ} (c : Fin (n + 1) → LocalField w) (hc : ∀ j, c j ∈ LocalInt w) :
+    glK w (n + 1) :=
+  let U : Matrix (Fin (n + 1)) (Fin (n + 1)) (LocalField w) :=
+    Matrix.of fun r s => (if r = s then 1 else 0) + (if r = Fin.last n ∧ s ≠ Fin.last n then -c s else 0)
+  let Uinv : Matrix (Fin (n + 1)) (Fin (n + 1)) (LocalField w) :=
+    Matrix.of fun r s => (if r = s then 1 else 0) + (if r = Fin.last n ∧ s ≠ Fin.last n then c s else 0)
+  have hUU : U * Uinv = 1 := by
+    apply Matrix.ext; intro i j
+    rw [Matrix.mul_apply]
+    have hsplit : ∀ k : Fin (n + 1), U i k * Uinv k j =
+        (if i = k then Uinv k j else 0) +
+        (if i = Fin.last n ∧ k ≠ Fin.last n then -c k * Uinv k j else 0) := fun k => by
+      dsimp [U]
+      by_cases hik : i = k
+      · subst hik; simp
+      · by_cases h2 : i = Fin.last n ∧ k ≠ Fin.last n
+        · simp [h2, h2.2.symm]
+        · simp [hik, h2]
+    simp_rw [hsplit, Finset.sum_add_distrib]
+    have hs1 : (∑ k : Fin (n + 1), if i = k then Uinv k j else 0) = Uinv i j := by
+      simp
+    have hs2 : (∑ k : Fin (n + 1), if i = Fin.last n ∧ k ≠ Fin.last n then -c k * Uinv k j else 0) =
+        if i = Fin.last n ∧ j ≠ Fin.last n then -c j else 0 := by
+      by_cases hi : i = Fin.last n
+      · subst hi
+        by_cases hj : j = Fin.last n
+        · subst hj
+          simp only [ne_eq, not_true_eq_false, and_false, ↓reduceIte]
+          apply Finset.sum_eq_zero; intro k _
+          by_cases hk : k = Fin.last n
+          · simp [hk]
+          · simp [hk, Uinv]
+        · simp only [true_and, hj, ne_eq, not_false_eq_true, ↓reduceIte]
+          rw [Finset.sum_eq_single j]
+          · simp [hj, Uinv]
+          · intro k _ hkj
+            by_cases hk : k = Fin.last n
+            · simp [hk]
+            · simp [hk, Uinv, hkj]
+          · intro hmem; exact (hmem (Finset.mem_univ j)).elim
+      · simp [hi]
+    rw [hs1, hs2]
+    dsimp [Uinv]
+    by_cases hij : i = j
+    · subst hij; simp [Matrix.one_apply_eq]
+    · by_cases hlast : i = Fin.last n ∧ j ≠ Fin.last n
+      · simp [hlast, hlast.2.symm, Matrix.one_apply_ne hij]
+      · simp [hij, hlast, Matrix.one_apply_ne hij]
+  have hUinvU : Uinv * U = 1 := by
+    apply Matrix.ext; intro i j
+    rw [Matrix.mul_apply]
+    have hsplit : ∀ k : Fin (n + 1), Uinv i k * U k j =
+        (if i = k then U k j else 0) +
+        (if i = Fin.last n ∧ k ≠ Fin.last n then c k * U k j else 0) := fun k => by
+      dsimp [Uinv]
+      by_cases hik : i = k
+      · subst hik; simp
+      · by_cases h2 : i = Fin.last n ∧ k ≠ Fin.last n
+        · simp [h2, h2.2.symm]
+        · simp [hik, h2]
+    simp_rw [hsplit, Finset.sum_add_distrib]
+    have hs1 : (∑ k : Fin (n + 1), if i = k then U k j else 0) = U i j := by simp
+    have hs2 : (∑ k : Fin (n + 1), if i = Fin.last n ∧ k ≠ Fin.last n then c k * U k j else 0) =
+        if i = Fin.last n ∧ j ≠ Fin.last n then c j else 0 := by
+      by_cases hi : i = Fin.last n
+      · subst hi
+        by_cases hj : j = Fin.last n
+        · subst hj
+          simp only [ne_eq, not_true_eq_false, and_false, ↓reduceIte]
+          apply Finset.sum_eq_zero; intro k _
+          by_cases hk : k = Fin.last n
+          · simp [hk]
+          · simp [hk, U]
+        · simp only [true_and, hj, ne_eq, not_false_eq_true, ↓reduceIte]
+          rw [Finset.sum_eq_single j]
+          · simp [hj, U]
+          · intro k _ hkj
+            by_cases hk : k = Fin.last n
+            · simp [hk]
+            · simp [hk, U, hkj]
+          · intro hmem; exact (hmem (Finset.mem_univ j)).elim
+      · simp [hi]
+    rw [hs1, hs2]
+    dsimp [U]
+    by_cases hij : i = j
+    · subst hij; simp [Matrix.one_apply_eq]
+    · by_cases hlast : i = Fin.last n ∧ j ≠ Fin.last n
+      · simp [hlast, hlast.2.symm, Matrix.one_apply_ne hij]
+      · simp [hij, hlast, Matrix.one_apply_ne hij]
+  ⟨⟨U, Uinv, hUU, hUinvU⟩, by
+    refine ⟨fun i j => ?_, fun i j => ?_⟩
+    · change (if i = j then (1 : LocalField w) else 0) +
+        (if i = Fin.last n ∧ j ≠ Fin.last n then -c j else 0) ∈ LocalInt w
+      exact add_mem
+        (by split_ifs <;> simp [(LocalInt w).one_mem, (LocalInt w).zero_mem])
+        (by split_ifs <;> simp [neg_mem (hc j), (LocalInt w).zero_mem])
+    · change (if i = j then (1 : LocalField w) else 0) +
+        (if i = Fin.last n ∧ j ≠ Fin.last n then c j else 0) ∈ LocalInt w
+      exact add_mem
+        (by split_ifs <;> simp [(LocalInt w).one_mem, (LocalInt w).zero_mem])
+        (by split_ifs <;> simp [hc j, (LocalInt w).zero_mem])⟩
+
+/-- Embed `GL_n(O_w)` into the top-left block of `GL_{n+1}(O_w)`. -/
+def glEmbedTop {n : ℕ} (k : glK w n) : glK w (n + 1) :=
+  let M : Matrix (Fin (n + 1)) (Fin (n + 1)) (LocalField w) :=
+    Matrix.of fun i j =>
+      if hi : i.val < n then
+        if hj : j.val < n then k.val.val ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+      else if j = Fin.last n then 1 else 0
+  let Minv : Matrix (Fin (n + 1)) (Fin (n + 1)) (LocalField w) :=
+    Matrix.of fun i j =>
+      if hi : i.val < n then
+        if hj : j.val < n then k.val.inv ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+      else if j = Fin.last n then 1 else 0
+  have hMM : M * Minv = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
+    by_cases hi : i.val < n
+    · by_cases hj : j.val < n
+      · have h1 : (∑ m : Fin n, M i m.castSucc * Minv m.castSucc j) =
+            (k.val.val * k.val.inv) ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
+          rw [Matrix.mul_apply]
+          refine Finset.sum_congr rfl fun m _ => ?_
+          simp [M, Minv, hi, hj, m.isLt]
+        have hlast : M i (Fin.last n) * Minv (Fin.last n) j = 0 := by
+          simp [M, hi]
+        rw [h1, hlast, add_zero, k.val.val_inv]
+        by_cases hij : i = j
+        · subst hij; simp
+        · have hne : (⟨i.val, hi⟩ : Fin n) ≠ ⟨j.val, hj⟩ := fun h =>
+            hij (Fin.ext (by simpa using congrArg Fin.val h))
+          simp [hij, hne]
+      · have hj_last : j = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+        subst hj_last
+        have hne : i ≠ Fin.last n := fun h => by rw [h, Fin.val_last] at hi; omega
+        simp [M, Minv, hi, hne]
+    · have hi_last : i = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+      subst hi_last
+      by_cases hj : j.val < n
+      · have hne : Fin.last n ≠ j := fun h => by rw [← h, Fin.val_last] at hj; omega
+        simp [M, Minv, hj, hne, hne.symm]
+      · have hj_last : j = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+        subst hj_last
+        simp [M, Minv]
+  have hMinvM : Minv * M = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
+    by_cases hi : i.val < n
+    · by_cases hj : j.val < n
+      · have h1 : (∑ m : Fin n, Minv i m.castSucc * M m.castSucc j) =
+            (k.val.inv * k.val.val) ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
+          rw [Matrix.mul_apply]
+          refine Finset.sum_congr rfl fun m _ => ?_
+          simp [M, Minv, hi, hj, m.isLt]
+        have hlast : Minv i (Fin.last n) * M (Fin.last n) j = 0 := by
+          simp [Minv, hi]
+        rw [h1, hlast, add_zero, k.val.inv_val]
+        by_cases hij : i = j
+        · subst hij; simp
+        · have hne : (⟨i.val, hi⟩ : Fin n) ≠ ⟨j.val, hj⟩ := fun h =>
+            hij (Fin.ext (by simpa using congrArg Fin.val h))
+          simp [hij, hne]
+      · have hj_last : j = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+        subst hj_last
+        have hne : i ≠ Fin.last n := fun h => by rw [h, Fin.val_last] at hi; omega
+        simp [M, Minv, hi, hne]
+    · have hi_last : i = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+      subst hi_last
+      by_cases hj : j.val < n
+      · have hne : Fin.last n ≠ j := fun h => by rw [← h, Fin.val_last] at hj; omega
+        simp [M, Minv, hj, hne, hne.symm]
+      · have hj_last : j = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+        subst hj_last
+        simp [M, Minv]
+  ⟨⟨M, Minv, hMM, hMinvM⟩, by
+    refine ⟨fun i j => ?_, fun i j => ?_⟩
+    · dsimp [M]; split_ifs
+      · exact k.property.1 _ _
+      · exact (LocalInt w).zero_mem
+      · exact (LocalInt w).one_mem
+      · exact (LocalInt w).zero_mem
+    · dsimp [Minv]; split_ifs
+      · exact k.property.2 _ _
+      · exact (LocalInt w).zero_mem
+      · exact (LocalInt w).one_mem
+      · exact (LocalInt w).zero_mem⟩
+
+/-- **Exact General-Rank DVR Iwasawa Decomposition** `GL_n(ℚ_w) = B_n(ℚ_w) · GL_n(O_w)` for
+every `n : ℕ`. -/
+theorem iwasawaGL (n : ℕ) (g : GL (Fin n) (LocalField w)) :
+    ∃ b : glB w n, ∃ k : glK w n, g = b.val * k.val := by
+  induction n with
+  | zero =>
+    refine ⟨1, 1, ?_⟩
+    apply Units.ext; ext i; exact Fin.elim0 i
+  | succ n ih =>
+    -- Step 1: pick a maximum-valuation pivot `j₀` in the last row of `g`.
+    have hrow_ne : ∃ j : Fin (n + 1), g.val (Fin.last n) j ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      have h1 := congrFun (congrFun g.val_inv (Fin.last n)) (Fin.last n)
+      rw [Matrix.one_apply_eq, Matrix.mul_apply] at h1
+      have h0 : ∑ k : Fin (n + 1), g.val (Fin.last n) k * g.inv k (Fin.last n) = 0 :=
+        Finset.sum_eq_zero fun k _ => by rw [hall k, zero_mul]
+      exact zero_ne_one (h0.symm.trans h1)
+    obtain ⟨j₀, _, hj₀_max⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin (n + 1)))
+      (fun j => Valued.v (g.val (Fin.last n) j)) Finset.univ_nonempty
+    have hpiv_ne : g.val (Fin.last n) j₀ ≠ 0 := by
+      intro h0
+      obtain ⟨j, hj⟩ := hrow_ne
+      have hle := hj₀_max j (Finset.mem_univ j)
+      rw [h0, map_zero] at hle
+      exact (Valuation.ne_zero_iff Valued.v).mpr hj (le_antisymm hle zero_le)
+    -- Step 2: swap column `j₀` to the last column via `P ∈ glK w (n + 1)`.
+    let P : glK w (n + 1) := glPerm w (Equiv.swap j₀ (Fin.last n))
+    let g₁ : GL (Fin (n + 1)) (LocalField w) := g * P.val
+    have hg₁_entry : ∀ i j, g₁.val i j = g.val i (Equiv.swap j₀ (Fin.last n) j) := by
+      intro i j
+      change (g.val * P.val.val) i j = _
+      rw [Matrix.mul_apply, Finset.sum_eq_single (Equiv.swap j₀ (Fin.last n) j)]
+      · simp [P, glPerm]
+      · intro k _ hk
+        have hne' : Equiv.swap j₀ (Fin.last n) k ≠ j := fun heq => hk (by
+          simpa using congrArg (Equiv.swap j₀ (Fin.last n)) heq)
+        simp [P, glPerm, hne']
+      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+    have hd_ne : g₁.val (Fin.last n) (Fin.last n) ≠ 0 := by
+      rw [hg₁_entry, Equiv.swap_apply_right]; exact hpiv_ne
+    let c : Fin (n + 1) → LocalField w :=
+      fun j => g₁.val (Fin.last n) j / g₁.val (Fin.last n) (Fin.last n)
+    have hc_int : ∀ j, c j ∈ LocalInt w := fun j => by
+      rw [← val_le_iff_div_mem_int w hd_ne, hg₁_entry, hg₁_entry, Equiv.swap_apply_right]
+      exact hj₀_max _ (Finset.mem_univ _)
+    -- Step 3: clear all earlier entries of the last row using `U ∈ glK w (n + 1)`.
+    let U : glK w (n + 1) := glLastRowClear w c hc_int
+    let g₂ : GL (Fin (n + 1)) (LocalField w) := g₁ * U.val
+    have hg₂_last : ∀ j : Fin (n + 1), j ≠ Fin.last n → g₂.val (Fin.last n) j = 0 := by
+      intro j hj
+      change (g₁.val * U.val.val) (Fin.last n) j = 0
+      rw [Matrix.mul_apply]
+      have hterm : ∀ k : Fin (n + 1), g₁.val (Fin.last n) k * U.val.val k j =
+          (if k = j then g₁.val (Fin.last n) j else 0) +
+          (if k = Fin.last n then g₁.val (Fin.last n) (Fin.last n) * (-c j) else 0) := fun k => by
+        change g₁.val (Fin.last n) k * ((if k = j then 1 else 0) +
+          (if k = Fin.last n ∧ j ≠ Fin.last n then -c j else 0)) = _
+        simp only [hj, ne_eq, not_false_eq_true, and_true]
+        by_cases hkj : k = j
+        · subst hkj; simp [hj]
+        · by_cases hk : k = Fin.last n
+          · subst hk; simp [hkj]
+          · simp [hkj, hk]
+      simp_rw [hterm, Finset.sum_add_distrib]
+      simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, c]
+      have hmul : g₁.val (Fin.last n) (Fin.last n) *
+          -(g₁.val (Fin.last n) j / g₁.val (Fin.last n) (Fin.last n)) =
+          -g₁.val (Fin.last n) j := by
+        rw [mul_neg, mul_div_cancel₀ _ hd_ne]
+      rw [hmul, add_neg_cancel]
+    have hg₂_last_diag : g₂.val (Fin.last n) (Fin.last n) ≠ 0 := by
+      change (g₁.val * U.val.val) (Fin.last n) (Fin.last n) ≠ 0
+      rw [Matrix.mul_apply, Finset.sum_eq_single (Fin.last n)]
+      · simpa [U, glLastRowClear] using hd_ne
+      · intro k _ hk
+        have h0 : U.val.val k (Fin.last n) = 0 := by
+          change (if k = Fin.last n then 1 else 0) +
+            (if k = Fin.last n ∧ Fin.last n ≠ Fin.last n then -c (Fin.last n) else 0) = 0
+          simp [hk]
+        rw [h0, mul_zero]
+      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+    -- Step 4: extract invertible top-left `n × n` block `A` from `g₂`.
+    have hg₂_inv_last : ∀ j : Fin n, g₂.inv (Fin.last n) j.castSucc = 0 := by
+      intro j
+      have h0 := congrFun (congrFun g₂.val_inv (Fin.last n)) j.castSucc
+      rw [Matrix.one_apply_ne (Fin.castSucc_ne_last j).symm, Matrix.mul_apply,
+        Finset.sum_eq_single (Fin.last n)] at h0
+      · exact (mul_eq_zero.mp h0).resolve_left hg₂_last_diag
+      · intro k _ hk; rw [hg₂_last k hk, zero_mul]
+      · intro hmem; exact (hmem (Finset.mem_univ _)).elim
+    let A : Matrix (Fin n) (Fin n) (LocalField w) :=
+      Matrix.of fun r s => g₂.val r.castSucc s.castSucc
+    let Ainv : Matrix (Fin n) (Fin n) (LocalField w) :=
+      Matrix.of fun r s => g₂.inv r.castSucc s.castSucc
+    have hAA : A * Ainv = 1 := by
+      apply Matrix.ext; intro r s
+      have h1 := congrFun (congrFun g₂.val_inv r.castSucc) s.castSucc
+      rw [Matrix.mul_apply, Fin.sum_univ_castSucc, hg₂_inv_last s, mul_zero, add_zero] at h1
+      rw [Matrix.mul_apply]
+      change (∑ m : Fin n, g₂.val r.castSucc m.castSucc * g₂.inv m.castSucc s.castSucc) = (1 : Matrix (Fin n) (Fin n) (LocalField w)) r s
+      refine h1.trans ?_
+      by_cases h : r = s
+      · subst h; simp
+      · have hne : r.castSucc ≠ s.castSucc := fun heq => h (Fin.castSucc_inj.mp heq)
+        simp [h, hne]
+    have hAinvA : Ainv * A = 1 := by
+      apply Matrix.ext; intro r s
+      have h1 := congrFun (congrFun g₂.inv_val r.castSucc) s.castSucc
+      rw [Matrix.mul_apply, Fin.sum_univ_castSucc, hg₂_last s.castSucc (Fin.castSucc_ne_last s),
+        mul_zero, add_zero] at h1
+      rw [Matrix.mul_apply]
+      change (∑ m : Fin n, g₂.inv r.castSucc m.castSucc * g₂.val m.castSucc s.castSucc) = (1 : Matrix (Fin n) (Fin n) (LocalField w)) r s
+      refine h1.trans ?_
+      by_cases h : r = s
+      · subst h; simp
+      · have hne : r.castSucc ≠ s.castSucc := fun heq => h (Fin.castSucc_inj.mp heq)
+        simp [h, hne]
+    -- Step 5: apply induction hypothesis to `A`.
+    obtain ⟨b₀, k₀, hA_eq⟩ := ih ⟨A, Ainv, hAA, hAinvA⟩
+    let K₀ : glK w (n + 1) := glEmbedTop w k₀
+    let b_val : GL (Fin (n + 1)) (LocalField w) := g₂ * K₀.val⁻¹
+    have hb_mem : b_val ∈ glB w (n + 1) := by
+      intro i j hji
+      change (g₂.val * K₀.val.inv) i j = 0
+      rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
+      have hj_lt : j.val < n := lt_of_lt_of_le hji (Nat.le_of_lt_succ i.isLt)
+      have hlast_zero : K₀.val.inv (Fin.last n) j = 0 := by
+        dsimp [K₀, glEmbedTop]
+        have hne : j ≠ Fin.last n := fun h => by rw [h, Fin.val_last] at hj_lt; omega
+        simp [hne]
+      rw [hlast_zero, mul_zero, add_zero]
+      by_cases hi_lt : i.val < n
+      · have hsum : (∑ m : Fin n, g₂.val i m.castSucc * K₀.val.inv m.castSucc j) =
+            (A * k₀.val.inv) ⟨i.val, hi_lt⟩ ⟨j.val, hj_lt⟩ := by
+          rw [Matrix.mul_apply]
+          refine Finset.sum_congr rfl fun m _ => ?_
+          have hi_eq : (⟨i.val, hi_lt⟩ : Fin n).castSucc = i := Fin.ext rfl
+          simp [A, K₀, glEmbedTop, hi_eq, m.isLt, hj_lt]
+        rw [hsum]
+        have hA_b : A * k₀.val.inv = b₀.val.val := by
+          have := congrArg (fun x : GL (Fin n) (LocalField w) => x.val * k₀.val.inv) hA_eq
+          simpa [Matrix.mul_assoc, k₀.val.val_inv] using this
+        rw [hA_b]
+        exact b₀.property ⟨i.val, hi_lt⟩ ⟨j.val, hj_lt⟩ hji
+      · have hi_last : i = Fin.last n := Fin.ext (by rw [Fin.val_last]; omega)
+        subst hi_last
+        apply Finset.sum_eq_zero; intro m _
+        rw [hg₂_last m.castSucc (Fin.castSucc_ne_last m), zero_mul]
+    refine ⟨⟨b_val, hb_mem⟩, K₀ * U⁻¹ * P⁻¹, ?_⟩
+    change g = (g * P.val * U.val * K₀.val⁻¹) * (K₀.val * U.val⁻¹ * P.val⁻¹)
+    simp [mul_assoc]
+
+/-- Multiplicative Borel character `χ_α(b) = ∏ i, α_i^{ord_w(b_{ii})}` on `B_n(ℚ_w)`. -/
+def borelCharGL {n : ℕ} (α : Fin n → ℂˣ) : glB w n →* ℂ where
+  toFun b := ∏ i : Fin n, (α i : ℂ) ^ ord w (b.val.val i i)
+  map_one' := by simp [ord_one]
+  map_mul' a b := by
+    simp_rw [glB_mul_diag w a b]
+    rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    rw [ord_mul w (glB_diag_ne_zero w a i) (glB_diag_ne_zero w b i), zpow_add₀ (α i).ne_zero]
+
+theorem borelCharGL_eq_one_of_mem_K {n : ℕ} (α : Fin n → ℂˣ) (b : glB w n)
+    (hb : b.val ∈ glK w n) : borelCharGL w α b = 1 := by
+  change (∏ i : Fin n, (α i : ℂ) ^ ord w (b.val.val i i)) = 1
+  apply Finset.prod_eq_one
+  intro i _
+  have h1 : b.val.val i i ∈ LocalInt w := hb.1 i i
+  have h2 : b.val.inv i i ∈ LocalInt w := hb.2 i i
+  have hprod : b.val.val i i * b.val.inv i i = 1 := by
+    have h := glB_mul_diag w b b⁻¹ i
+    rw [mul_inv_cancel] at h
+    simpa using h.symm
+  have hinv_eq : b.val.inv i i = (b.val.val i i)⁻¹ := eq_inv_of_mul_eq_one_right hprod
+  have hne := glB_diag_ne_zero w b i
+  have ho1 : 0 ≤ ord w (b.val.val i i) := (mem_int_iff_ord_nonneg w hne).mp h1
+  have ho2 : 0 ≤ ord w (b.val.val i i)⁻¹ := (mem_int_iff_ord_nonneg w (inv_ne_zero hne)).mp (hinv_eq ▸ h2)
+  rw [ord_inv w hne] at ho2
+  have h0 : ord w (b.val.val i i) = 0 := by omega
+  simp [h0]
+
+/-- Unramified principal series function `φ_{w, α}` on `GL_n(ℚ_w)` via `iwasawaPhi`. -/
+def phiGL {n : ℕ} (α : Fin n → ℂˣ) (g : GL (Fin n) (LocalField w)) : ℂ :=
+  iwasawaPhi (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α) g
+
+theorem phiGL_eq_of_decomp {n : ℕ} (α : Fin n → ℂˣ) (b : glB w n) (k : glK w n) :
+    phiGL w α (b.val * k.val) = borelCharGL w α b :=
+  iwasawaPhi_eq_of_decomp (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α)
+    (borelCharGL_eq_one_of_mem_K w α) b k
+
+theorem phiGL_one {n : ℕ} (α : Fin n → ℂˣ) : phiGL w α 1 = 1 :=
+  iwasawaPhi_one (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α)
+    (borelCharGL_eq_one_of_mem_K w α)
+
+theorem phiGL_mul_K {n : ℕ} (α : Fin n → ℂˣ) (g : GL (Fin n) (LocalField w)) (k : glK w n) :
+    phiGL w α (g * k.val) = phiGL w α g :=
+  iwasawaPhi_mul_K (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α)
+    (borelCharGL_eq_one_of_mem_K w α) g k
+
+theorem phiGL_B_mul {n : ℕ} (α : Fin n → ℂˣ) (b : glB w n) (g : GL (Fin n) (LocalField w)) :
+    phiGL w α (b.val * g) = borelCharGL w α b * phiGL w α g :=
+  iwasawaPhi_B_mul (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α)
+    (borelCharGL_eq_one_of_mem_K w α) b g
+
+/-- **Automatic Local Hecke Eigenvector Theorem for `GL_n(ℚ_w)`** (1-line specialization of
+`iwasawaPhi_hecke_eigen`). -/
+theorem phiGL_hecke_eigen {n : ℕ} (α : Fin n → ℂˣ) (t : GL (Fin n) (LocalField w))
+    [Fintype (Sheets (glK w n) t)] (g : GL (Fin n) (LocalField w)) :
+    (∑ s : Sheets (glK w n) t, phiGL w α (g * (Quotient.out s).val * t)) =
+      (∑ s : Sheets (glK w n) t, phiGL w α ((Quotient.out s).val * t)) *
+        phiGL w α g :=
+  iwasawaPhi_hecke_eigen (glB w n) (glK w n) (iwasawaGL w n) (borelCharGL w α)
+    (borelCharGL_eq_one_of_mem_K w α) t g
+
+/-- **General-Rank Satake Root Solver over `ℂ`**:
+For ANY `n`, any `q ≠ 0`, and ANY monic degree-`n` polynomial `P : Polynomial ℂ` with
+`P.eval 0 ≠ 0` (uniformly covering unit and non-unit determinants alike), there exist
+Satake parameters `α : Fin n → ℂˣ` whose shifted roots `q^{n - 1 - i} α_i` factor `P`. -/
+theorem exists_satake_params_gl (n : ℕ) (q : ℂ) (hq : q ≠ 0) (P : Polynomial ℂ)
+    (hmon : P.Monic) (hdeg : P.natDegree = n) (h0 : P.eval 0 ≠ 0) :
+    ∃ α : Fin n → ℂˣ,
+      (∏ i : Fin n, (Polynomial.X - Polynomial.C (q ^ (n - 1 - i.val) * (α i : ℂ)))) = P := by
+  have hsp : P.Splits := IsAlgClosed.splits P
+  have hcard : P.roots.card = n := (Polynomial.splits_iff_card_roots.mp hsp).trans hdeg
+  let L : List ℂ := P.roots.toList
+  have hL_eq : (L : Multiset ℂ) = P.roots := Multiset.coe_toList P.roots
+  have hlen : L.length = n := by
+    have : (L : Multiset ℂ).card = n := by rw [hL_eq]; exact hcard
+    simpa using this
+  let rootAt : Fin n → ℂ := fun i => L[i.val]'(by omega)
+  have hprod : (∏ i : Fin n, (Polynomial.X - Polynomial.C (rootAt i))) = P := by
+    have hP := hsp.eq_prod_roots
+    rw [hmon.leadingCoeff, map_one, one_mul, ← hL_eq] at hP
+    rw [hP]
+    change (∏ i : Fin n, (Polynomial.X - Polynomial.C (rootAt i))) =
+      (L.map (fun a : ℂ => Polynomial.X - Polynomial.C a)).prod
+    have hlist_prod : ∀ (l : List ℂ),
+        (l.map (fun a : ℂ => Polynomial.X - Polynomial.C a)).prod =
+          ∏ i : Fin l.length, (Polynomial.X - Polynomial.C l[i.val]) := by
+      intro l
+      induction l with
+      | nil => simp
+      | cons a tl ih =>
+        rw [List.map_cons, List.prod_cons, ih]
+        symm
+        change (∏ i : Fin (tl.length + 1), (Polynomial.X - Polynomial.C (a :: tl)[i.val])) = _
+        rw [Fin.prod_univ_succ]
+        rfl
+    rw [hlist_prod L]
+    exact Finset.prod_equiv (Fin.castOrderIso hlen.symm).toEquiv (by simp) (by
+      intro i _; rfl)
+  have hroot_ne : ∀ i : Fin n, rootAt i ≠ 0 := by
+    intro i hi
+    apply h0
+    rw [← hprod, Polynomial.eval_prod]
+    refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+    simp [hi]
+  let α : Fin n → ℂˣ := fun i =>
+    Units.mk0 (rootAt i / q ^ (n - 1 - i.val))
+      (div_ne_zero (hroot_ne i) (pow_ne_zero _ hq))
+  refine ⟨α, ?_⟩
+  rw [← hprod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  congr 2
+  change q ^ (n - 1 - i.val) * (rootAt i / q ^ (n - 1 - i.val)) = rootAt i
+  rw [mul_div_cancel₀ _ (pow_ne_zero _ hq)]
+
+end GeneralRankIwasawa
 
 end
 end Foundations.NumberTheory.AbelianSurfaces.LocalHecke

@@ -1,9 +1,9 @@
-import Foundations.NumberTheory.AbelianSurfaces.LocalHecke.LocalGSp4Cosets
+import Foundations.NumberTheory.AbelianSurfaces.LocalHecke.Cosets
 import Foundations.NumberTheory.AbelianSurfaces.PointCounts.SurfaceHistory
 
 /-! **Unconditional Global Modularity of Abelian Surfaces over `ℚ`** via pure exact
-Finite Survival, ATG (`OrbitAssembly`), and local DVR linear algebra (`LocalGSp4Hecke` /
-`LocalGSp4Cosets`).
+Finite Survival, ATG (`OrbitAssembly`), and local DVR linear algebra (`LocalHecke.Hecke` /
+`LocalHecke.Cosets`).
 
 Zero Galois, zero Faltings, zero analytic sections, zero measure theory, zero legacy
 `FirstLevel`/`FiniteSurvivalModularity` dependencies. -/
