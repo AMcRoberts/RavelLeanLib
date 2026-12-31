@@ -1,24 +1,86 @@
 # RavelLeanLib
 
-## Unconditional global GL_n Langlands reciprocity and functoriality over ℚ · v0.5.0
+Lean 4 proofs in number theory and substitution dynamics. The library covers Hecke operators in every rank, arithmetic reconstruction for abelian surfaces, finite survival, and the geometry and spectra of substitution tilings.
 
-[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean) · [GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data (PDF)](docs/HeckeProfiles.pdf) · [LaTeX source](docs/HeckeProfiles.tex) · [Source indexes and checks](docs/HeckeProfiles/) · [References](BIBLIOGRAPHY.md) · [Global `GL_n` module](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) · [Local `GL_n` Hecke algebra](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean)
+[Latest release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0) · [All standalone proofs](#standalone-proofs) · [Verification](#verify-the-lean-release) · [Bibliography](BIBLIOGRAPHY.md) · [About the project](#about-the-project)
 
-For every rank `n : ℕ`, finite bad set `bad : Finset Place`, and compatible local monic degree-`n` Euler polynomial family `P : LocalPolyFamily n bad`, [`GlobalGLn.unconditional_gln_langlands`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) establishes unconditional global `GL_n(𝔸ᶠ[ℚ])` reciprocity via pure exact linear algebra, Finite Survival (`CompleteSurvival`), and general-rank DVR Grassmannian Hecke theory — with only Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`), zero Galois representations, zero Faltings machinery, zero analytic sections, and zero asymptotic limits.
+## GLₙ Hecke Eigenfunctions Realize Arbitrary Unramified Euler Data
 
-* **General-rank DVR local `GL_n(ℚ_w)` Hecke algebra:** [`Hecke.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Hecke.lean) and [`Cosets.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean) unify both arbitrary-rank `GL_n` and its `GSp₄` specialization: general-rank Iwasawa decomposition (`iwasawaGL`), spherical Hecke eigenfunctions (`phiGL_hecke_eigen`), exact Satake root solver (`exists_satake_params_gl`), explicit HNF double-coset decomposition (`hnfRep_mem`, `hnfRep_inj`, `hnfRep_surj`), and all `n + 1` simultaneous Grassmannian Hecke eigenvalues (`glHecke_eigen`, `exists_glHecke_eigen_of_poly`).
-* **Global reciprocity, functoriality, and geometric `GL_4` lift:** [`GlobalGLnModularity.lean`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) proves `unconditional_gln_langlands`, exact global central character on `Z(GL_n(𝔸ᶠ[ℚ]))`, exact polynomial functorial transfers (`gln_isobaric_sum`, `gln_rankin_selberg`, `gln_contragredient`, `gln_exterior_power`), and [`unconditional_surface_gl4_lift`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean) connecting every proper geometrically integral group scheme / abelian surface `A` over `ℚ` directly from `unconditional_surface_modularity` into `GL_4` with exact local point-count recovery (`P_v(1) = |A(𝔽_q)|`, `P_v(1) · P_v(-1) = |A(𝔽_{q²})|`).
-* **Audit and standalone monolith:** Run `bash scripts/build_langlands.sh` to build the modules, verify `SurfaceReadingAudit`, and run `scripts/LanglandsAxioms.lean` (`346` audited theorems under `LocalHecke` and `PointCounts`). Run `bash scripts/langlands_monolith.sh` to assemble and check the single-file `LanglandsMonolith.lean` (`738` modules importing only `Mathlib`).
+**[Read the 35-page paper](docs/HeckeProfiles.pdf)** · [LaTeX PDF](docs/HeckeProfiles-LaTeX.pdf) · [TeX](docs/HeckeProfiles.tex) · [Typst](docs/HeckeProfiles.typ) · [BibTeX](docs/HeckeProfiles.bib) · [Indexes and checks](docs/HeckeProfiles/)
 
-## Unconditional modularity of abelian surfaces over ℚ · v0.4.0
+**[Download LanglandsMonolith.lean](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean)** · Lean 4.33.0 · 738 embedded sections · one Mathlib import
 
-[Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.4.0/SurfaceModularityMonolith.lean) · [Theorem guide](docs/SurfaceSheetReadings.md) · [Surface arithmetic runtime](docs/AbelianSurfaces.md)
+Choose a monic polynomial of degree $n$ with complex coefficients and nonzero constant term at each prime outside a finite set. Ravel constructs one normalized, nowhere-zero function on the finite adelic group $\mathrm{GL}_n(\mathbb A_{\mathbb Q,f})$ that satisfies the fundamental unramified Hecke equations at all those primes simultaneously.
 
-Every proper geometrically integral rational group scheme `A : Surface.Variety` over `ℚ` admits an unconditionally closed modularity theorem in [`PointCounts.unconditional_surface_modularity`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean) with only Lean's standard axioms (`[propext, Classical.choice, Quot.sound]`), zero Galois machinery, zero Faltings machinery, zero `analyticSections`, and zero measure theory.
+For a residue field of size $q_v$, the eigenvalue of the $j$th operator is
 
-* **Exact Finite Survival and ATG at integral level `Places.integralLevel ℚ`:** [`PointCounts.all_survival`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceThread.lean) and [`PointCounts.intrinsic_readings`](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceHistory.lean) build the pointed smooth model `M`, good-place point-count history, and unique surviving thread on `allDown M bad`. [`ATG.extendSection`](Foundations/NumberTheory/AbelianSurfaces/ATG/OrbitAssembly.lean) and `PointCounts.globalProfile_finiteProfile` extend the global profile to a nonzero weight-`(2, 2)` section `f` with exact central character and a simple smooth constituent.
-* **Exact DVR unramified local `GSp₄(ℚ_w)` Hecke algebra:** [`Hecke.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Hecke.lean) and [`Cosets.lean`](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean) establish exact Iwasawa decomposition (`iwasawa`), spherical Hecke eigenfunctions (`phi_hecke_eigen`), exact Satake parameters (`exists_satake_params`), and simultaneous `T₀`, `T₁`, `T₂` coset eigenvalues matching every good place `v : Site bad` and its local spin polynomial point-count identities.
-* **Audit and standalone monolith:** Run `bash scripts/build_surface_modularity.sh` to build the modules, verify `SurfaceReadingAudit`, and run `scripts/SurfaceModularityAxioms.lean` (`282` audited theorems under `LocalHecke` and `PointCounts`). Run `bash scripts/surface_modularity_monolith.sh` to assemble and check the single-file `SurfaceModularityMonolith.lean` (`737` modules importing only `Mathlib`).
+$$
+\lambda_{v,j}=q_v^{-\binom{j}{2}}(-1)^j [X^{n-j}]P_v(X).
+$$
+
+The exponent comes from counting the free entries of triangular coset representatives. The [general theorem](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean#L573) proves every clause of the project’s [GLnAutomorphic predicate](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean#L731). The same construction applies to direct sums, tensor products, duals and exterior powers of the polynomial data.
+
+| Follow the argument | Paper | Lean entry point |
+| --- | --- | --- |
+| Triangular decomposition and the spherical vector | pp. 2–3 | [iwasawaGL](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Hecke.lean#L1412) · [phiGL_hecke_eigen](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Hecke.lean#L1617) |
+| Coset counts and the local eigenvalue formula | pp. 4–5 | [glHecke_eigen](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean#L3148) · [exists_glHecke_eigen_of_poly](Foundations/NumberTheory/AbelianSurfaces/LocalHecke/Cosets.lean#L3298) |
+| One-step residue descent and finite survival | pp. 6–9 | [one_step](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceExactReadings.lean#L200) · [all_survival](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceThread.lean#L41) |
+| Symplectic sheets and Archimedean descent | pp. 10–17 | [marked_extension](Foundations/NumberTheory/AbelianSurfaces/ATG/OrbitAssembly.lean#L139) · [surface guide](docs/SurfaceSheetReadings.md) |
+| The degree-four example and four polynomial operations | pp. 18–19 | [unconditional_surface_gl4_lift](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean#L882) · [operations](Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean#L753) |
+| Pisot geometry, indexed paths and the analytic rank criterion | pp. 20–31 | [indexed_rank](Foundations/NumberTheory/AbelianSurfaces/ATG/Hecke.lean#L50) · [TwoTests](Foundations/NumberTheory/AbelianSurfaces/ATG/Rank.lean#L173) |
+
+**Comparison with the independent GLₙ challenge.** Page 32 derives the change of normalization between the two unramified Hecke formulas. It also distinguishes the project’s finite-adelic GLₙ profile and its Archimedean GSp₄ construction from the two-way representation matching in the [constantterm/gln comparator](https://math.mit.edu/~drew/gln/). The release audit checks Ravel’s declarations.
+
+## Abelian surfaces and Archimedean descent
+
+At a good place, count points on a model over the residue field and its quadratic extension. These numbers determine a quartic of the prescribed reciprocal shape. For example, $q=5$, $N_1=25$ and $N_2=1225$ give $P(X)=(X^2-X+5)^2$. The middle eigenvalue is $11/5$ for GL₄ and $29/25$ for GSp₄. Both recover the same middle polynomial coefficient, 11.
+
+The [surface theorem](Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean#L707) constructs a pointed model, compatible residue readings and a weight-(2, 2) section on symplectic frames. A rational scalar $r$ contributes $r^2$ at the real frame and $r^{-2}$ at the finite argument. The factors cancel. This makes the value independent of the presentation at the mark. The section satisfies all three Hecke equations and yields a simple quotient of its cyclic module.
+
+The GL₄ construction uses the model and the exceptional set from that theorem. The separate [analytic-section criterion](Foundations/NumberTheory/AbelianSurfaces/ATG/Rank.lean#L179) asks whether one finite family of analytic columns and one marked evaluation pass all the specified tests at a fixed level. See [the arithmetic guide](docs/AbelianSurfaces.md) for computational examples.
+
+## Standalone proofs
+
+Each release link downloads an individual Lean file. Use the [release history](https://github.com/AMcRoberts/RavelLeanLib/releases) to locate the matching toolchain and dependencies.
+
+| Subject | Download | Guide |
+| --- | --- | --- |
+| GLₙ Hecke profiles and the GL₄ specialization · v0.5.0 | [LanglandsMonolith.lean](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean) | [Paper and source guide](docs/HeckeProfiles/) |
+| Abelian surfaces · v0.4.0 | [SurfaceModularityMonolith.lean](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.4.0/SurfaceModularityMonolith.lean) | [Marked frames](docs/SurfaceSheetReadings.md) |
+| Non-unit common-matrix S-adic systems · v0.3.0 | [AdelicSadicMonolith.lean](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.3.0/AdelicSadicMonolith.lean) | [Proof note](docs/AdelicSadic.pdf) · [Source](docs/AdelicSadic.tex) |
+| Common-matrix S-adic systems · v0.2.0 | [McRoberts–Rust](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.2.0/McRobertsRustMonolith.lean) · [Best–Peres–Rust](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.2.0/BestPeresRustMonolith.lean) | [S-adic guide](docs/AdelicSadic.md) |
+| Original Pisot theorem · v0.1.1 | [PisotMonolith.lean](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.1.1/PisotMonolith.lean) | [Proof outline](#the-original-pisot-proof) |
+| Finite compatibilist survival | [Standalone Lean file](research/FiniteCompatibilistSurvival.lean) | [Finite survival](#finite-survival) |
+| General substitution and cellular automaton results | [CoreMonolith.v9.lean](research/core-monolith/CoreMonolith.v9.lean) | [Core v9](#core-monolith-v9) |
+| Face Oracle and receiver | [OracleMonolith.lean](research/oracle-monolith/OracleMonolith.lean) | [Run the example](docs/FaceOracle.md) |
+
+## Verify the Lean release
+
+With [Elan](https://github.com/leanprover/elan), Git and curl installed, check the published v0.5.0 file in its pinned workspace.
+
+```bash
+git clone --branch v0.5.0 --depth 1 https://github.com/AMcRoberts/RavelLeanLib.git ravel-v0.5.0
+cd ravel-v0.5.0
+lake exe cache get
+curl -fLO https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean
+lake env lean -j 5 -DautoImplicit=false LanglandsMonolith.lean
+```
+
+The [release record](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0) reports 346 audited declarations. The [twelve closing axiom queries](docs/HeckeProfiles/Axioms.txt) report only `propext`, `Classical.choice` and `Quot.sound`. The [paper verifier on main](docs/HeckeProfiles/) separately checks the source fingerprint, declaration indexes and worked examples. The paper and its verifier were added after the release tag.
+
+For a modular build use [build_langlands.sh](scripts/build_langlands.sh). For single-file assembly see [langlands_monolith.sh](scripts/langlands_monolith.sh). The [v0.4.0 surface release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.4.0) records the earlier 282-theorem audit and its 737-module monolith.
+
+## Finite survival
+
+A finite history survives if it is the projection of a compatible thread through every later level. [Finite compatibilist survival](Foundations/Logic/FiniteSurvival.lean#L334) identifies the surviving states at each fixed level with the eventual image of later levels. It also proves finite-horizon determinacy and factorization of observations. [Complete survival](Foundations/Logic/FiniteSurvivalComplete.lean#L25) covers systems with an empty level.
+
+In the surface calculation, one more precision step fixes the current residue even when the scaling denominator has no inverse. In the GLₙ construction, the eigenvalues prescribe the value of every finite word directly. The [changing-level example](Foundations/Logic/FiniteSurvival.lean#L291) explains why uniqueness of a thread alone does not make its successive readings constant.
+
+## Substitution dynamics and the Face Oracle
+
+Start with [general tilings and the carrier principle](#tiling-and-the-linear-carrier-principle-for-finite-substitutions), [physical and symbolic spectra](#physical-translation-and-the-symbolic-shift), [the spectral machine](#spectral-machine-results), or [the original Pisot argument](#the-original-pisot-proof).
+
+The [Face Oracle](docs/FaceOracle.md) tracks indexed occurrences and exact transport on chronological substitution histories. The [adelic](docs/AdelicFaceOracle.md) and [scalar](docs/ScalarFaceOracle.md) guides cover related readings. The [Wilson hierarchy](#wilson-hierarchy) describes the remaining mathematical requirements for the separate Yang–Mills application.
 
 ## Tiling and the Linear Carrier Principle for finite substitutions
 
@@ -39,6 +101,8 @@ The [core monolith](research/core-monolith/CoreMonolith.v9.lean) starts from a s
 **Physical spectrum.** [regular_tiling_spectrum](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L109) derives pure point spectrum for the regular case under primitivity and finiteness of realized overlaps. [pisot_tiling_from_carrier](Foundations/Substitutions/Dynamics/CoreTheorems.lean#L121) derives that conclusion for invertible Pisot substitutions on nonempty alphabets. Lean derives trap exclusion from the length-kernel carrier principle, then proves the spectral conclusion for the physical translation action on `L²`.
 
 ## Native mass gap on the shared histories
+
+The [packet mass theorem](Foundations/Substitutions/Model/PisotMassGap.lean) concerns the finite substitution model. Page 25 of the [paper](docs/HeckeProfiles.pdf) gives the normalized transition, ground energy and speed used in this definition.
 
 For any finite complete overlap packet with unmatched states, [indexed_gap](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1153) gives an exact test for positive ground mass. At some common depth every starting state must have lost some unmatched width to coincidence, and some actual unmatched child must change the offset. Equivalently the unmatched count polynomial must be nonzero at the expansion factor and that motion must occur. [edge_transport](Foundations/Substitutions/SpectralBridge/SharedHistory.lean#L1120) reads the offset from the two indexed prefixes.
 
@@ -72,9 +136,9 @@ The [comparison](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#
 
 For common width the proof [reads back every invariant shift probability](Foundations/Substitutions/SpectralBridge/PhysicalSymbolic.lean#L902) after spreading it over the interval. In the other direction the integer action transports the word and fixes the relative position. Continuous observables of both coordinates recover the full translation spectrum. The argument uses no assumption of unique ergodicity or outside suspension theorem.
 
-## Spectral machine results for the selected two-, three- and four-letter inputs
+## Spectral machine results
 
-The project’s October classification run covers 13,368 substitutions in the selected table. Replay on one representative of each of the 1,054 classes under letter relabeling reproduced every verdict. The [machine](Foundations/Substitutions/Dynamics/SubstitutionSpectralMachine.lean#L3750) also reconstructs the substitution and seed for each completed representative.
+The project’s October classification run covers 13,368 selected two-, three- and four-letter substitutions. Replay on one representative of each of the 1,054 classes under letter relabeling reproduced every verdict. The [machine](Foundations/Substitutions/Dynamics/SubstitutionSpectralMachine.lean#L3750) also reconstructs the substitution and seed for each completed representative.
 
 | Spectrum reported by the machine | Rows | Relabeling classes |
 | --- | ---: | ---: |
@@ -87,17 +151,16 @@ The NC group includes 524 constant-length rows, 52 unequal-length integer-expans
 
 ## Core monolith v9
 
-The [standalone Lean file](research/core-monolith/CoreMonolith.v9.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). [One finite set of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L812) detects all eigenlines in any fixed finite-dimensional space of observations. The space need not be invariant. [identify_marked](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L15) gives the corresponding finite selection of Hecke operators. [surface_pigeonhole](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L37) produces a single analytic eigensection if one finite-dimensional analytic space supplies a nonzero solution on every finite set of operators. Constructing that space and proving compatibility for every abelian surface over ℚ remain open.
+The [standalone Lean file](research/core-monolith/CoreMonolith.v9.lean) also includes the [indexed Hecke construction](Foundations/NumberTheory/AbelianSurfaces/ATG/Reflection.lean). [One finite set of times](Foundations/Substitutions/SpectralBridge/SpectralIdentification.lean#L812) detects all eigenlines in any fixed finite-dimensional space of observations. The space need not be invariant. [identify_marked](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L15) gives the corresponding finite selection of Hecke operators. [surface_pigeonhole](Foundations/NumberTheory/AbelianSurfaces/ATG/Identification.lean#L37) produces a single analytic eigensection if one finite-dimensional analytic space supplies a nonzero solution on every finite set of operators. This is the analytic criterion. The [marked-frame construction](docs/SurfaceSheetReadings.md) establishes the algebraic section by orbit transport. Pages 27–31 of the [paper](docs/HeckeProfiles.pdf) explain how the analytic criterion differs.
 
-With the pinned Lean toolchain and Mathlib cache available, verify the [source manifest](research/core-monolith/CoreMonolith.v9.sources.sha256) and check the single file from the repository root.
+With the pinned Lean toolchain and Mathlib cache available, check the v9 artifact from the repository root. Its [source manifest](research/core-monolith/CoreMonolith.v9.sources.sha256) records the module versions used at assembly time.
 
 ```sh
-sha256sum --check --quiet research/core-monolith/CoreMonolith.v9.sources.sha256
 (cd research/core-monolith && sha256sum --check CoreMonolith.v9.lean.sha256)
 lake env lean -DautoImplicit=false research/core-monolith/CoreMonolith.v9.lean
 ```
 
-The general CA equivalence is independent of the spectral specialization. For invertible Pisot substitutions, [the D+1 mode sum](research/core-monolith/CoreMonolith.v9.lean#L142763) recovers the exact cut. [Physical locality](research/core-monolith/CoreMonolith.v9.lean#L148126) uses the native mass-shell measure. The separate public Yang–Mills interface still has open obligations for joint existence.
+The general CA equivalence is independent of the spectral specialization. For invertible Pisot substitutions, [the D+1 mode sum](research/core-monolith/CoreMonolith.v9.lean#L142763) recovers the exact cut. [Physical locality](research/core-monolith/CoreMonolith.v9.lean#L148126) uses the native mass-shell measure. The [Wilson hierarchy](#wilson-hierarchy) tracks the additional requirements for joint existence.
 
 To check the development as separate modules, build the entry points.
 
@@ -113,6 +176,8 @@ The [generator](research/core-monolith/build.sh) assembles the modules in depend
 
 ## Wilson hierarchy
 
+**Research status.** The unconditional Yang–Mills joint existence statement remains open. The packet mass theorem and the finite Oracle example do not establish absolute Wilson UV calibration.
+
 The [Wilson bridge](Foundations/Substitutions/WilsonTick/RavelCloverNativeJointExistence.md) uses the ATG level geometry directly on unpaid marks. The number of singular capacities ending at a cut gives the live population. The [real-time spectrum](Foundations/Substitutions/WilsonTick/RavelCloverNativeATGSpectrum.lean) identifies the trace sector’s energy lines with atoms of its spectral measure. The hierarchy construction remains conditional on word control, finite cumulative price and spacetime realization.
 
 The [record-level proof](Foundations/Substitutions/WilsonTick/RavelCloverNativeATGRecord.lean) constructs the translated two-point sector before reconstruction. Check it with `lake build Foundations.Substitutions.WilsonTick.RavelCloverNativeATGRecord`.
@@ -121,11 +186,13 @@ The [record-level proof](Foundations/Substitutions/WilsonTick/RavelCloverNativeA
 
 [Standalone Lean proof](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.3.0/AdelicSadicMonolith.lean) · [Proof note (PDF)](docs/AdelicSadic.pdf) · [Theorem guide](docs/AdelicSadic.md) · [Earlier S-adic release](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.2.0)
 
-**Dan Rust** asked whether the common-matrix theorems extend to non-unimodular substitutions. For every directive sequence over a finite nonempty family sharing an irreducible Pisot incidence matrix on at least two letters, the extension proves an almost-everywhere tiling theorem and pure discrete spectrum for the two-sided shift. The internal space records both real positions and the compatible residues modulo every power of the incidence matrix. For unit determinant the residue coordinate disappears.
+**Dan Rust** asked whether the common-matrix theorems extend to non-unimodular substitutions. For every directive sequence over a finite nonempty family sharing an irreducible Pisot incidence matrix on at least two letters, the extension proves an almost-everywhere tiling theorem and pure discrete spectrum for the two-sided shift. The internal space records both real positions and the compatible residues modulo every power of the incidence matrix. When the determinant is ±1, every residue group is trivial. The [uniform coincidence theorem](Foundations/Substitutions/AdelicSadic/Uniform.lean#L150) uses one finite overlap pool for all sufficiently long directive blocks.
 
 The [bibliography](BIBLIOGRAPHY.md) credits the original manuscript. Run `bash scripts/adelic_sadic_monolith.sh` to generate and check the single file, or `bash scripts/build_adelic_sadic.sh` to build the modules and audit their theorems.
 
 ## The original Pisot proof monolith
+
+Andrew Best and Yuval Peres supplied the transposed-letter and lattice-path cancellation argument. The [bibliography](BIBLIOGRAPHY.md) identifies their preprint and the work of Barge, Štimac and Williams on the spectral conclusion.
 
 [Download `PisotMonolith.lean`](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.1.1/PisotMonolith.lean) from GitHub Releases. It contains the project proof as one Lean file and imports only Mathlib. In a Lake workspace with Lean 4.33.0 and the pinned Mathlib, check it with `lake env lean -j 2 /path/to/PisotMonolith.lean`. The [single-file generator](scripts/PisotSingleFile.lean) rebuilds it from the recorded proof import closure.
 
@@ -176,17 +243,24 @@ The no-trap proof also gives the Linear Carrier Principle. For a nonsingular inc
 
 | Path | What to look for |
 | --- | --- |
+| [Foundations/NumberTheory/AbelianSurfaces/](Foundations/NumberTheory/AbelianSurfaces) | Local Hecke algebras, compatible point counts, marked-frame descent and the arbitrary-rank theorem. |
+| [Foundations/Logic/](Foundations/Logic) | Finite inverse systems, survival and observation theorems. |
+| [docs/](docs) | Mathematical guides, papers, indexes and executable examples. |
 | [Foundations/Substitutions/Dynamics/](Foundations/Substitutions/Dynamics) | Substitution words and ordered return histories, the exact overlap graph, the certificate automaton, and the argument ruling out traps. Start with `PisotTheorem.lean` and `PisotResolution.lean`. |
 | [Foundations/Substitutions/SpectralBridge/](Foundations/Substitutions/SpectralBridge) | The passage from patch coincidence to a translation-invariant probability measure and pure point spectrum of the physical tiling flow. |
 | [Foundations/](Foundations) | The underlying Lean library, including exact field arithmetic and root isolation, Perron data, finite-place and adelic coordinates, and Rauzy tiling geometry. |
-| [Implementation/Substitutions/](Implementation/Substitutions) | The earlier Parry substitution implementation, including [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean). |
+| [Implementation/Substitutions/](Implementation/Substitutions) | The [Face Oracle](docs/FaceOracle.md), receiver and Parry substitution implementation, including [worked examples](Implementation/Substitutions/WorkedExamples.lean) and [stored witnesses that Lean rechecks](Implementation/Substitutions/WorkedExamples_Cached.lean). |
 | [scripts/](scripts) | The proof-only build, recorded import closures, theorem and axiom audits, and the import-closure test. |
 
 ## Verification and review
 
-The mathematical background includes Boris Solomyak on self-similar tiling dynamics, Shigeki Akiyama and Jeong-Yup Lee on overlap coincidence algorithms, Marcy Barge and Jarosław Kwapisz on unimodular Pisot substitution geometry, and Milton Minervino and Jörg M. Thuswaldner on nonunit Pisot geometry and its adelic representation. See the [bibliography](BIBLIOGRAPHY.md) for the papers.
+The [bibliography](BIBLIOGRAPHY.md) and [paper](docs/HeckeProfiles.pdf) distinguish mathematical inputs from independent developments and historical influences.
 
-Useful build options
+- **Arithmetic.** Boyang Hu’s Galois and Faltings framework motivated the reconstruction question. The paper credits Satake and Casselman for the spherical theory and compares Ravel’s independent finite-rank argument with OpenAI’s arithmetic tensor geometry work.
+- **Dynamics.** The foundations draw on Barge, Sadun and collaborators, Solomyak, Akiyama and Lee, Kwapisz, Minervino and Thuswaldner. Anzai and Kin supplied the skew-product precedent. Carton, Sudbery and Yassawi’s torus map inspired the approach to modularity.
+- **Formalization.** The standalone files build on Lean and Mathlib. See the [axiom transcript](docs/HeckeProfiles/Axioms.txt) and [declaration index](docs/HeckeProfiles/Declarations.tsv) for the GLₙ paper.
+
+### Options for the Pisot proof script
 
 - `--packages DIR` reuses an existing cache of the pinned dependencies.
 - `--kernel all` runs the independent checker on every project module in the selected import closure.
@@ -197,13 +271,15 @@ Run [the import-closure test](scripts/test_pisot_monolith.sh) to check that an u
 
 Independent mathematical review and build reports are welcome in [GitHub Issues](https://github.com/AMcRoberts/RavelLeanLib/issues). For a proof question, include the Lean declaration or file. For a build issue, include the commit, command, Lean version, and first relevant error.
 
-When citing the project, use *RavelLeanLib*, the commit you checked, and the relevant theorem name.
+When citing the project, use *RavelLeanLib*, the release or commit you checked, and the theorem name. The [paper bibliography](docs/HeckeProfiles.bib) includes a software citation.
 
 ## License
 
 RavelLeanLib is released under [the Unlicense](UNLICENSE).
 
 ## About the project
+
+*The project author on the original Pisot campaign*
 
 I started this as a learning exercise in applied AI. I chose the Pisot substitution conjecture as a demanding test of whether I could use AI to get from an open mathematical problem to a result a proof assistant could check. The project also yielded a proof of the Linear Carrier Principle for realized overlap traps in algebraic substitution systems.
 

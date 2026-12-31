@@ -2,19 +2,9 @@
 
 **Ravel Project, various models**
 
-Import `Foundations.NumberTheory.AbelianSurfaces` in Lean. The module has no
-dependency on the substitution, physics or observer experiments.
+The [paper](HeckeProfiles.pdf) explains the Lean proofs. The [marked-frame guide](SurfaceSheetReadings.md) follows the construction from the two point counts through the symplectic Hecke equations and Archimedean descent. The [degree-four specialization](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/GlobalGLnModularity.lean#L882) uses the same model to construct a finite-adelic GL₄ profile.
 
-This library implements local arithmetic, reconstruction of rational
-weight-two elliptic models, and a genus-two reconstruction from suitable pairs
-of modular differentials. The input to the last construction can be a
-quadratic newform orbit or two rational newforms at the same level.
-Unconditional modularity of abelian surfaces over `ℚ` (via pure Finite Survival,
-ATG, and exact local DVR `GSp₄` linear algebra) is proved in
-[SurfaceUnconditionalModularity.lean](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean)
-(`PointCounts.unconditional_surface_modularity`); see
-[SurfaceSheetReadings.md](SurfaceSheetReadings.md). The converse for general
-Siegel forms is a separate problem.
+This guide covers the arithmetic runtime. It implements local arithmetic, reconstruction of rational weight-two elliptic models and genus-two reconstruction from suitable pairs of modular differentials. The last construction takes a quadratic newform orbit or two rational newforms at the same level.
 
 ## Running the library
 
@@ -119,22 +109,15 @@ by K. Two primes with different quadratic subfields force geometric
 endomorphism algebra Q and ring Z. See [3] for this method. The function
 returns witnesses, not a negative diagnosis when it finds none.
 
-## Verification boundary
+## What the computations verify
 
-Lean proves the integer recurrence, split and inert determinant identities,
-quadratic norm formula, point-count algebra, finite-field character identity
-and rational reconstruction identities. PARI/GP and Python implement the
-form search, Sturm comparison and arithmetic. The modular transformation
-law, Sturm theorem, global modularity, specialization and the interpretation
-of the Tate modules have not been formalized here. A finite matching
-Euler table does not prove equality of the full compatible systems.
+Lean proves the integer recurrence, determinant identities, quadratic norm formula, point-count algebra, finite-field character identity and rational reconstruction identities. PARI/GP and Python implement form search, Sturm comparison and arithmetic. The search uses the modular transformation law, Sturm theorem and specialization results as literature inputs. Matching a finite Euler table alone does not identify a full compatible system. See the [surface theorem](../Foundations/NumberTheory/AbelianSurfaces/PointCounts/SurfaceUnconditionalModularity.lean#L707) for the separate formal construction.
 
 ## References
 
 1. [Modularity of abelian surfaces over Q](https://github.com/Rogerhu12/math-preprints/tree/3499dfb5e19eae8af91900e5fe8e4328da9d177f/abelian-surfaces),
    research draft dated December 11, 2026, Definition 1.1, Theorem 1.2,
-   sections 1.5 and 5. The manuscript has no named author. The repository
-   identifies the draft as awaiting full human verification.
+   sections 1.5 and 5. The draft leaves its byline blank. [Boyang Hu’s signed preprint and earlier project](../BIBLIOGRAPHY.md#abelian-surfaces-arithmetic-and-finite-survival) are listed separately in the bibliography.
 2. Enrique González-Jiménez and Josep González,
    [Modular curves of genus 2](https://doi.org/10.1090/S0025-5718-02-01458-8),
    Mathematics of Computation 72 (2003), 397–418, Propositions 2.1 and 6.1.

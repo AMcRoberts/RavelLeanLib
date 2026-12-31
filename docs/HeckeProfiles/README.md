@@ -2,7 +2,7 @@
 
 [Paper](../HeckeProfiles.pdf) · [LaTeX PDF](../HeckeProfiles-LaTeX.pdf) · [TeX](../HeckeProfiles.tex) · [Typst](../HeckeProfiles.typ) · [BibTeX](../HeckeProfiles.bib) · [Verifier](verify.py)
 
-The second edition uses the unchanged [v0.5.0 monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). Pages 23–25 derive the short generators and uniform coincidence threshold. Pages 27–31 specify the central representative, level, operator labels and rank criterion.
+The 35-page second edition uses the unchanged [v0.5.0 monolith](https://github.com/AMcRoberts/RavelLeanLib/releases/download/v0.5.0/LanglandsMonolith.lean). Pages 6–9 explain residue descent. Pages 10–18 derive the marked-frame construction and compare the two normalizations. Pages 23–25 derive the short generators and uniform coincidence threshold. Pages 27–31 specify the central representative, level, operator labels and rank criterion.
 
 [Sections.tsv](Sections.tsv) indexes 738 embedded sections. [Declarations.tsv](Declarations.tsv) locates 711 selected declarations. [Axioms.txt](Axioms.txt) records the twelve closing queries from the targeted replay with cached dependencies. The [release record](https://github.com/AMcRoberts/RavelLeanLib/releases/tag/v0.5.0) documents the full verification.
 
