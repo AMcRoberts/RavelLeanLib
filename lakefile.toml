@@ -12,4 +12,13 @@ rev = "v4.33.0"
 
 [[lean_lib]]
 name = "RavelLeanLib"
-globs = ["Foundations.+", "Implementation.+"]
+globs = [
+  "Foundations.+", "Implementation.+",
+  "research.AdelicPhase",
+  "research.ChallengeCusp",
+  "research.ChallengeInterface",
+  "research.ChallengeSatake",
+  "research.RealResponse",
+  "research.SignedResponse",
+  "research.UpperResponse",
+]

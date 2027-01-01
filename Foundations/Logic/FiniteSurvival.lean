@@ -1,3 +1,4 @@
+import Foundations.Logic.CapacityRank
 import Foundations.Logic.Survival
 import Mathlib.CategoryTheory.CofilteredSystem
 import Mathlib.CategoryTheory.Functor.OfSequence
@@ -66,32 +67,48 @@ def ofSection (b : (diagram f).sections) : Thread f :=
 
 variable [∀ n, Finite (L n)]
 
-theorem mittagLeffler : (diagram f).IsMittagLeffler := by
-  let : ∀ j, Finite ((diagram f).obj j) := fun j => inferInstanceAs (Finite (L j.unop))
-  exact (diagram f).isMittagLeffler_of_exists_finite_range fun j =>
-    ⟨j,𝟙 j,Set.toFinite _⟩
+open Foundations.Logic.CapacityRank
 
+/-- The reachable coordinates span a descending sequence of subspaces
+in the fixed output space at n. A final rank fixes the actual image. -/
 theorem images_stabilize (n : ℕ) :
     ∃ j : ℕ, ∀ k ≥ j, Set.range (project f (Nat.le_add_right n k)) = stableImage f n := by
-  obtain ⟨i,h,eq⟩ := ((diagram f).isMittagLeffler_iff_eventualRange.mp
-    (mittagLeffler f)) (op n)
-  obtain ⟨m⟩ := i
-  have le : n ≤ m := leOfHom h.unop
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le le
+  classical
+  let _ := Fintype.ofFinite (L n)
+  let R := fun j => Set.range (project f (Nat.le_add_right n j))
+  have desc : Antitone R := by
+    intro j k le
+    rintro _ ⟨y,rfl⟩
+    exact ⟨project f (Nat.add_le_add_left le n) y,
+      (project_comp f (Nat.le_add_right n j) (Nat.add_le_add_left le n) y).symm⟩
+  obtain ⟨j,fixed⟩ := stabilize R desc
   refine ⟨j,fun k hk => Set.Subset.antisymm ?_ (fun _ hx => hx k)⟩
-  rintro _ ⟨y,rfl⟩
-  apply (stable_iff f n _).mpr
-  rw [eq,show h = (homOfLE (Nat.le_add_right n j)).op from Subsingleton.elim _ _]
-  exact ⟨project f (Nat.add_le_add_left hk n) y,
-    (project_comp f (Nat.le_add_right n j) (Nat.add_le_add_left hk n) y).symm⟩
+  intro x hx d
+  have incl : R k ⊆ R (max k d) :=
+    ((fixed k hk).trans (fixed _ (hk.trans (le_max_left k d))).symm).le
+  exact desc (le_max_right k d) (incl hx)
 
-variable [∀ n, Nonempty (L n)]
+theorem mittagLeffler : (diagram f).IsMittagLeffler := by
+  apply (diagram f).isMittagLeffler_iff_eventualRange.mpr
+  rintro ⟨n⟩
+  obtain ⟨j,stable⟩ := images_stabilize f n
+  refine ⟨op (n+j),(homOfLE (Nat.le_add_right n j)).op,?_⟩
+  exact (Set.ext (stable_iff f n)).symm.trans (stable j le_rfl).symm
 
-theorem thread_exists : ∃ b : ∀ n, L n, IsThread f b := by
-  let : ∀ j, Finite ((diagram f).obj j) := fun j => inferInstanceAs (Finite (L j.unop))
-  let : ∀ j, Nonempty ((diagram f).obj j) := fun j => inferInstanceAs (Nonempty (L j.unop))
-  obtain ⟨b,h⟩ := nonempty_sections_of_finite_inverse_system (diagram f)
-  exact ⟨_,(ofSection f ⟨b,h⟩).property⟩
+/-- Lift a stable coordinate through the next stabilized image. -/
+theorem stable_lift (n : ℕ) (x : stableImage f n) :
+    ∃ y : stableImage f (n+1), f n y.val = x.val := by
+  obtain ⟨j,hj⟩ := images_stabilize f (n+1)
+  have reach (m : ℕ) (h : n ≤ m) : x.val ∈ Set.range (project f h) := by
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le h
+    exact x.property k
+  have mem := reach (n+1+j) ((Nat.le_succ n).trans (Nat.le_add_right _ j))
+  obtain ⟨z,hz⟩ := mem
+  refine ⟨⟨project f (Nat.le_add_right (n+1) j) z,?_⟩,?_⟩
+  · rw [← hj j le_rfl]
+    exact Set.mem_range_self _
+  exact (project_next f n _).symm.trans
+    ((project_comp f (Nat.le_succ n) (Nat.le_add_right (n+1) j) z).symm.trans hz)
 
 theorem extends_iff (n : ℕ) (x : L n) :
     (∃ b : Thread f, b.val n = x) ↔ x ∈ stableImage f n := by
@@ -99,14 +116,35 @@ theorem extends_iff (n : ℕ) (x : L n) :
   · rintro ⟨b,rfl⟩ j
     exact ⟨b.val (n+j),project_thread f b _⟩
   intro hx
-  let F := diagram f
-  let : ∀ j, Finite (F.obj j) := fun j => inferInstanceAs (Finite (L j.unop))
-  let : ∀ j, Nonempty (F.obj j) := fun j => inferInstanceAs (Nonempty (L j.unop))
-  have ml := mittagLeffler f
-  let : ∀ j, Nonempty (F.toEventualRanges.obj j) := F.toEventualRanges_nonempty ml
-  obtain ⟨b,hb⟩ := F.toEventualRanges.eval_section_surjective_of_surjective
-    (F.surjective_toEventualRanges ml) (op n) ⟨x,(stable_iff f n x).mp hx⟩
-  exact ⟨ofSection f (F.toEventualRangesSectionsEquiv b),congrArg Subtype.val hb⟩
+  let y : ∀ k, stableImage f (n+k) := Nat.rec (motive := fun k => stableImage f (n+k))
+    ⟨x,hx⟩ (fun k a => (stable_lift f (n+k) a).choose)
+  have step (k : ℕ) : f (n+k) (y (k+1)).val = (y k).val :=
+    (stable_lift f (n+k) (y k)).choose_spec
+  let b : ∀ k, L k := fun k => project f (Nat.le_add_left k n) (y k).val
+  have chain : IsThread f b := by
+    intro j
+    unfold b
+    rw [← project_next f j, ← project_comp f, ← step j, ← project_next f (n+j), ← project_comp f]
+  have back (k : ℕ) : project f (Nat.le_add_right n k) (y k).val = x := by
+    induction k with
+    | zero =>
+      change (diagram f).map (homOfLE (le_refl n)).op x = x
+      rw [show (homOfLE (le_refl n)).op = 𝟙 (op n) from Subsingleton.elim _ _, (diagram f).map_id]
+      rfl
+    | succ k ih =>
+      rw [project_comp f (Nat.le_add_right n k) (Nat.le_succ (n+k)),project_next,step]
+      exact ih
+  exact ⟨⟨b,chain⟩,back n⟩
+
+variable [∀ n, Nonempty (L n)]
+
+theorem thread_exists : ∃ b : ∀ n, L n, IsThread f b := by
+  obtain ⟨j,stable⟩ := images_stabilize f 0
+  let y : L (0+j) := Classical.choice inferInstance
+  have mem := Set.mem_range_self (f := project f (Nat.le_add_right 0 j)) y
+  rw [stable j le_rfl] at mem
+  obtain ⟨b,_⟩ := (extends_iff f 0 _).mpr mem
+  exact ⟨b.val,b.property⟩
 
 end Levels
 
@@ -244,7 +282,7 @@ variable {L : ℕ → Type u} {f : ∀ n, L (n+1) → L n}
 def atCut (n : ℕ) (b : Thread f) : stableImage f n :=
   ⟨b.val n,fun j => ⟨b.val (n+j),project_thread f b _⟩⟩
 
-variable [∀ n, Finite (L n)] [∀ n, Nonempty (L n)]
+variable [∀ n, Finite (L n)]
 
 theorem atCut_surjective (n : ℕ) : Function.Surjective (atCut (f := f) n) := by
   intro x
@@ -264,6 +302,8 @@ theorem observation_factors {Y : Type v} (n : ℕ) (obs : Thread f → Y) :
       exact (congrArg g (right x)).symm.trans (hg (lift x))
   · rintro ⟨g,hg,_⟩ a b same
     rw [← hg a,← hg b,show atCut n a = atCut n b from Subtype.ext (same n le_rfl)]
+
+variable [∀ n, Nonempty (L n)]
 
 theorem unique_thread_iff (f : ∀ n, L (n+1) → L n) :
     (∃! b : ∀ n, L n, IsThread f b) ↔ ∀ n, Subsingleton (stableImage f n) := by

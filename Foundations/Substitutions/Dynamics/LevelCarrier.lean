@@ -1,3 +1,4 @@
+import Foundations.Logic.CapacityRank
 import Foundations.Substitutions.Model.PacketGeometry
 
 /-! # The level-wise linear carrier principle
@@ -12,9 +13,9 @@ unrestricted directives or common expansion factor is assumed.
 The missing capacity of a starting representative along a history obeys
 `Δ (a :: h) = β Δ h + N_h e`, with both terms nonnegative: every loss is irreversible and losses do
 not cancel. The defect matrix of a level is diagonal with entries `∑ Δ`, so it is singular exactly
-when some representative keeps its entire width along every history of that level. These sets of
-representatives decrease, so by the pigeonhole principle on the finite root population, singularity
-at every level gives one representative that saturates every refinement at once. Its integral
+when some representative keeps its entire width along every history of that level. The kernels
+form a descending chain in the finite root space. Stabilization at minimum nullity gives,
+under singularity at every level, one representative that saturates every refinement at once. Its integral
 population `ξ h = N_hᵀ e_i` is a compatible carrier: every occupied row retains its entire width,
 its exits vanish, and its supports form a nonempty, descendant-closed family of noncoincident
 populations. Conversely such a family forces singularity at every level.
@@ -165,10 +166,25 @@ theorem capacity_entry_zero_iff (n : ℕ) (i : G.X []) :
     sat, Finset.mem_filter]
   exact ⟨fun z => ⟨i.2, z⟩, fun z => z.2⟩
 
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- Use the field inverse directly for the diagonal product. -/
+private theorem diagonal_product_zero {ι : Type*} [Fintype ι] (d : ι → K) :
+    (∏ i, d i) = 0 ↔ ∃ i ∈ Finset.univ, d i = 0 := by
+  let _ : Nontrivial K := GroupWithZero.toNontrivial
+  let _ : NoZeroDivisors K := ⟨by
+    intro a b h
+    by_cases ha : a = 0
+    · exact Or.inl ha
+    exact Or.inr (show b = 0 by
+      calc
+        b = (a⁻¹ * a) * b := by rw [inv_mul_cancel₀ ha,one_mul]
+        _ = 0 := by rw [mul_assoc,h,mul_zero])⟩
+  exact Finset.prod_eq_zero_iff
+
 /-- A level is singular exactly when some representative keeps its entire width along every
 history of the level. -/
 theorem det_capacity_eq_zero_iff (n : ℕ) : (G.capacity n).det = 0 ↔ (G.sat n).Nonempty := by
-  rw [capacity, Matrix.det_diagonal, Finset.prod_eq_zero_iff]
+  rw [capacity, Matrix.det_diagonal, diagonal_product_zero]
   constructor
   · rintro ⟨i, _, z⟩
     exact ⟨i, (G.capacity_entry_zero_iff n i).mp z⟩
@@ -179,7 +195,7 @@ theorem det_capacity_eq_zero_iff (n : ℕ) : (G.capacity n).det = 0 ↔ (G.sat n
 /-- A level is regular exactly when its defect matrix is positive definite. -/
 theorem regular_iff (n : ℕ) : (∀ i, 0 < G.capacity n i i) ↔ (G.capacity n).det ≠ 0 := by
   simp only [capacity, Matrix.diagonal_apply_eq]
-  rw [Matrix.det_diagonal, Ne, Finset.prod_eq_zero_iff]
+  rw [Matrix.det_diagonal, Ne, diagonal_product_zero]
   constructor
   · rintro pos ⟨i, _, z⟩
     exact (pos i).ne' z
@@ -206,17 +222,48 @@ theorem sat_succ_subset (n : ℕ) : G.sat (n + 1) ⊆ G.sat n := by
   have mem : a :: h ∈ G.level (n + 1) := (G.mem_level (n + 1) (a :: h)).mpr ⟨⟨adm, ha⟩, by simp [len]⟩
   exact (G.defect_zero_of_cons hX adm ha (all _ mem)).1
 
-/-- **The shared pigeonhole theorem.** If every level is singular, one root representative
-saturates every level: the quantifiers `∀ n ∃ i ∀ w` exchange to `∃ i ∀ n ∀ w`. -/
+omit extend in
+/-- The saturated coordinates span exactly the nullspace of the level
+defect matrix, over the original width field. -/
+theorem capacity_kernel (n : ℕ) :
+    LinearMap.ker (G.capacity n).toLin' =
+      Foundations.Logic.CapacityRank.space K {i : G.X [] | i.val ∈ G.sat n} := by
+  ext v
+  change (G.capacity n) *ᵥ v = 0 ↔ ∀ i : G.X [], i.val ∉ G.sat n → v i = 0
+  simp only [capacity,funext_iff,Matrix.mulVec_diagonal,Pi.zero_apply]
+  constructor
+  · intro h i miss
+    exact (mul_eq_zero.mp (h i)).resolve_left (fun z => miss ((G.capacity_entry_zero_iff n i).mp z))
+  intro h i
+  by_cases live : i.val ∈ G.sat n
+  · exact mul_eq_zero_of_left ((G.capacity_entry_zero_iff n i).mpr live) _
+  exact mul_eq_zero_of_right _ (h i live)
+
+/-- Irreversible exits give nested kernels. The minimum nullity is
+attained at a finite cut and its kernel is common to all later levels. -/
+theorem stable_capacity :
+    ∃ n, ∀ m ≥ n, LinearMap.ker (G.capacity m).toLin' = LinearMap.ker (G.capacity n).toLin' := by
+  let roots := fun n => {i : G.X [] | i.val ∈ G.sat n}
+  have anti : Antitone G.sat := antitone_nat_of_succ_le (G.sat_succ_subset extend)
+  obtain ⟨n,fixed⟩ := Foundations.Logic.CapacityRank.stabilize roots
+    (fun _ _ le _ h => anti le h)
+  refine ⟨n,fun m le => ?_⟩
+  rw [G.capacity_kernel,G.capacity_kernel]
+  exact congrArg (Foundations.Logic.CapacityRank.space K) (fixed m le)
+
+/-- A coordinate in the stabilized nullspace saturates every refinement. -/
 theorem common_representative (sing : ∀ n, (G.sat n).Nonempty) :
     ∃ i ∈ G.X [], ∀ n, i ∈ G.sat n := by
-  by_contra no
-  push Not at no
-  choose! f hf using no
-  obtain ⟨i, hi⟩ := sing ((G.X []).sup f)
+  obtain ⟨n,fixed⟩ := G.stable_capacity extend
+  obtain ⟨i,hi⟩ := sing n
   have hX : i ∈ G.X [] := (Finset.mem_filter.mp hi).1
-  have anti : Antitone G.sat := antitone_nat_of_succ_le (G.sat_succ_subset extend)
-  exact hf i hX (anti (Finset.le_sup hX) hi)
+  refine ⟨i,hX,fun m => ?_⟩
+  rcases le_total m n with le | le
+  · exact (antitone_nat_of_succ_le (G.sat_succ_subset extend)) le hi
+  have eq := fixed m le
+  rw [G.capacity_kernel,G.capacity_kernel] at eq
+  exact (Foundations.Logic.CapacityRank.space_le.mp eq.ge) (a := ⟨i,hX⟩) hi
+
 
 end Tree
 
@@ -353,14 +400,51 @@ noncomputable def count (n : ℕ) : ℕ := ∑ q, (F.good n q).card
 /-- The size `D = ∑_q |X_q|` of the enlarged population. -/
 def size : ℕ := ∑ q, (F.XQ q).card
 
+open Foundations.Logic.CapacityRank
+
+/-- Each block is projected in its original coordinate space. -/
+def activeAt (n : ℕ) (q : Q) : Set ↥(F.XQ q) :=
+  {i | i.val ∈ F.good n q}
+
+noncomputable def rankAt (n : ℕ) (q : Q) :=
+  Foundations.Logic.CapacityRank.rank (F.activeAt n q)
+
+theorem count_rank (n : ℕ) : F.count n = ∑ q, F.rankAt n q := by
+  refine Finset.sum_congr rfl fun q _ => ?_
+  have sub : F.good n q ⊆ F.XQ q := by
+    cases n with
+    | zero => exact Finset.Subset.refl _
+    | succ d => exact fun _ h => (F.mem_good_succ.mp h).1
+  have eq : (F.XQ q).filter (fun j => j ∈ F.good n q) = F.good n q :=
+    Finset.ext fun j => Finset.mem_filter.trans ⟨And.right,fun h => ⟨sub h,h⟩⟩
+  let _ : DecidableEq ↥(F.XQ q) := Classical.typeDecidableEq _
+  rw [rankAt,Foundations.Logic.CapacityRank.rank,projector,Matrix.trace_diagonal]
+  calc
+    _ = ∑ _j ∈ (F.XQ q).filter (fun j => j ∈ F.good n q), (1 : ℕ) := by
+      rw [eq,Finset.sum_const_nat (fun _ _ => rfl),mul_one]
+    _ = _ := by
+      rw [Finset.sum_filter,← Finset.sum_attach]
+      classical
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hit : j.val ∈ F.good n q
+      · rw [if_pos hit,if_pos (show j ∈ F.activeAt n q from hit)]
+      rw [if_neg hit,if_neg (show j ∉ F.activeAt n q from hit)]
+
 theorem count_lt {n : ℕ} (ne : F.good (n + 1) ≠ F.good n) : F.count (n + 1) < F.count n := by
-  obtain ⟨q, hq⟩ : ∃ q, F.good (n + 1) q ≠ F.good n q := by
-    by_contra h
-    push Not at h
-    exact ne (funext h)
-  exact Finset.sum_lt_sum (fun q _ => Finset.card_le_card (F.good_succ_subset n q))
-    ⟨q, Finset.mem_univ _, Finset.card_lt_card
-      (Finset.ssubset_iff_subset_ne.mpr ⟨F.good_succ_subset n q, hq⟩)⟩
+  have sub (q : Q) : F.activeAt (n+1) q ⊆ F.activeAt n q :=
+    fun _ h => F.good_succ_subset n q h
+  rw [F.count_rank,F.count_rank]
+  refine Finset.sum_lt_sum (fun q _ => Foundations.Logic.CapacityRank.rank_mono (sub q)) ?_
+  obtain ⟨q,hq⟩ := Function.ne_iff.mp ne
+  refine ⟨q,Finset.mem_univ _,lt_of_not_ge fun le => ?_⟩
+  have same := eq_of_rank (sub q) le
+  refine hq (Finset.Subset.antisymm (F.good_succ_subset n q) ?_)
+  intro i hi
+  have mem : i ∈ F.XQ q := by
+    cases n with
+    | zero => exact hi
+    | succ d => exact (F.mem_good_succ.mp hi).1
+  exact (show (⟨i,mem⟩ : ↥(F.XQ q)) ∈ F.activeAt (n+1) q from same.ge hi)
 
 /-- The elimination stabilizes after at most `D` strict rounds. -/
 theorem good_fixed : F.good (F.size + 1) = F.good F.size := by
@@ -693,3 +777,6 @@ end Ravel.LevelCarrier
 #print axioms Ravel.LevelCarrier.PacketTree.packet_carrier
 #print axioms Ravel.LevelCarrier.PacketTree.stationary_carrier
 #print axioms Ravel.LevelCarrier.Geometry.FiniteState.cutoff_det
+
+#print axioms Ravel.LevelCarrier.Geometry.stable_capacity
+#print axioms Ravel.LevelCarrier.Geometry.common_representative

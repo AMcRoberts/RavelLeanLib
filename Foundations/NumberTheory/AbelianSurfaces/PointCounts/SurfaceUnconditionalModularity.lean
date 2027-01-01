@@ -397,16 +397,17 @@ end AdelicLocalBridge
 
 section UnconditionalModularity
 
-variable {A : Surface.Variety} (M : Model A) (bad : Finset Place)
+namespace EulerProfile
+variable (bad : Finset Place) (D : Test bad → ℂ)
 
 /-- Satake parameters `(α₁(w), α₂(w), β(w))` at every finite place `w`:
-at every good place `v : Site bad` matching `target M bad (v, j)`, and at bad places
+at every good place `v : Site bad` matching `D (v, j)`, and at bad places
 satisfying `α₁ α₂ β² = q_w⁻²` for exact `CentralLaw`. -/
 def placeParams (w : LocalHecke.Prime) : ℂˣ × ℂˣ × ℂˣ :=
   if h : ∃ v : Site bad, placeSpectrum ℚ v.val = w then
     let v := h.choose
     have hq : (qNorm w : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (qNorm_pos w).ne'
-    let ex := exists_satake_params (qNorm w : ℂ) (target M bad (v, 1)) (target M bad (v, 2)) hq
+    let ex := exists_satake_params (qNorm w : ℂ) (D (v, 1)) (D (v, 2)) hq
     (ex.choose, ex.choose_spec.choose, ex.choose_spec.choose_spec.choose)
   else
     let q : ℂ := qNorm w
@@ -414,82 +415,79 @@ def placeParams (w : LocalHecke.Prime) : ℂˣ × ℂˣ × ℂˣ :=
     (1, 1, Units.mk0 q⁻¹ (inv_ne_zero hq))
 
 theorem placeParams_central (w : LocalHecke.Prime) :
-    let p := placeParams M bad w
+    let p := placeParams bad D w
     (p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2 = ((qNorm w : ℂ) ^ 2)⁻¹ := by
   unfold placeParams
   split_ifs with h
   · exact h.choose_spec |> fun _ =>
-      (exists_satake_params (qNorm w : ℂ) (target M bad (h.choose, 1)) (target M bad (h.choose, 2))
+      (exists_satake_params (qNorm w : ℂ) (D (h.choose, 1)) (D (h.choose, 2))
         (Nat.cast_ne_zero.mpr (qNorm_pos w).ne')).choose_spec.choose_spec.choose_spec.1
   · simp [inv_pow]
 
-theorem placeParams_good (v : Site bad) :
+theorem placeParams_good (central : ∀ v : Site bad, D (v,0) = ((qNorm (placeSpectrum ℚ v.val) : ℂ)^2)⁻¹) (v : Site bad) :
     let w := placeSpectrum ℚ v.val
-    let p := placeParams M bad w
+    let p := placeParams bad D w
     let q : ℂ := qNorm w
-    (p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2 = target M bad (v, 0) ∧
+    (p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2 = D (v, 0) ∧
     (p.2.2 : ℂ) + q * p.2.1 * p.2.2 + q ^ 2 * p.1 * p.2.2 + q ^ 3 * p.1 * p.2.1 * p.2.2 =
-      target M bad (v, 1) ∧
+      D (v, 1) ∧
     (p.2.1 : ℂ) * (p.2.2 : ℂ) ^ 2 + q * p.1 * (p.2.2 : ℂ) ^ 2 +
       q ^ 3 * p.1 * (p.2.1 : ℂ) ^ 2 * (p.2.2 : ℂ) ^ 2 +
       q ^ 4 * (p.1 : ℂ) ^ 2 * p.2.1 * (p.2.2 : ℂ) ^ 2 +
-      (q ^ 2 - 1) * ((p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2) = target M bad (v, 2) := by
+      (q ^ 2 - 1) * ((p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2) = D (v, 2) := by
   intro w p q
   have hex : ∃ u : Site bad, placeSpectrum ℚ u.val = w := ⟨v, rfl⟩
   have hv : hex.choose = v := place_inj hex.choose_spec
   have hq0 : q ≠ 0 := Nat.cast_ne_zero.mpr (qNorm_pos w).ne'
-  have hspec := (exists_satake_params q (target M bad (hex.choose, 1))
-    (target M bad (hex.choose, 2)) hq0).choose_spec.choose_spec.choose_spec
-  have hp : p = ((exists_satake_params q (target M bad (hex.choose, 1))
-      (target M bad (hex.choose, 2)) hq0).choose,
-      (exists_satake_params q (target M bad (hex.choose, 1))
-        (target M bad (hex.choose, 2)) hq0).choose_spec.choose,
-      (exists_satake_params q (target M bad (hex.choose, 1))
-        (target M bad (hex.choose, 2)) hq0).choose_spec.choose_spec.choose) := by
+  have hspec := (exists_satake_params q (D (hex.choose, 1))
+    (D (hex.choose, 2)) hq0).choose_spec.choose_spec.choose_spec
+  have hp : p = ((exists_satake_params q (D (hex.choose, 1))
+      (D (hex.choose, 2)) hq0).choose,
+      (exists_satake_params q (D (hex.choose, 1))
+        (D (hex.choose, 2)) hq0).choose_spec.choose,
+      (exists_satake_params q (D (hex.choose, 1))
+        (D (hex.choose, 2)) hq0).choose_spec.choose_spec.choose) := by
     dsimp only [p, placeParams]
     rw [dif_pos hex]
   rw [hp]
   refine ⟨?_, by rw [← hv]; exact hspec.2.1, by rw [← hv]; exact hspec.2.2⟩
   rw [hspec.1]
-  have h0 : target M bad (v, 0) = (((fibre M v.val).q : ℂ) ^ 2)⁻¹ := (fibre M v.val).central
-  rw [h0]
-  have hqf : (fibre M v.val).q = qNorm w := rfl
-  rw [hqf]
+  exact (central v).symm
 
 /-- Global finite-adelic eigenfunction `h(g) = ∏ᶠ w, φ_w(projAt w g)` (exact finite product!). -/
 def globalProfile (g : FiniteG) : ℂ :=
   ∏ᶠ w : LocalHecke.Prime,
-    let p := placeParams M bad w
+    let p := placeParams bad D w
     phi w p.1 p.2.1 p.2.2 (projAt w g)
 
 theorem globalProfile_finSupp (g : FiniteG) :
     Function.HasFiniteMulSupport (fun w : LocalHecke.Prime =>
-      let p := placeParams M bad w
+      let p := placeParams bad D w
       phi w p.1 p.2.1 p.2.2 (projAt w g)) := by
-  change Set.Finite {w | ¬ phi w (placeParams M bad w).1 (placeParams M bad w).2.1
-    (placeParams M bad w).2.2 (projAt w g) = 1}
+  change Set.Finite {w | ¬ phi w (placeParams bad D w).1 (placeParams bad D w).2.1
+    (placeParams bad D w).2.2 (projAt w g) = 1}
   apply Filter.eventually_cofinite.mp
   filter_upwards [projAt_eventually_localK g] with w hw
   have h1 : projAt w g = (1 : localB w).val * (⟨projAt w g, hw⟩ : localK w).val := by simp
   rw [h1, phi_eq_of_decomp, borelChar_one]
 
-theorem globalProfile_one : globalProfile M bad 1 = 1 := by
+theorem globalProfile_one : globalProfile bad D 1 = 1 := by
   unfold globalProfile
   apply finprod_eq_one_of_forall_eq_one
   intro w
   simp [map_one, phi_one]
 
 theorem globalProfile_right_K (g : FiniteG) {k : FiniteG} (hk : k ∈ Places.integralLevel ℚ) :
-    globalProfile M bad (g * k) = globalProfile M bad g := by
+    globalProfile bad D (g * k) = globalProfile bad D g := by
   unfold globalProfile
   refine finprod_congr fun w => ?_
   rw [map_mul]
   exact phi_mul_localK w _ _ _ _ ⟨projAt w k, (mem_integralLevel_iff k).mp hk w⟩
 
-theorem globalProfile_centralLaw : CentralLaw (globalProfile M bad) := by
+theorem globalProfile_centralLaw : CentralLaw (globalProfile bad D) := by
   intro g₀ r hsc b
   have hmul_eq : ∀ w : LocalHecke.Prime,
-      let p := placeParams M bad w
+      let p := placeParams bad D w
       phi w p.1 p.2.1 p.2.2 (projAt w (finiteMap ℚ g₀ * b)) =
         weightAt w (multiplier 𝔸ᶠ[ℚ] (finiteMap ℚ g₀)) *
           phi w p.1 p.2.1 p.2.2 (projAt w b) := by
@@ -529,7 +527,7 @@ theorem globalProfile_centralLaw : CentralLaw (globalProfile M bad) := by
         ((p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2) ^ n := by
       rw [mul_zpow, mul_zpow, ← zpow_natCast (p.2.2 : ℂ) 2, ← _root_.zpow_mul]
       simp [mul_comm]
-    rw [hpow, placeParams_central M bad w]
+    rw [hpow, placeParams_central bad D w]
     -- Match `((qNorm w : ℂ) ^ 2)⁻¹ ^ n = weightAt w (multiplier _ (finiteMap ℚ g₀))`!
     unfold weightAt
     have hlog : WithZero.log (Valued.v ((multiplier 𝔸ᶠ[ℚ] (finiteMap ℚ g₀)).val w)) = -(2 * n) := by
@@ -540,12 +538,12 @@ theorem globalProfile_centralLaw : CentralLaw (globalProfile M bad) := by
       ring
     rw [hlog, _root_.inv_zpow, ← _root_.zpow_neg, ← zpow_natCast (qNorm w : ℂ) 2, ← _root_.zpow_mul]
     congr 1; ring
-  have hprod : globalProfile M bad (finiteMap ℚ g₀ * b) =
-      scale ℚ (finiteMap ℚ g₀) * globalProfile M bad b := by
+  have hprod : globalProfile bad D (finiteMap ℚ g₀ * b) =
+      scale ℚ (finiteMap ℚ g₀) * globalProfile bad D b := by
     unfold globalProfile
     simp_rw [hmul_eq]
     exact finprod_mul_distrib (finite_weights (multiplier 𝔸ᶠ[ℚ] (finiteMap ℚ g₀)))
-      (globalProfile_finSupp M bad b)
+      (globalProfile_finSupp bad D b)
   rw [hprod, ← mul_assoc]
   have hsc_one := scale_central g₀ r hsc 1
   rw [map_one, mul_one] at hsc_one
@@ -560,16 +558,16 @@ private lemma sheetsEquivLocal_cast_mk {x : FiniteG}
   subst hx; rfl
 
 /-- **Exact Simultaneous Hecke Eigenvalue Equation at Every Good Place `v : Site bad`
-and All `j : Fin 3`**: `globalProfile M bad` satisfies `FiniteProfile` at level
+and All `j : Fin 3`**: `globalProfile bad D` satisfies `FiniteProfile` at level
 `Places.integralLevel ℚ` for ALL good places simultaneously! -/
-theorem globalProfile_finiteProfile :
+theorem globalProfile_finiteProfile (central : ∀ v : Site bad, D (v,0) = ((qNorm (placeSpectrum ℚ v.val) : ℂ)^2)⁻¹) :
     letI : ∀ g, Fintype (Sheets (Places.integralLevel ℚ) g) :=
       fun g => @Fintype.ofFinite _ (Places.integralLevel_sheets_finite ℚ g)
-    FiniteProfile (Places.integralLevel ℚ) (heckeElement ℚ 1 bad) (target M bad)
-      (globalProfile M bad) := by
+    FiniteProfile (Places.integralLevel ℚ) (heckeElement ℚ 1 bad) (D)
+      (globalProfile bad D) := by
   letI : ∀ g, Fintype (Sheets (Places.integralLevel ℚ) g) :=
     fun g => @Fintype.ofFinite _ (Places.integralLevel_sheets_finite ℚ g)
-  refine ⟨globalProfile_centralLaw M bad, fun b k hk => globalProfile_right_K M bad b hk, ?_⟩
+  refine ⟨globalProfile_centralLaw bad D, fun b k hk => globalProfile_right_K bad D b hk, ?_⟩
   rintro ⟨v, j⟩ b
   let K := Places.integralLevel ℚ
   let w := placeSpectrum ℚ v.val
@@ -580,26 +578,26 @@ theorem globalProfile_finiteProfile :
   rw [← step_eq_move K (heckeElement ℚ 1 bad)]
   have hsum_eq :
       (∑ s : Sheets K (heckeElement ℚ 1 bad (v, j)),
-          globalProfile M bad (b * stepAt K (heckeElement ℚ 1 bad (v, j)) s)) =
+          globalProfile bad D (b * stepAt K (heckeElement ℚ 1 bad (v, j)) s)) =
       (∑ s : Sheets (localK w) t,
-          phi w (placeParams M bad w).1 (placeParams M bad w).2.1 (placeParams M bad w).2.2
+          phi w (placeParams bad D w).1 (placeParams bad D w).2.1 (placeParams bad D w).2.2
             ((Quotient.out s).val * t)) *
-        globalProfile M bad b := by
+        globalProfile bad D b := by
     have heq_t : heckeElement ℚ 1 bad (v, j) = embedAt w t := heckeElement_eq_embedAt bad v j
     let e : Sheets K (heckeElement ℚ 1 bad (v, j)) ≃ Sheets (localK w) t :=
       (Equiv.cast (congrArg (Sheets K) heq_t)).trans (sheetsEquivLocal w t)
-    -- Show each global summand replaces ONLY the `w`-factor of `globalProfile M bad b`!
+    -- Show each global summand replaces ONLY the `w`-factor of `globalProfile bad D b`!
     have hp : projAt w (heckeElement ℚ 1 bad (v, j)) = t := by
       rw [heq_t, projAt_embedAt_same]
     have hp_ne : ∀ {u}, u ≠ w → projAt u (heckeElement ℚ 1 bad (v, j)) = 1 := fun hu => by
       rw [heq_t, projAt_embedAt_ne hu]
     have hfactor : ∀ s : Sheets K (heckeElement ℚ 1 bad (v, j)),
-        globalProfile M bad (b * stepAt K (heckeElement ℚ 1 bad (v, j)) s) =
+        globalProfile bad D (b * stepAt K (heckeElement ℚ 1 bad (v, j)) s) =
           (∏ᶠ u : LocalHecke.Prime, if u = w then
-            phi w (placeParams M bad w).1 (placeParams M bad w).2.1 (placeParams M bad w).2.2
+            phi w (placeParams bad D w).1 (placeParams bad D w).2.1 (placeParams bad D w).2.2
               (projAt w b * (Quotient.out (e s)).val * t)
           else
-            phi u (placeParams M bad u).1 (placeParams M bad u).2.1 (placeParams M bad u).2.2
+            phi u (placeParams bad D u).1 (placeParams bad D u).2.1 (placeParams bad D u).2.2
               (projAt u b)) := by
       intro s
       unfold globalProfile
@@ -640,10 +638,10 @@ theorem globalProfile_finiteProfile :
           (mem_integralLevel_iff _).mp (Quotient.out s).property u⟩
     -- Factor out the `u ≠ w` finite product `P_off` from every term!
     let f_u (u : LocalHecke.Prime) : ℂ :=
-      phi u (placeParams M bad u).1 (placeParams M bad u).2.1 (placeParams M bad u).2.2 (projAt u b)
+      phi u (placeParams bad D u).1 (placeParams bad D u).2.1 (placeParams bad D u).2.2 (projAt u b)
     let P_off : ℂ := ∏ᶠ u : LocalHecke.Prime, if u = w then (1 : ℂ) else f_u u
     have hsupp_off : Function.HasFiniteMulSupport (fun u : LocalHecke.Prime => if u = w then (1 : ℂ) else f_u u) := by
-      refine (globalProfile_finSupp M bad b).subset ?_
+      refine (globalProfile_finSupp bad D b).subset ?_
       intro u hu
       simp only [Function.mem_mulSupport] at hu ⊢
       split_ifs at hu with h
@@ -651,10 +649,10 @@ theorem globalProfile_finiteProfile :
       · exact hu
     have hsplit : ∀ (z : ℂ),
         (∏ᶠ u : LocalHecke.Prime, if u = w then z else
-          phi u (placeParams M bad u).1 (placeParams M bad u).2.1 (placeParams M bad u).2.2 (projAt u b)) =
+          phi u (placeParams bad D u).1 (placeParams bad D u).2.1 (placeParams bad D u).2.2 (projAt u b)) =
         z * P_off := fun z => by
       have hprod : (fun u : LocalHecke.Prime => if u = w then z else
-            phi u (placeParams M bad u).1 (placeParams M bad u).2.1 (placeParams M bad u).2.2 (projAt u b)) =
+            phi u (placeParams bad D u).1 (placeParams bad D u).2.1 (placeParams bad D u).2.2 (projAt u b)) =
           fun u => (if u = w then z else 1) * (if u = w then 1 else f_u u) := by
         funext u; split_ifs <;> simp [f_u]
       rw [hprod]
@@ -665,25 +663,140 @@ theorem globalProfile_finiteProfile :
       rw [finprod_mul_distrib hsupp_z hsupp_off]
       congr 1
       rw [finprod_eq_single _ w (fun u hu => if_neg hu), if_pos rfl]
-    have hglob : globalProfile M bad b = f_u w * P_off := by
-      have h1 : globalProfile M bad b = ∏ᶠ u : LocalHecke.Prime, if u = w then f_u w else
-          phi u (placeParams M bad u).1 (placeParams M bad u).2.1 (placeParams M bad u).2.2 (projAt u b) :=
+    have hglob : globalProfile bad D b = f_u w * P_off := by
+      have h1 : globalProfile bad D b = ∏ᶠ u : LocalHecke.Prime, if u = w then f_u w else
+          phi u (placeParams bad D u).1 (placeParams bad D u).2.1 (placeParams bad D u).2.2 (projAt u b) :=
         finprod_congr fun u => by
           by_cases h : u = w
           · subst h; rw [if_pos rfl]
           · rw [if_neg h]
       rw [h1, hsplit]
     simp_rw [hfactor, hsplit, ← Finset.sum_mul]
-    rw [Equiv.sum_comp e (fun q => phi w (placeParams M bad w).1 (placeParams M bad w).2.1
-      (placeParams M bad w).2.2 (projAt w b * (Quotient.out q).val * t))]
+    rw [Equiv.sum_comp e (fun q => phi w (placeParams bad D w).1 (placeParams bad D w).2.1
+      (placeParams bad D w).2.2 (projAt w b * (Quotient.out q).val * t))]
     rw [phi_hecke_eigen w _ _ _ t (projAt w b), mul_assoc, ← hglob]
   rw [hsum_eq]
   congr 1
-  obtain ⟨h0, h1, h2⟩ := placeParams_good M bad v
+  obtain ⟨h0, h1, h2⟩ := placeParams_good bad D central v
   fin_cases j <;> dsimp
   · exact (localHecke_zero_eigen w _ _ _).trans h0
   · exact (localHecke_one_eigen w _ _ _).trans h1
   · exact (localHecke_two_eigen w _ _ _).trans h2
+
+theorem full_central : ∀ c ∈ Subgroup.center FiniteG, ∀ b,
+    globalProfile bad D (c*b) = scale ℚ c * globalProfile bad D b := by
+    intro c hc b
+    -- Every central element `c ∈ Z(FiniteG)` acts locally by scalar `r_w • 1 ∈ localB w`!
+    obtain ⟨r, hr⟩ := Scalar.Cusp.center_gsp_eq_scalar hc
+    have hmul : ∀ w : LocalHecke.Prime,
+        phi w (placeParams bad D w).1 (placeParams bad D w).2.1 (placeParams bad D w).2.2
+          (projAt w (c * b)) =
+        weightAt w (multiplier 𝔸ᶠ[ℚ] c) *
+          phi w (placeParams bad D w).1 (placeParams bad D w).2.1 (placeParams bad D w).2.2
+            (projAt w b) := by
+      intro w
+      have hdiag : (standard _ (projAt w c)).val = (r.val w) • (1 : Four (LocalField w)) := by
+        apply Matrix.ext; intro i j
+        change evAt w (c.val.1.val i j) = _
+        have h1w : evAt w ((1 : Four 𝔸ᶠ[ℚ]) i j) = (1 : Four (LocalField w)) i j := by
+          by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+        rw [hr, Matrix.smul_apply, smul_eq_mul, map_mul, h1w]; rfl
+      have hbc : projAt w c ∈ localB w :=
+        ⟨by simp [hdiag], fun i j => by simp [hdiag], by simp [hdiag]⟩
+      rw [map_mul]
+      change phi w _ _ _ ((⟨projAt w c, hbc⟩ : localB w).val * projAt w b) = _
+      rw [phi_localB_mul]
+      congr 1
+      have hne : r.val w ≠ 0 := by
+        intro h0
+        have := congrArg (fun z : 𝔸ᶠ[ℚ] => z w) r.val_inv
+        rw [show (r.val * r.inv) w = r.val w * r.inv w from rfl, h0, zero_mul] at this
+        exact zero_ne_one this
+      have hmult : (multiplier _ (projAt w c)).val = (r.val w) ^ 2 := by
+        have law := congrFun (congrFun c.property (.inl 0)) (.inr 0)
+        rw [hr, Matrix.transpose_smul, transpose_one, Matrix.smul_mul, Matrix.one_mul,
+          Matrix.mul_smul, Matrix.mul_one, smul_smul, ← sq] at law
+        have law' : (r.val ^ 2 : 𝔸ᶠ[ℚ]) = (c.val.2.val : 𝔸ᶠ[ℚ]) := by
+          simpa [Matrix.J] using law
+        exact (congrArg (fun z : 𝔸ᶠ[ℚ] => z w) law').symm
+      have hd0 : ord w ((standard _ (projAt w c)).val (.inl 0) (.inl 0)) = ord w (r.val w) := by
+        simp [hdiag]
+      have hd1 : ord w ((standard _ (projAt w c)).val (.inl 1) (.inl 1)) = ord w (r.val w) := by
+        simp [hdiag]
+      have hm : ord w (multiplier _ (projAt w c)).val = 2 * ord w (r.val w) := by
+        rw [hmult, pow_two, ord_mul w hne hne]; ring
+      unfold borelChar
+      rw [hd0, hd1, hm]
+      set n := ord w (r.val w)
+      have hpow : (placeParams bad D w).1.val ^ n * (placeParams bad D w).2.1.val ^ n *
+          (placeParams bad D w).2.2.val ^ (2 * n) =
+          ((placeParams bad D w).1.val * (placeParams bad D w).2.1.val *
+            (placeParams bad D w).2.2.val ^ 2) ^ n := by
+        rw [mul_zpow, mul_zpow, ← zpow_natCast _ 2, ← _root_.zpow_mul]; simp
+      rw [hpow, placeParams_central bad D w]
+      unfold weightAt
+      have hlog : WithZero.log (Valued.v ((multiplier 𝔸ᶠ[ℚ] c).val w)) = -(2 * n) := by
+        have hvw : (multiplier 𝔸ᶠ[ℚ] c).val w = (r.val w) ^ 2 := hmult
+        rw [hvw, pow_two, map_mul,
+          WithZero.log_mul ((Valuation.ne_zero_iff _).mpr hne) ((Valuation.ne_zero_iff _).mpr hne)]
+        change _ = -(2 * (-WithZero.log (Valued.v (r.val w))))
+        ring
+      rw [hlog, _root_.inv_zpow, ← _root_.zpow_neg, ← zpow_natCast (qNorm w : ℂ) 2, ← _root_.zpow_mul]
+      congr 1; ring
+    unfold globalProfile
+    simp_rw [hmul]
+    exact finprod_mul_distrib (finite_weights (multiplier 𝔸ᶠ[ℚ] c)) (globalProfile_finSupp bad D b)
+
+end EulerProfile
+
+variable {A : Surface.Variety} (M : Model A) (bad : Finset Place)
+
+def placeParams (w : LocalHecke.Prime) : ℂˣ × ℂˣ × ℂˣ :=
+  EulerProfile.placeParams bad (target M bad) w
+
+theorem placeParams_central (w : LocalHecke.Prime) :
+    let p := placeParams M bad w
+    (p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2 = ((qNorm w : ℂ) ^ 2)⁻¹ :=
+  EulerProfile.placeParams_central bad (target M bad) w
+
+theorem placeParams_good (v : Site bad) :
+    let w := placeSpectrum ℚ v.val
+    let p := placeParams M bad w
+    let q : ℂ := qNorm w
+    (p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2 = target M bad (v, 0) ∧
+    (p.2.2 : ℂ) + q * p.2.1 * p.2.2 + q ^ 2 * p.1 * p.2.2 + q ^ 3 * p.1 * p.2.1 * p.2.2 =
+      target M bad (v, 1) ∧
+    (p.2.1 : ℂ) * (p.2.2 : ℂ) ^ 2 + q * p.1 * (p.2.2 : ℂ) ^ 2 +
+      q ^ 3 * p.1 * (p.2.1 : ℂ) ^ 2 * (p.2.2 : ℂ) ^ 2 +
+      q ^ 4 * (p.1 : ℂ) ^ 2 * p.2.1 * (p.2.2 : ℂ) ^ 2 +
+      (q ^ 2 - 1) * ((p.1 : ℂ) * p.2.1 * (p.2.2 : ℂ) ^ 2) = target M bad (v, 2) :=
+  EulerProfile.placeParams_good bad (target M bad) (fun v => (fibre M v.val).central) v
+
+def globalProfile (g : FiniteG) : ℂ :=
+  EulerProfile.globalProfile bad (target M bad) g
+
+theorem globalProfile_finSupp (g : FiniteG) :
+    Function.HasFiniteMulSupport (fun w : LocalHecke.Prime =>
+      let p := placeParams M bad w
+      phi w p.1 p.2.1 p.2.2 (projAt w g)) :=
+  EulerProfile.globalProfile_finSupp bad (target M bad) g
+
+theorem globalProfile_one : globalProfile M bad 1 = 1 :=
+  EulerProfile.globalProfile_one bad (target M bad)
+
+theorem globalProfile_right_K (g : FiniteG) {k : FiniteG} (hk : k ∈ Places.integralLevel ℚ) :
+    globalProfile M bad (g * k) = globalProfile M bad g :=
+  EulerProfile.globalProfile_right_K bad (target M bad) g hk
+
+theorem globalProfile_centralLaw : CentralLaw (globalProfile M bad) :=
+  EulerProfile.globalProfile_centralLaw bad (target M bad)
+
+theorem globalProfile_finiteProfile :
+    letI : ∀ g, Fintype (Sheets (Places.integralLevel ℚ) g) :=
+      fun g => @Fintype.ofFinite _ (Places.integralLevel_sheets_finite ℚ g)
+    FiniteProfile (Places.integralLevel ℚ) (heckeElement ℚ 1 bad) (target M bad)
+      (globalProfile M bad) :=
+  EulerProfile.globalProfile_finiteProfile bad (target M bad) (fun v => (fibre M v.val).central)
 
 /-- **UNCONDITIONAL MODULARITY OF ABELIAN SURFACES OVER `ℚ`**
 (Pure Finite Survival + ATG + Local DVR Linear Algebra;
@@ -749,67 +862,7 @@ theorem unconditional_surface_modularity (A : Surface.Variety) [GrpObj A] [IsPro
   have hcent : ∀ z ∈ Subgroup.center (Global ℚ), ∀ g : Global ℚ,
       adelic K f (z * g) = multiplierNorm ℚ z * adelic K f g := by
     refine transport_center K (globalProfile M bad) ?_ x y f rfl
-    intro c hc b
-    -- Every central element `c ∈ Z(FiniteG)` acts locally by scalar `r_w • 1 ∈ localB w`!
-    obtain ⟨r, hr⟩ := Scalar.Cusp.center_gsp_eq_scalar hc
-    have hmul : ∀ w : LocalHecke.Prime,
-        phi w (placeParams M bad w).1 (placeParams M bad w).2.1 (placeParams M bad w).2.2
-          (projAt w (c * b)) =
-        weightAt w (multiplier 𝔸ᶠ[ℚ] c) *
-          phi w (placeParams M bad w).1 (placeParams M bad w).2.1 (placeParams M bad w).2.2
-            (projAt w b) := by
-      intro w
-      have hdiag : (standard _ (projAt w c)).val = (r.val w) • (1 : Four (LocalField w)) := by
-        apply Matrix.ext; intro i j
-        change evAt w (c.val.1.val i j) = _
-        have h1w : evAt w ((1 : Four 𝔸ᶠ[ℚ]) i j) = (1 : Four (LocalField w)) i j := by
-          by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
-        rw [hr, Matrix.smul_apply, smul_eq_mul, map_mul, h1w]; rfl
-      have hbc : projAt w c ∈ localB w :=
-        ⟨by simp [hdiag], fun i j => by simp [hdiag], by simp [hdiag]⟩
-      rw [map_mul]
-      change phi w _ _ _ ((⟨projAt w c, hbc⟩ : localB w).val * projAt w b) = _
-      rw [phi_localB_mul]
-      congr 1
-      have hne : r.val w ≠ 0 := by
-        intro h0
-        have := congrArg (fun z : 𝔸ᶠ[ℚ] => z w) r.val_inv
-        rw [show (r.val * r.inv) w = r.val w * r.inv w from rfl, h0, zero_mul] at this
-        exact zero_ne_one this
-      have hmult : (multiplier _ (projAt w c)).val = (r.val w) ^ 2 := by
-        have law := congrFun (congrFun c.property (.inl 0)) (.inr 0)
-        rw [hr, Matrix.transpose_smul, transpose_one, Matrix.smul_mul, Matrix.one_mul,
-          Matrix.mul_smul, Matrix.mul_one, smul_smul, ← sq] at law
-        have law' : (r.val ^ 2 : 𝔸ᶠ[ℚ]) = (c.val.2.val : 𝔸ᶠ[ℚ]) := by
-          simpa [Matrix.J] using law
-        exact (congrArg (fun z : 𝔸ᶠ[ℚ] => z w) law').symm
-      have hd0 : ord w ((standard _ (projAt w c)).val (.inl 0) (.inl 0)) = ord w (r.val w) := by
-        simp [hdiag]
-      have hd1 : ord w ((standard _ (projAt w c)).val (.inl 1) (.inl 1)) = ord w (r.val w) := by
-        simp [hdiag]
-      have hm : ord w (multiplier _ (projAt w c)).val = 2 * ord w (r.val w) := by
-        rw [hmult, pow_two, ord_mul w hne hne]; ring
-      unfold borelChar
-      rw [hd0, hd1, hm]
-      set n := ord w (r.val w)
-      have hpow : (placeParams M bad w).1.val ^ n * (placeParams M bad w).2.1.val ^ n *
-          (placeParams M bad w).2.2.val ^ (2 * n) =
-          ((placeParams M bad w).1.val * (placeParams M bad w).2.1.val *
-            (placeParams M bad w).2.2.val ^ 2) ^ n := by
-        rw [mul_zpow, mul_zpow, ← zpow_natCast _ 2, ← _root_.zpow_mul]; simp
-      rw [hpow, placeParams_central M bad w]
-      unfold weightAt
-      have hlog : WithZero.log (Valued.v ((multiplier 𝔸ᶠ[ℚ] c).val w)) = -(2 * n) := by
-        have hvw : (multiplier 𝔸ᶠ[ℚ] c).val w = (r.val w) ^ 2 := hmult
-        rw [hvw, pow_two, map_mul,
-          WithZero.log_mul ((Valuation.ne_zero_iff _).mpr hne) ((Valuation.ne_zero_iff _).mpr hne)]
-        change _ = -(2 * (-WithZero.log (Valued.v (r.val w))))
-        ring
-      rw [hlog, _root_.inv_zpow, ← _root_.zpow_neg, ← zpow_natCast (qNorm w : ℂ) 2, ← _root_.zpow_mul]
-      congr 1; ring
-    unfold globalProfile
-    simp_rw [hmul]
-    exact finprod_mul_distrib (finite_weights (multiplier 𝔸ᶠ[ℚ] c)) (globalProfile_finSupp M bad b)
+    exact EulerProfile.full_central bad (target M bad)
   refine ⟨M, bad, hM, intrinsic_readings A M, hgood, hsurv, huniq, x, y, f, hone, had_ne,
     fun v j => extend_hecke K (heckeElement ℚ 1 bad) (target M bad) hindep hprof (v, j),
     profile, hcent, section_constituent K f hne_sec, fun v => ?_⟩
